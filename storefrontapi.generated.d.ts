@@ -760,7 +760,13 @@ export type FeedProductsQuery = {
     nodes: Array<
       Pick<
         StorefrontAPI.Product,
-        'id' | 'handle' | 'title' | 'description' | 'vendor' | 'tags'
+        | 'id'
+        | 'handle'
+        | 'title'
+        | 'description'
+        | 'descriptionHtml'
+        | 'vendor'
+        | 'tags'
       > & {
         images: {nodes: Array<Pick<StorefrontAPI.Image, 'url'>>};
         variants: {
@@ -1615,7 +1621,7 @@ interface GeneratedQueryTypes {
     return: CatalogQuery;
     variables: CatalogQueryVariables;
   };
-  '#graphql\n  query FeedProducts($query: String!, $first: Int!, $after: String)\n  @inContext(country: US, language: EN) {\n    products(first: $first, after: $after, query: $query, sortKey: ID) {\n      nodes {\n        id\n        handle\n        title\n        description\n        vendor\n        tags\n        images(first: 11) {\n          nodes {\n            url\n          }\n        }\n        variants(first: 100) {\n          nodes {\n            id\n            title\n            availableForSale\n            barcode\n            weight\n            weightUnit\n            price {\n              amount\n              currencyCode\n            }\n            compareAtPrice {\n              amount\n              currencyCode\n            }\n            selectedOptions {\n              name\n              value\n            }\n            image {\n              url\n            }\n          }\n          pageInfo {\n            hasNextPage\n          }\n        }\n        expectedShipDate: metafield(namespace: "custom", key: "expected_ship_date") {\n          value\n        }\n        condition: metafield(namespace: "beyblade", key: "condition") {\n          value\n        }\n        ebayCondition: metafield(namespace: "ebay", key: "condition") {\n          value\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n': {
+  '#graphql\n  query FeedProducts($query: String!, $first: Int!, $after: String)\n  @inContext(country: US, language: EN) {\n    products(first: $first, after: $after, query: $query, sortKey: ID) {\n      nodes {\n        id\n        handle\n        title\n        description\n        descriptionHtml\n        vendor\n        tags\n        images(first: 11) {\n          nodes {\n            url\n          }\n        }\n        variants(first: 100) {\n          nodes {\n            id\n            title\n            availableForSale\n            barcode\n            weight\n            weightUnit\n            price {\n              amount\n              currencyCode\n            }\n            compareAtPrice {\n              amount\n              currencyCode\n            }\n            selectedOptions {\n              name\n              value\n            }\n            image {\n              url\n            }\n          }\n          pageInfo {\n            hasNextPage\n          }\n        }\n        expectedShipDate: metafield(namespace: "custom", key: "expected_ship_date") {\n          value\n        }\n        condition: metafield(namespace: "beyblade", key: "condition") {\n          value\n        }\n        ebayCondition: metafield(namespace: "ebay", key: "condition") {\n          value\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n': {
     return: FeedProductsQuery;
     variables: FeedProductsQueryVariables;
   };
