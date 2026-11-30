@@ -15,7 +15,7 @@ import {organizationJsonLd} from '~/lib/structured-data';
 export const meta: Route.MetaFunction = () => {
   const title = `${SITE.name} | Japanese Beyblade X shipped from Japan`;
   const description =
-    'Japanese Takara Tomy Beyblade X releases: starters, boosters, stadiums and event-limited items. Every product page shows the model number and when it ships. Ships from Japan with tracking.';
+    'Japanese Takara Tomy Beyblade X: starters, boosters, stadiums and event-limited releases. Model number and ship timing on every page. Ships from Japan.';
   return [
     {title},
     {name: 'description', content: description},

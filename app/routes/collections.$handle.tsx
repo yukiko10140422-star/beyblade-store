@@ -28,6 +28,9 @@ export const meta: Route.MetaFunction = ({data}) => {
   return [
     {title},
     {name: 'description', content: description},
+    // A shelf with no Spin products (e.g. parts-accessories, 2026-11-30) is
+    // kept reachable but not indexed; the sitemap leaves it out too.
+    ...(data?.emptyShelf ? [{name: 'robots', content: 'noindex, follow'}] : []),
     {property: 'og:title', content: title},
     {property: 'og:description', content: description},
     {property: 'og:type', content: 'website'},
@@ -162,6 +165,9 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
   // narrowed to Spin products, and paged here — page size and "more" are
   // counted on Spin products only (not 12 mixed products filtered down).
   const all: ProductItemFragment[] = [];
+  // Spin products on the shelf before the type filter: 0 means the shelf
+  // itself is empty (noindex, and left out of the sitemap).
+  let ownTotal = 0;
   let collection: ShelfCollection | null = null;
   let after: string | null = null;
   for (let i = 0; i < MAX_SHELF_PAGES; i++) {
@@ -179,6 +185,7 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
       });
     if (!res.collection) break;
     collection ??= res.collection;
+    ownTotal += res.collection.products.nodes.filter(isOwnProduct).length;
     all.push(
       ...res.collection.products.nodes.filter(
         (p) =>
@@ -203,6 +210,7 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
       ...collection,
       products: pageOf(all, paginationVariables),
     },
+    emptyShelf: ownTotal === 0,
   };
 }
 

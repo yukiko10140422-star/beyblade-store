@@ -1,12 +1,12 @@
 import type {Route} from './+types/sitemap.$type.$page[.xml]';
 import {
   SCOPE_QUERY,
-  SHELVES,
   SPIN_BLOG_HANDLES,
   SPIN_PAGE_HANDLES,
   SPIN_PAGE_REDIRECTS,
   isOwnProduct,
 } from '~/lib/site';
+import {loadShelfCounts, visibleShelves} from '~/lib/shelf-counts';
 
 /**
  * Scoped sitemaps (same shape as Tokyo Card / Character Vault).
@@ -15,7 +15,9 @@ import {
  * to this storefront. Since 2026-11-17 the storefront also carries the Card
  * and Character Vault catalog (the three sites run as one Hydrogen app), so:
  * - products: products with Spin's scope tag (SCOPE_QUERY + isOwnProduct)
- * - collections: the shelf allowlist
+ * - collections: the shelf allowlist, without shelves that have no Spin
+ *   product (those pages are noindex; all shelves stay when the counts
+ *   cannot be read)
  * - pages: the site's own info routes + allowlisted Shopify pages that are
  *   not redirected (SPIN_PAGE_REDIRECTS sends 4 of them to the info routes)
  * - blogs: each allowlisted blog and all its articles (read to the last page)
@@ -67,7 +69,9 @@ async function sitemapUrls(
 ): Promise<SitemapUrl[]> {
   switch (type) {
     case 'collections':
-      return SHELVES.map((s) => ({loc: `${origin}/collections/${s.handle}`}));
+      return visibleShelves(await loadShelfCounts(storefront)).map((s) => ({
+        loc: `${origin}/collections/${s.handle}`,
+      }));
     case 'pages':
       return [
         ...INFO_ROUTES.map((r) => ({loc: `${origin}${r}`})),
