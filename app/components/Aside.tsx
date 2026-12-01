@@ -1,8 +1,10 @@
 import {
   createContext,
   type ReactNode,
+  useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react';
@@ -148,15 +150,16 @@ const AsideContext = createContext<AsideContextValue | null>(null);
 
 Aside.Provider = function AsideProvider({children}: {children: ReactNode}) {
   const [type, setType] = useState<AsideType>('closed');
+  // close and the context value must keep the same identity across renders.
+  // Aside's effect depends on close; a new function on every render (e.g. the
+  // predictive search fetcher re-rendering the layout) ran the effect cleanup
+  // while the panel was still open, moving focus out of the search input and
+  // closing the phone keyboard (2026-12-02).
+  const close = useCallback(() => setType('closed'), []);
+  const value = useMemo(() => ({type, open: setType, close}), [type, close]);
 
   return (
-    <AsideContext.Provider
-      value={{
-        type,
-        open: setType,
-        close: () => setType('closed'),
-      }}
-    >
+    <AsideContext.Provider value={value}>
       {children}
     </AsideContext.Provider>
   );
