@@ -5,14 +5,21 @@ import {SHELVES, isOwnProduct} from '~/lib/site';
  * Number of Spin products on each shelf, so entry points (header, home,
  * empty cart) only show shelves that have something. The collections are
  * shared by the three Vault sites, so products are counted with
- * isOwnProduct. Up to 250 per shelf (more than the catalog today); a shelf
- * at 250 is shown in any case.
+ * isOwnProduct. The first 250 of every shelf come in one request; a shelf
+ * whose first page has no Spin product but has more pages is read on, page by
+ * page, until a Spin product turns up (2026-12-01, #1622: another store's
+ * products could fill the first 250 and hide the shelf). If that is still
+ * undecided after MAX_PAGES pages, the shelf is kept (never hide on doubt).
  */
 const SHELF_COUNTS_QUERY = `#graphql
   fragment ShelfCountProducts on Collection {
     products(first: 250) {
       nodes {
         tags
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
       }
     }
   }
@@ -72,6 +79,59 @@ const ALIAS_TO_HANDLE: Record<string, string> = {
   all: 'all-beyblades',
 };
 
+const SHELF_PAGE_QUERY = `#graphql
+  query ShelfCountPage(
+    $handle: String!
+    $after: String
+    $country: CountryCode
+    $language: LanguageCode
+  ) @inContext(country: $country, language: $language) {
+    collection(handle: $handle) {
+      products(first: 250, after: $after) {
+        nodes {
+          tags
+        }
+        pageInfo {
+          hasNextPage
+          endCursor
+        }
+      }
+    }
+  }
+` as const;
+
+/** Same page limit as the shelf page (8 x 250). */
+const MAX_PAGES = 8;
+
+type CountPage = {
+  products: {
+    nodes: Array<{tags: string[]}>;
+    pageInfo: {hasNextPage: boolean; endCursor?: string | null};
+  };
+} | null;
+
+/** Own products on later pages of one shelf; 1 (keep) when undecided. */
+async function countLaterPages(
+  storefront: Storefront,
+  handle: string,
+  cursor: string | null | undefined,
+): Promise<number> {
+  let after = cursor;
+  for (let page = 2; page <= MAX_PAGES && after; page++) {
+    const res = (await storefront.query(SHELF_PAGE_QUERY, {
+      variables: {handle, after},
+      cache: storefront.CacheLong(),
+    })) as {collection: CountPage};
+    const products = res.collection?.products;
+    if (!products) return 0;
+    const own = products.nodes.filter(isOwnProduct).length;
+    if (own > 0) return own;
+    if (!products.pageInfo.hasNextPage) return 0;
+    after = products.pageInfo.endCursor;
+  }
+  return 1;
+}
+
 export type ShelfCounts = Record<string, number>;
 
 /** handle → Spin product count; null when the counts could not be read. */
@@ -81,12 +141,24 @@ export async function loadShelfCounts(
   try {
     const res = (await storefront.query(SHELF_COUNTS_QUERY, {
       cache: storefront.CacheLong(),
-    })) as Record<string, {products: {nodes: Array<{tags: string[]}>}} | null>;
+    })) as Record<string, CountPage>;
     const out: ShelfCounts = {};
+    const later: Array<Promise<void>> = [];
     for (const [alias, handle] of Object.entries(ALIAS_TO_HANDLE)) {
-      const nodes = res[alias]?.products.nodes ?? [];
-      out[handle] = nodes.filter(isOwnProduct).length;
+      const products = res[alias]?.products;
+      const own = (products?.nodes ?? []).filter(isOwnProduct).length;
+      out[handle] = own;
+      if (own === 0 && products?.pageInfo.hasNextPage) {
+        later.push(
+          countLaterPages(storefront, handle, products.pageInfo.endCursor).then(
+            (n) => {
+              out[handle] = n;
+            },
+          ),
+        );
+      }
     }
+    await Promise.all(later);
     return out;
   } catch (error) {
     console.error('Shelf counts query failed:', error);

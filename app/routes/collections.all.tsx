@@ -7,8 +7,18 @@ import {MONEY_FRAGMENT, PRODUCT_ITEM_FRAGMENT} from '~/lib/fragments';
 import type {ProductItemFragment} from 'storefrontapi.generated';
 import {SCOPE_QUERY, SITE, isOwnProduct} from '~/lib/site';
 
+// 2026-12-01 (#1620): 説明が空だった。トップと同じ事実だけ (値段・送料無料・関税・真贋の語は書かない、RULES.md §3)
+const ALL_DESCRIPTION =
+  'Every product at Tokyo Spin Vault: Japanese Takara Tomy Beyblade X starters, boosters, stadiums and event-limited releases, shipped from Japan with tracking.';
+
 export const meta: Route.MetaFunction = () => {
-  return [{title: `All products | ${SITE.name}`}];
+  const title = `All products | ${SITE.name}`;
+  return [
+    {title},
+    {name: 'description', content: ALL_DESCRIPTION},
+    {property: 'og:title', content: title},
+    {property: 'og:description', content: ALL_DESCRIPTION},
+  ];
 };
 
 export async function loader(args: Route.LoaderArgs) {

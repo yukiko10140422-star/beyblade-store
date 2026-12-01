@@ -67,8 +67,6 @@ export const meta: Route.MetaFunction = ({data}) => {
     product?.seo?.description?.trim() ||
     buildProductMetaDescription({
       title: rawTitle,
-      price: product?.selectedOrFirstAvailableVariant?.price?.amount,
-      currency: product?.selectedOrFirstAvailableVariant?.price?.currencyCode,
       available: product?.selectedOrFirstAvailableVariant?.availableForSale,
       bey,
     });
@@ -930,28 +928,21 @@ function buildMetaTitle(productTitle: string, seoTitle?: string): string {
 }
 
 /**
- * Meta description: title, price, grade / condition, origin. < 160 chars.
+ * Meta description (SEO 欄が空の時だけ): title, grade / condition, origin. < 160 chars.
  */
 function buildProductMetaDescription({
   title,
-  price,
-  currency,
   available,
   bey,
 }: {
   title: string;
-  price?: string | null;
-  currency?: string | null;
   available?: boolean;
   bey: BeyMetafields;
 }): string {
   const parts: string[] = [];
   const trimmedTitle = title.replace(/\s*—.*$/, '').trim();
-  if (price && currency === 'USD') {
-    parts.push(`${trimmedTitle} — $${Number(price).toFixed(0)}`);
-  } else {
-    parts.push(trimmedTitle);
-  }
+  // 値段は書かない (変わるため、RULES.md §3。2026-12-01 #1620)
+  parts.push(trimmedTitle);
   const model = metaValue(bey.modelNumber);
   if (model) parts.push(`Model ${model}, Japanese version`);
   parts.push(available === false ? 'Currently sold out' : 'Ships from Japan');

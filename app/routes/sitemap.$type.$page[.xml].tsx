@@ -42,7 +42,17 @@ export async function loader({request, params, context}: Route.LoaderArgs) {
   }
 
   const origin = new URL(request.url).origin;
-  const urls = await sitemapUrls(type as SitemapType, origin, context.storefront);
+  let urls: SitemapUrl[];
+  try {
+    urls = await sitemapUrls(type as SitemapType, origin, context.storefront);
+  } catch (error) {
+    // 読み切れない時は途中までを 24 時間配らず、キャッシュさせない 503 (監査 M-4、2026-12-01。フィードと同じ方針)
+    console.error(error);
+    return new Response('Sitemap temporarily unavailable', {
+      status: 503,
+      headers: {'Cache-Control': 'no-store', 'Retry-After': '120'},
+    });
+  }
 
   const body = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -139,7 +149,10 @@ async function fetchAllProductHandles(
 ): Promise<Array<{handle: string; updatedAt: string}>> {
   const out: Array<{handle: string; updatedAt: string}> = [];
   let after: string | null = null;
-  while (out.length < MAX_PRODUCTS) {
+  for (;;) {
+    if (out.length >= MAX_PRODUCTS) {
+      throw new Error(`sitemap: more than ${MAX_PRODUCTS} products`);
+    }
     const res: SitemapProductsResult = await storefront.query(
       SITEMAP_PRODUCTS_QUERY,
       {
@@ -151,6 +164,7 @@ async function fetchAllProductHandles(
     out.push(...conn.nodes.filter(isOwnProduct));
     if (!conn.pageInfo.hasNextPage) break;
     after = conn.pageInfo.endCursor ?? null;
+    if (!after) throw new Error('sitemap: next page without a cursor');
   }
   return out;
 }
