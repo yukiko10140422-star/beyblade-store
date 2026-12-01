@@ -61,10 +61,13 @@ function days(n: number) {
  * MerchantReturnPolicy for the store's refund policy. Valid for the
  * destinations listed in the offer's shipping details.
  */
-export function merchantReturnPolicy(siteUrl: string) {
+export function merchantReturnPolicy(
+  siteUrl: string,
+  excludeCountries: readonly string[] = [],
+) {
   return {
     '@type': 'MerchantReturnPolicy' as const,
-    applicableCountry: [...FREE_STANDARD_COUNTRIES],
+    applicableCountry: shipsTo(excludeCountries),
     returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
     merchantReturnDays: RETURNS.windowDays,
     returnMethod: 'https://schema.org/ReturnByMail',
@@ -80,13 +83,27 @@ export function merchantReturnPolicy(siteUrl: string) {
  * 2026-11-26). Items that arrive damaged are still handled per
  * RETURNS.damaged; schema.org has no field for that, so it is not stated here.
  */
-export function noReturnPolicy(siteUrl: string) {
+export function noReturnPolicy(
+  siteUrl: string,
+  excludeCountries: readonly string[] = [],
+) {
   return {
     '@type': 'MerchantReturnPolicy' as const,
-    applicableCountry: [...FREE_STANDARD_COUNTRIES],
+    applicableCountry: shipsTo(excludeCountries),
     returnPolicyCategory: 'https://schema.org/MerchantReturnNotPermitted',
     ...(siteUrl && {merchantReturnLink: `${siteUrl}/returns`}),
   };
+}
+
+/**
+ * Destinations with free standard shipping, minus the ones this item cannot
+ * go to (e.g. lithium-battery items, 2026-12-02 audit: the page said "can't
+ * ship to the United Kingdom" while the JSON-LD offered free shipping there).
+ */
+function shipsTo(excludeCountries: readonly string[]): string[] {
+  return [...FREE_STANDARD_COUNTRIES].filter(
+    (cc) => !excludeCountries.includes(cc),
+  );
 }
 
 /** One OfferShippingDetails per destination with free standard shipping. */
@@ -95,13 +112,15 @@ export function freeShippingDetails({
   handlingDays,
   serviceValue,
   preorder,
+  excludeCountries = [],
 }: {
   currency: string;
   handlingDays: number | null;
   serviceValue: string | null | undefined;
   preorder: boolean;
+  excludeCountries?: readonly string[];
 }) {
-  return [...FREE_STANDARD_COUNTRIES].map((cc) => {
+  return shipsTo(excludeCountries).map((cc) => {
     const transit = getDeliveryEstimate(cc, handlingDays, serviceValue).standard
       ?.transitDays;
     const deliveryTime =
@@ -144,6 +163,7 @@ export function offerPolicies({
   serviceValue,
   preorder,
   itemCondition,
+  excludeCountries = [],
 }: {
   siteUrl: string;
   currency: string;
@@ -151,6 +171,8 @@ export function offerPolicies({
   serviceValue: string | null | undefined;
   preorder: boolean;
   itemCondition: string | undefined;
+  /** Destinations this item cannot be shipped to (e.g. lithium battery). */
+  excludeCountries?: readonly string[];
 }) {
   return {
     shippingDetails: freeShippingDetails({
@@ -158,12 +180,13 @@ export function offerPolicies({
       handlingDays,
       serviceValue,
       preorder,
+      excludeCountries,
     }),
     ...(itemCondition === NEW_CONDITION && {
-      hasMerchantReturnPolicy: merchantReturnPolicy(siteUrl),
+      hasMerchantReturnPolicy: merchantReturnPolicy(siteUrl, excludeCountries),
     }),
     ...(itemCondition === USED_CONDITION && {
-      hasMerchantReturnPolicy: noReturnPolicy(siteUrl),
+      hasMerchantReturnPolicy: noReturnPolicy(siteUrl, excludeCountries),
     }),
   };
 }
