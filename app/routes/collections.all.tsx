@@ -28,7 +28,7 @@ export async function loader(args: Route.LoaderArgs) {
 
 async function loadCriticalData({context, request}: Route.LoaderArgs) {
   const {storefront} = context;
-  const paginationVariables = getPaginationVariables(request, {pageBy: 12});
+  const paginationVariables = getPaginationVariables(request, {pageBy: 48});
 
   const [{products}] = await Promise.all([
     storefront.query(CATALOG_QUERY, {

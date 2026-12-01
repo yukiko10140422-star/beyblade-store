@@ -333,7 +333,14 @@ export default function Product() {
 
   // Sets the search param to the selected variant without navigation
   // only when no search params are set in the url
-  useSelectedOptionInUrlParam(selectedVariant.selectedOptions);
+  // Products with a single "Default Title" variant must not get ?Title=Default+Title
+  // in the URL: Google renders the page, finds that URL and crawls it as a
+  // second copy of the product (Search Console, 2026-12-02).
+  useSelectedOptionInUrlParam(
+    selectedVariant.selectedOptions.filter(
+      (o) => !(o.name === 'Title' && o.value === 'Default Title'),
+    ),
+  );
 
   // Get the product options array
   const productOptions = getProductOptions({
