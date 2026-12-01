@@ -21,6 +21,8 @@ export const SITE = {
  * Products without it (the old pre-import catalog) are not shown.
  */
 export const SCOPE_TAG = 'store:tokyo-spin-vault';
+/** Owner-picked products shown first on the home page (manual collection, 2026-12-02). */
+export const FEATURED_COLLECTION = 'spin-vault-featured';
 
 /** Storefront `products(query:)` string that keeps only Spin products. */
 export const SCOPE_QUERY = `tag:"${SCOPE_TAG}"`;

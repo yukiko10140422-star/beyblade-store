@@ -112,7 +112,7 @@ export function ProductGridSection({
 }: {
   title: string;
   products: Promise<ProductItemFragment[] | null>;
-  viewAllHref: string;
+  viewAllHref?: string;
 }) {
   return (
     <Suspense fallback={null}>
@@ -125,13 +125,15 @@ export function ProductGridSection({
                 <h2 className="m-0 text-base font-bold text-chrome-200 md:text-[22px]">
                   {title}
                 </h2>
-                <Link
-                  to={viewAllHref}
-                  prefetch="intent"
-                  className="text-sm font-semibold text-holo-500 hover:text-holo-600 hover:underline"
-                >
-                  View all
-                </Link>
+                {viewAllHref ? (
+                  <Link
+                    to={viewAllHref}
+                    prefetch="intent"
+                    className="text-sm font-semibold text-holo-500 hover:text-holo-600 hover:underline"
+                  >
+                    View all
+                  </Link>
+                ) : null}
               </div>
               <div className="grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-4">
                 {nodes.map((product, i) => (

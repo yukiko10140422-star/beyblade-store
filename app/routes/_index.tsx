@@ -9,7 +9,12 @@ import {
 } from '~/components/home/HomeSections';
 import {SITE_URL} from '~/lib/constants';
 import {MONEY_FRAGMENT, PRODUCT_ITEM_FRAGMENT} from '~/lib/fragments';
-import {SCOPE_QUERY, SITE, isOwnProduct} from '~/lib/site';
+import {
+  FEATURED_COLLECTION,
+  SCOPE_QUERY,
+  SITE,
+  isOwnProduct,
+} from '~/lib/site';
 import {organizationJsonLd} from '~/lib/structured-data';
 
 export const meta: Route.MetaFunction = () => {
@@ -67,7 +72,25 @@ export function loader({context}: Route.LoaderArgs) {
       console.error(error);
       return null;
     });
-  return {bestSellers};
+  // Featured (owner-picked): the manual collection FEATURED_COLLECTION, in the
+  // order the owner set in Shopify admin. Own-store products only; nothing is
+  // shown when the collection is missing or empty.
+  const featured = storefront
+    .query(HOME_FEATURED_QUERY, {
+      variables: {handle: FEATURED_COLLECTION},
+      cache: storefront.CacheShort(),
+    })
+    .then(
+      (res) =>
+        res.collection?.products.nodes.filter((p) => isOwnProduct(p)).slice(0, 8) ??
+        null,
+    )
+    .catch((error: Error) => {
+      console.error(error);
+      return null;
+    });
+
+  return {featured, bestSellers};
 }
 
 export default function Homepage() {
@@ -75,6 +98,7 @@ export default function Homepage() {
   return (
     <div>
       <HomeHero />
+      <ProductGridSection title="Featured" products={data.featured} />
       <ProductGridSection
         title="Best sellers"
         products={data.bestSellers}
@@ -98,6 +122,24 @@ const BEST_SELLERS_QUERY = `#graphql
     products(first: 12, sortKey: BEST_SELLING, query: $query) {
       nodes {
         ...ProductItem
+      }
+    }
+  }
+` as const;
+
+const HOME_FEATURED_QUERY = `#graphql
+  ${MONEY_FRAGMENT}
+  ${PRODUCT_ITEM_FRAGMENT}
+  query HomeFeatured(
+    $handle: String!
+    $country: CountryCode
+    $language: LanguageCode
+  ) @inContext(country: $country, language: $language) {
+    collection(handle: $handle) {
+      products(first: 12, sortKey: COLLECTION_DEFAULT) {
+        nodes {
+          ...ProductItem
+        }
       }
     }
   }
