@@ -904,8 +904,10 @@ function buildMetaTitle(productTitle: string, seoTitle?: string): string {
   const withFullSuffix = rawTitle + SUFFIX_FULL;
   if (withFullSuffix.length <= MAX_TITLE_LEN) return withFullSuffix;
 
-  if (seoTitle && seoTitle.length + SUFFIX_SHORT.length <= MAX_TITLE_LEN) {
-    return seoTitle + SUFFIX_SHORT;
+  // SEO 欄が空 (= 商品名と同じなので Shopify が null で持つ) でも、短い店名で収まるならそのまま出す
+  // (2026-12-01: 47 字以下の商品名でも末尾の語を切って … を付けていた)
+  if (rawTitle.length + SUFFIX_SHORT.length <= MAX_TITLE_LEN) {
+    return rawTitle + SUFFIX_SHORT;
   }
 
   const budget = MAX_TITLE_LEN - SUFFIX_SHORT.length - 1; // -1 for the ellipsis

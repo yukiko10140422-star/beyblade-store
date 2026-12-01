@@ -158,6 +158,22 @@ function loadDeferredData({context}: Route.LoaderArgs) {
   };
 }
 
+/** Only the paging part of a query string: ?page=N (N >= 2) or Hydrogen's cursor + direction. */
+function pagingQuery(search: string): string {
+  const params = new URLSearchParams(search);
+  const out = new URLSearchParams();
+  const page = Number(params.get('page'));
+  if (Number.isInteger(page) && page >= 2) out.set('page', String(page));
+  const cursor = params.get('cursor');
+  const direction = params.get('direction');
+  if (cursor && (direction === 'next' || direction === 'previous')) {
+    out.set('direction', direction);
+    out.set('cursor', cursor);
+  }
+  const q = out.toString();
+  return q ? `?${q}` : '';
+}
+
 export function Layout({children}: {children?: React.ReactNode}) {
   const nonce = useNonce();
   const location = useLocation();
@@ -165,7 +181,8 @@ export function Layout({children}: {children?: React.ReactNode}) {
   // Root becomes SITE_URL with no slash, matching og:url exactly.
   const pathname =
     location.pathname === '/' ? '' : location.pathname.replace(/\/$/, '');
-  const canonicalUrl = `${SITE_URL}${pathname}`;
+  // 2 ページ目以降は自分を指す (2026-12-01、#1622)。並べ替え・絞り込みの引数は付けない (1 つの棚に寄せる)
+  const canonicalUrl = `${SITE_URL}${pathname}${pagingQuery(location.search)}`;
 
   return (
     <html lang="en" className="dark">
