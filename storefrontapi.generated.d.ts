@@ -419,7 +419,10 @@ export type OwnLineVariantsQuery = {
 };
 
 export type ShelfCountProductsFragment = {
-  products: {nodes: Array<Pick<StorefrontAPI.Product, 'tags'>>};
+  products: {
+    nodes: Array<Pick<StorefrontAPI.Product, 'tags'>>;
+    pageInfo: Pick<StorefrontAPI.PageInfo, 'hasNextPage' | 'endCursor'>;
+  };
 };
 
 export type ShelfCountsQueryVariables = StorefrontAPI.Exact<{
@@ -429,40 +432,92 @@ export type ShelfCountsQueryVariables = StorefrontAPI.Exact<{
 
 export type ShelfCountsQuery = {
   beybladeX?: StorefrontAPI.Maybe<{
-    products: {nodes: Array<Pick<StorefrontAPI.Product, 'tags'>>};
+    products: {
+      nodes: Array<Pick<StorefrontAPI.Product, 'tags'>>;
+      pageInfo: Pick<StorefrontAPI.PageInfo, 'hasNextPage' | 'endCursor'>;
+    };
   }>;
   preOrder?: StorefrontAPI.Maybe<{
-    products: {nodes: Array<Pick<StorefrontAPI.Product, 'tags'>>};
+    products: {
+      nodes: Array<Pick<StorefrontAPI.Product, 'tags'>>;
+      pageInfo: Pick<StorefrontAPI.PageInfo, 'hasNextPage' | 'endCursor'>;
+    };
   }>;
   starters?: StorefrontAPI.Maybe<{
-    products: {nodes: Array<Pick<StorefrontAPI.Product, 'tags'>>};
+    products: {
+      nodes: Array<Pick<StorefrontAPI.Product, 'tags'>>;
+      pageInfo: Pick<StorefrontAPI.PageInfo, 'hasNextPage' | 'endCursor'>;
+    };
   }>;
   boosters?: StorefrontAPI.Maybe<{
-    products: {nodes: Array<Pick<StorefrontAPI.Product, 'tags'>>};
+    products: {
+      nodes: Array<Pick<StorefrontAPI.Product, 'tags'>>;
+      pageInfo: Pick<StorefrontAPI.PageInfo, 'hasNextPage' | 'endCursor'>;
+    };
   }>;
   randomBoosters?: StorefrontAPI.Maybe<{
-    products: {nodes: Array<Pick<StorefrontAPI.Product, 'tags'>>};
+    products: {
+      nodes: Array<Pick<StorefrontAPI.Product, 'tags'>>;
+      pageInfo: Pick<StorefrontAPI.PageInfo, 'hasNextPage' | 'endCursor'>;
+    };
   }>;
   singleBeys?: StorefrontAPI.Maybe<{
-    products: {nodes: Array<Pick<StorefrontAPI.Product, 'tags'>>};
+    products: {
+      nodes: Array<Pick<StorefrontAPI.Product, 'tags'>>;
+      pageInfo: Pick<StorefrontAPI.PageInfo, 'hasNextPage' | 'endCursor'>;
+    };
   }>;
   sets?: StorefrontAPI.Maybe<{
-    products: {nodes: Array<Pick<StorefrontAPI.Product, 'tags'>>};
+    products: {
+      nodes: Array<Pick<StorefrontAPI.Product, 'tags'>>;
+      pageInfo: Pick<StorefrontAPI.PageInfo, 'hasNextPage' | 'endCursor'>;
+    };
   }>;
   launchers?: StorefrontAPI.Maybe<{
-    products: {nodes: Array<Pick<StorefrontAPI.Product, 'tags'>>};
+    products: {
+      nodes: Array<Pick<StorefrontAPI.Product, 'tags'>>;
+      pageInfo: Pick<StorefrontAPI.PageInfo, 'hasNextPage' | 'endCursor'>;
+    };
   }>;
   stadiums?: StorefrontAPI.Maybe<{
-    products: {nodes: Array<Pick<StorefrontAPI.Product, 'tags'>>};
+    products: {
+      nodes: Array<Pick<StorefrontAPI.Product, 'tags'>>;
+      pageInfo: Pick<StorefrontAPI.PageInfo, 'hasNextPage' | 'endCursor'>;
+    };
   }>;
   parts?: StorefrontAPI.Maybe<{
-    products: {nodes: Array<Pick<StorefrontAPI.Product, 'tags'>>};
+    products: {
+      nodes: Array<Pick<StorefrontAPI.Product, 'tags'>>;
+      pageInfo: Pick<StorefrontAPI.PageInfo, 'hasNextPage' | 'endCursor'>;
+    };
   }>;
   limited?: StorefrontAPI.Maybe<{
-    products: {nodes: Array<Pick<StorefrontAPI.Product, 'tags'>>};
+    products: {
+      nodes: Array<Pick<StorefrontAPI.Product, 'tags'>>;
+      pageInfo: Pick<StorefrontAPI.PageInfo, 'hasNextPage' | 'endCursor'>;
+    };
   }>;
   all?: StorefrontAPI.Maybe<{
-    products: {nodes: Array<Pick<StorefrontAPI.Product, 'tags'>>};
+    products: {
+      nodes: Array<Pick<StorefrontAPI.Product, 'tags'>>;
+      pageInfo: Pick<StorefrontAPI.PageInfo, 'hasNextPage' | 'endCursor'>;
+    };
+  }>;
+};
+
+export type ShelfCountPageQueryVariables = StorefrontAPI.Exact<{
+  handle: StorefrontAPI.Scalars['String']['input'];
+  after?: StorefrontAPI.InputMaybe<StorefrontAPI.Scalars['String']['input']>;
+  country?: StorefrontAPI.InputMaybe<StorefrontAPI.CountryCode>;
+  language?: StorefrontAPI.InputMaybe<StorefrontAPI.LanguageCode>;
+}>;
+
+export type ShelfCountPageQuery = {
+  collection?: StorefrontAPI.Maybe<{
+    products: {
+      nodes: Array<Pick<StorefrontAPI.Product, 'tags'>>;
+      pageInfo: Pick<StorefrontAPI.PageInfo, 'hasNextPage' | 'endCursor'>;
+    };
   }>;
 };
 
@@ -1593,9 +1648,13 @@ interface GeneratedQueryTypes {
     return: OwnLineVariantsQuery;
     variables: OwnLineVariantsQueryVariables;
   };
-  '#graphql\n  fragment ShelfCountProducts on Collection {\n    products(first: 250) {\n      nodes {\n        tags\n      }\n    }\n  }\n  query ShelfCounts($country: CountryCode, $language: LanguageCode)\n  @inContext(country: $country, language: $language) {\n    beybladeX: collection(handle: "beyblade-x") {\n      ...ShelfCountProducts\n    }\n    preOrder: collection(handle: "pre-order") {\n      ...ShelfCountProducts\n    }\n    starters: collection(handle: "starters") {\n      ...ShelfCountProducts\n    }\n    boosters: collection(handle: "boosters") {\n      ...ShelfCountProducts\n    }\n    randomBoosters: collection(handle: "random-boosters") {\n      ...ShelfCountProducts\n    }\n    singleBeys: collection(handle: "single-beys") {\n      ...ShelfCountProducts\n    }\n    sets: collection(handle: "beyblade-sets-bundles") {\n      ...ShelfCountProducts\n    }\n    launchers: collection(handle: "launchers-accessories") {\n      ...ShelfCountProducts\n    }\n    stadiums: collection(handle: "stadiums") {\n      ...ShelfCountProducts\n    }\n    parts: collection(handle: "parts-accessories") {\n      ...ShelfCountProducts\n    }\n    limited: collection(handle: "rare-exclusive") {\n      ...ShelfCountProducts\n    }\n    all: collection(handle: "all-beyblades") {\n      ...ShelfCountProducts\n    }\n  }\n': {
+  '#graphql\n  fragment ShelfCountProducts on Collection {\n    products(first: 250) {\n      nodes {\n        tags\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n  query ShelfCounts($country: CountryCode, $language: LanguageCode)\n  @inContext(country: $country, language: $language) {\n    beybladeX: collection(handle: "beyblade-x") {\n      ...ShelfCountProducts\n    }\n    preOrder: collection(handle: "pre-order") {\n      ...ShelfCountProducts\n    }\n    starters: collection(handle: "starters") {\n      ...ShelfCountProducts\n    }\n    boosters: collection(handle: "boosters") {\n      ...ShelfCountProducts\n    }\n    randomBoosters: collection(handle: "random-boosters") {\n      ...ShelfCountProducts\n    }\n    singleBeys: collection(handle: "single-beys") {\n      ...ShelfCountProducts\n    }\n    sets: collection(handle: "beyblade-sets-bundles") {\n      ...ShelfCountProducts\n    }\n    launchers: collection(handle: "launchers-accessories") {\n      ...ShelfCountProducts\n    }\n    stadiums: collection(handle: "stadiums") {\n      ...ShelfCountProducts\n    }\n    parts: collection(handle: "parts-accessories") {\n      ...ShelfCountProducts\n    }\n    limited: collection(handle: "rare-exclusive") {\n      ...ShelfCountProducts\n    }\n    all: collection(handle: "all-beyblades") {\n      ...ShelfCountProducts\n    }\n  }\n': {
     return: ShelfCountsQuery;
     variables: ShelfCountsQueryVariables;
+  };
+  '#graphql\n  query ShelfCountPage(\n    $handle: String!\n    $after: String\n    $country: CountryCode\n    $language: LanguageCode\n  ) @inContext(country: $country, language: $language) {\n    collection(handle: $handle) {\n      products(first: 250, after: $after) {\n        nodes {\n          tags\n        }\n        pageInfo {\n          hasNextPage\n          endCursor\n        }\n      }\n    }\n  }\n': {
+    return: ShelfCountPageQuery;
+    variables: ShelfCountPageQueryVariables;
   };
   '#graphql\n  #graphql\n  fragment Money on MoneyV2 {\n    amount\n    currencyCode\n  }\n\n  #graphql\n  fragment ProductItem on Product {\n    id\n    handle\n    title\n    vendor\n    tags\n    featuredImage {\n      id\n      altText\n      url\n      width\n      height\n    }\n    priceRange {\n      minVariantPrice {\n        ...Money\n      }\n      maxVariantPrice {\n        ...Money\n      }\n    }\n    beybladeType: metafield(namespace: "beyblade", key: "type") { value }\n    modelNumber: metafield(namespace: "beyblade", key: "model_number") { value }\n    series: metafield(namespace: "beyblade", key: "series") { value }\n    handlingDays: metafield(namespace: "shipping", key: "handling_days") { value }\n  }\n\n  query BestSellers(\n    $query: String\n    $country: CountryCode\n    $language: LanguageCode\n  ) @inContext(country: $country, language: $language) {\n    products(first: 12, sortKey: BEST_SELLING, query: $query) {\n      nodes {\n        ...ProductItem\n      }\n    }\n  }\n': {
     return: BestSellersQuery;
