@@ -205,17 +205,28 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
 
   redirectIfHandleIsLocalized(request, {handle, data: collection});
 
+  const page = pageOf(all, paginationVariables);
+  // A cursor past the end (e.g. ?cursor=o999) is a soft 404 for Google
+  // (2026-12-02 audit): answer 404 like Card's ?page= does.
+  if (
+    page.nodes.length === 0 &&
+    all.length > 0 &&
+    new URL(request.url).searchParams.has('cursor')
+  ) {
+    throw new Response('Not found', {status: 404});
+  }
+
   return {
     collection: {
       ...collection,
-      products: pageOf(all, paginationVariables),
+      products: page,
     },
     emptyShelf: ownTotal === 0,
   };
 }
 
 const MAX_SHELF_PAGES = 8; // 2,000 products per shelf, far above the catalog
-const PAGE_BY = 12;
+const PAGE_BY = 48; // 2026-12-02: 12 → 48 (crawl depth; matches getPaginationVariables)
 
 type ShelfQueryCollection = {
   id: string;

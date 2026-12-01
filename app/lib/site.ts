@@ -307,6 +307,11 @@ export const SISTER_STORES = [
     what: 'Character goods',
     url: 'https://tokyocharactervault.com',
   },
+  {
+    name: 'Tokyo Game Vault',
+    what: 'Video games',
+    url: 'https://tokyogamevault.com',
+  },
 ] as const;
 
 /** Contact for all three Vault stores (owner decision 2026-11-17). */

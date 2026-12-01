@@ -71,7 +71,7 @@ function DesktopSearch() {
       method="get"
       action="/search"
       role="search"
-      className="hidden h-10 w-56 shrink-0 items-center gap-2 rounded-[4px] border border-[#8F897D] bg-white px-3 focus-within:border-holo-500 focus-within:ring-2 focus-within:ring-holo-500/30 xl:flex"
+      className="hidden h-10 w-56 shrink-0 items-center gap-2 rounded-[4px] border border-[#8F897D] bg-white px-3 focus-within:border-holo-500 focus-within:ring-2 focus-within:ring-holo-500/30 2xl:flex"
     >
       <SearchIcon className="h-4 w-4 text-chrome-400" />
       <input
@@ -108,7 +108,7 @@ export function HeaderMenu({
     <nav
       aria-label="Categories"
       className={clsx(
-        isMobile ? 'flex flex-col py-2' : 'hidden items-center gap-5 lg:flex',
+        isMobile ? 'flex flex-col py-2' : 'hidden items-center gap-5 xl:flex',
       )}
     >
       {isMobile && (
@@ -203,7 +203,7 @@ function HeaderMenuMobileToggle() {
   return (
     <button
       type="button"
-      className="-ml-2.5 flex h-11 w-11 items-center justify-center text-chrome-200 lg:hidden"
+      className="-ml-2.5 flex h-11 w-11 items-center justify-center text-chrome-200 xl:hidden"
       onClick={() => open('mobile')}
       aria-label="Menu"
     >
@@ -217,7 +217,7 @@ function SearchToggle() {
   return (
     <button
       type="button"
-      className="flex h-11 w-11 items-center justify-center text-chrome-200 hover:text-holo-500 xl:hidden"
+      className="flex h-11 w-11 items-center justify-center text-chrome-200 hover:text-holo-500 2xl:hidden"
       onClick={() => open('search')}
       aria-label="Search"
     >
