@@ -94,7 +94,8 @@ async function sitemapUrls(
     case 'products':
       return (await fetchAllProductHandles(storefront)).map((p) => ({
         loc: `${origin}/products/${p.handle}`,
-        lastmod: p.updatedAt,
+        // No lastmod: Shopify updatedAt also moves on alt/SEO bulk edits, and Google
+        // says to leave lastmod out when it is not accurate (2026-12-02).
       }));
   }
 }
