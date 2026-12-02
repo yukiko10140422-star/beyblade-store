@@ -20,8 +20,13 @@ import type {ProductItemFragment} from 'storefrontapi.generated';
 import clsx from 'clsx';
 
 export const meta: Route.MetaFunction = ({data}) => {
-  const title = `${data?.collection.title ?? ''} | ${SITE.name}`;
+  // Search title / description from the collection's SEO fields when set
+  // (Shopify admin → collection → Search engine listing); the shelf heading
+  // on the page keeps collection.title (2026-12-02, Search Console plan).
+  const seo = (data?.collection as {seo?: {title?: string | null; description?: string | null} | null} | undefined)?.seo;
+  const title = `${seo?.title?.trim() || data?.collection.title || ''} | ${SITE.name}`;
   const description =
+    seo?.description?.trim() ||
     data?.collection.description ||
     `Browse ${data?.collection.title} at ${SITE.name}. Japanese Beyblade X, shipped from Japan.`;
   const collectionUrl = `${SITE_URL}/collections/${data?.collection.handle ?? ''}`;
@@ -476,6 +481,10 @@ const COLLECTION_QUERY = `#graphql
       handle
       title
       description
+      seo {
+        title
+        description
+      }
       products(
         first: $first,
         last: $last,
