@@ -91,6 +91,17 @@ eBay が読めない (窓に無い・API 失敗)       → 触らない (fail-cl
 - **上限 (`--qty-cap`、既定 5)**: 無在庫出品では eBay の数量が 107 や 181 になっているものがあります。仕入先の在庫と関係のない数なので、Shopify にはそのまま出しません。
 - **「まだ eBay に反映していない Shopify の販売数」を引く理由**: Shopify で売れても、eBay の数量が減るまでは eBay の残りはそのままです。引かないと、次の連動で Shopify の在庫が元に戻り、同じ物をもう一度売ってしまいます。
 
+#### 在庫を書かない商品 — タグ `stock-hold` (2026-12-08 オーナー決定)
+
+- オーナーが Tokyo Spin Vault の ACTIVE 82 件 (タグ `store:tokyo-spin-vault`) の在庫を 50 にし、「数量をそのままにしてほしい」と決めた。
+- 定期の同期 (`NexsusShopifyEbaySync` = `sync-price-stock.mjs --apply`、5 時間ごと) と手で回す `sync-stock.mjs` は、
+  タグ `stock-hold` の付いた商品の **在庫を書かない**。`--only` で回しても書かない。**価格 (eBay × 0.95) の同期は続ける。**
+  集計の `qtyHeld` が飛ばした件数 (nexsus の `logs/shopify-ebay-sync.log` にも出る)。
+- 付けた道具と記録: `scripts/ebay-shopify/stock-hold-1208.mjs` (読むだけ / `--tag` / `--restore50`)、`data/ebay-shopify/stock-hold-1208.jsonl`。
+- **オーナーが受け入れた危険**: 仕入先や eBay で売り切れても、Shopify では在庫 50 のまま売れ続ける。売れた注文は仕入れできるか人が確かめる。
+- 付いていないもの: Spin の ACTIVE でない 13 件、これから取り込む Spin の商品 (取込は自動で付けない)。付けるか外すかはタグで決める。
+- 戻し方: タグ `stock-hold` を外す (次の同期から eBay の残りに上限 5 で戻る)。コードの控えは `*.bak-20261208-stockhold`。
+
 ### (b) Shopify で売れた → eBay を減らす (今は一覧を出すだけ)
 
 - 取消された注文は除きます。紐付いていない旧商品の注文 (#1005 など) は対象外です。エラーにはしません。
