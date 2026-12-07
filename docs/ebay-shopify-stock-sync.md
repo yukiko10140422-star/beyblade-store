@@ -99,7 +99,11 @@ eBay が読めない (窓に無い・API 失敗)       → 触らない (fail-cl
   集計の `qtyHeld` が飛ばした件数 (nexsus の `logs/shopify-ebay-sync.log` にも出る)。
 - 付けた道具と記録: `scripts/ebay-shopify/stock-hold-1208.mjs` (読むだけ / `--tag` / `--restore50`)、`data/ebay-shopify/stock-hold-1208.jsonl`。
 - **オーナーが受け入れた危険**: 仕入先や eBay で売り切れても、Shopify では在庫 50 のまま売れ続ける。売れた注文は仕入れできるか人が確かめる。
-- 付いていないもの: Spin の ACTIVE でない 13 件、これから取り込む Spin の商品 (取込は自動で付けない)。付けるか外すかはタグで決める。
+- **新しい Spin 商品も 50 (2026-12-08 オーナー「新しく取り込んだものも50にしてほしい」)**: `sync-price-stock.mjs` は在庫の同期の**前に**、
+  `store:tokyo-spin-vault` の ACTIVE で `stock-hold` の無い商品に、辻堂の拠点の available を 50 にして (読んだ数との比較つき) からタグを付ける。
+  在庫で失敗したらタグを付けず次回にもう一度。集計 `newHeld` (ログは `newHeld=付けた/候補`)。`--hold-only` でここだけ回せる、`--no-new-hold` で飛ばす。
+  公開 (ACTIVE) から次の定期 (最長 5 時間) までは取込の時の数のまま。ACTIVE でない商品は付かない (公開されたら次の回で付く)。
+  Card / Character には何もしない。
 - 戻し方: タグ `stock-hold` を外す (次の同期から eBay の残りに上限 5 で戻る)。コードの控えは `*.bak-20261208-stockhold`。
 
 ### (b) Shopify で売れた → eBay を減らす (今は一覧を出すだけ)
