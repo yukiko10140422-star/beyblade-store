@@ -201,7 +201,7 @@ export function FactsBand() {
     },
     {
       title: 'Ships from Japan',
-      body: 'Japan Post ePacket or EMS, with tracking. Duties included — no extra charges on delivery (except the United Arab Emirates).',
+      body: 'Japan Post International Airpacket or EMS, with tracking. Duties included for the United States; for other countries, see who pays import duties and taxes.',
       to: '/shipping',
       link: 'Shipping',
     },

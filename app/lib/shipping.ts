@@ -3,7 +3,8 @@
  * source; nothing else on the site may state shipping figures.
  *
  * Carrier (owner, 2026-11-17): Japan Post only.
- *   Standard = Japan Post ePacket (tracked) / Express = Japan Post EMS (tracked)
+ *   Standard = Japan Post International Airpacket (tracked) / Express = Japan Post EMS (tracked)
+ *   (shown as "ePacket" until 2026-12-08; the internal id stays `epacket`).
  *
  * Dispatch time (owner, 2026-11-17: "same speed as eBay"): per product,
  * from the product metafield `shipping.handling_days` (the handling time of
@@ -16,8 +17,8 @@
  * re-read 2026-11-25 (same numbers for the countries kept):
  *   EMS:      https://www.post.japanpost.jp/send/oversea/date/ems/minamikanto.html
  *   Airmail:  https://www.post.japanpost.jp/send/oversea/date/normal/minamikanto.html
- * International ePacket travels as airmail (通常郵便物・航空便), so the
- * airmail column is used for it. Japan Post gives one "standard" number of
+ * The standard method's estimate uses the airmail (通常郵便物・航空便)
+ * column (as it did for ePacket before 2026-12-08). Japan Post gives one "standard" number of
  * days per destination; rows marked "詳細" (city-dependent) are left out,
  * so those destinations get no estimate.
  *
@@ -25,8 +26,8 @@
  * read 2026-11-17.
  *
  * Owner decisions, 2026-11-17 evening (docs/HANDOFF-2026-11-17.md §8b):
- *   - Duties are paid by the shop (DDP) and stated on the site:
- *     "Duties included — no extra charges on delivery".
+ *   - Duties: superseded 2026-12-08 — see DUTIES below (included for the
+ *     US only).
  *   - Priority-handling orders ship within 5 business days.
  *   - Free Express upgrade stays: US$300+ or 3+ items (automatic discounts,
  *     ACTIVE in Admin 2026-11-17). The discount only applies to a shipping
@@ -60,8 +61,10 @@ export interface ShippingMethod {
 export const SHIPPING_METHODS: Record<ShippingMethodId, ShippingMethod> = {
   epacket: {
     id: 'epacket',
-    label: 'Japan Post ePacket (tracked)',
-    match: /e-?packet|eパケット|(?:^|[^a-z])epl(?:[^a-z]|$)/i,
+    label: 'Japan Post International Airpacket (tracked)',
+    // Registered ePacket ended 2025-12-31 (renamed on the site 2026-12-08).
+    // Old `shipping.service` values (ePacket / EPL) still map here.
+    match: /air\s*-?packet|e-?packet|eパケット|(?:^|[^a-z])epl(?:[^a-z]|$)/i,
   },
   ems: {
     id: 'ems',
@@ -141,27 +144,153 @@ export function handlingLabel(days: number): string {
     : `Ships within ${days} business days`;
 }
 
-/** Duties are prepaid by the shop (owner decision 2026-11-17). */
+/**
+ * Import duties and taxes by destination (owner decisions 2026-12-08;
+ * wording: nexsus data/shopify/shipping-duties-policy-draft-1208.md,
+ * figures read 2026-12-08 from primary sources, nexsus
+ * data/shopify/duties-research-20261208.md / ops journal #2500).
+ *   - US: unchanged — the site keeps "Duties included — no extra charges
+ *     on delivery" for the US only.
+ *   - GB: minimum order £140 (UK VAT rules for orders of £135 or less);
+ *     import VAT 20% + the carrier's fee paid by the recipient; 0% duty
+ *     for goods made in Japan (UK–Japan agreement). The £140 minimum is
+ *     enforced in Shopify's shipping settings, not here (display only).
+ *   - LOW_TAX_THRESHOLDS: usually no import tax on delivery up to the
+ *     amount stated (owner: keep selling there).
+ *   - Everyone else: duties, taxes and carrier fees paid by the recipient.
+ * Re-check the thresholds once a year (next: 2027-06).
+ */
 export const DUTIES = {
-  included: true,
-  line: 'Duties included — no extra charges on delivery',
+  /** United States only. */
+  us: 'Duties included — no extra charges on delivery',
+  uk: 'UK orders: minimum £140 (UK VAT rules). Import VAT (20%) and the carrier’s handling fee are paid by the recipient on delivery. Goods made in Japan qualify for 0% customs duty under the UK–Japan trade agreement.',
+  recipient:
+    'Import duties, taxes and carrier fees are not included in our prices and are paid by the recipient on delivery.',
+  aboveThreshold:
+    'Above that amount, import duties and taxes are paid by the recipient.',
   /** For pages that don't know the buyer's country. */
   lineAll:
-    'Duties included — no extra charges on delivery (except the United Arab Emirates)',
+    'Duties included for the United States. For other countries, import duties and taxes depend on the destination (see Shipping).',
+  refused:
+    'If a parcel is refused or returned because duties or taxes were not paid, the return shipping cost is deducted from the refund.',
 } as const;
 
+/** Draft 2026-12-08, "Countries we do not ship to". */
+export const DUTIES_DO_NOT_SHIP: readonly string[] = [
+  'Bolivia, Kuwait, Ghana, Botswana, Namibia, Egypt.',
+  'Turkey, Nigeria.',
+  'Cuba, Iran, North Korea, Syria, Russia, Belarus.',
+];
+
 /**
- * Owner decision 2026-11-25 (UAE added to the destinations): for the UAE,
- * import duties and VAT are paid by the buyer, and the address needs a UAE
- * mobile number (tokyo-card-vault docs/data/duty-taxid-20261125/, UAE notes:
- * import VAT 5% is charged to the importer; Japan Post asks for a mobile
- * number and e-mail). Nothing else (no delivery promise) is stated.
+ * Draft 2026-12-08, "Wholesale orders (10+ pieces)". Code TSVWHOLESALE5
+ * read back from Admin 2026-12-08: ACTIVE, 5% off, minimum 10 items.
  */
-export const BUYER_PAYS_DUTIES: ReadonlySet<string> = new Set(['AE']);
+export const WHOLESALE_LINES: readonly string[] = [
+  'Prices exclude import duties and taxes, which are paid by the buyer.',
+  'Use code TSVWHOLESALE5 for 5% off orders of 10 or more pieces.',
+];
+
+/** UK minimum order (GBP) — display only; enforced in Shopify shipping. */
+export const UK_MIN_ORDER_GBP = 140;
+export const UK_CART_NOTICE =
+  'UK orders: minimum £140 (UK VAT rules). Import VAT and carrier fees are paid on delivery.';
+
+const CH_LI_LINE =
+  'Switzerland & Liechtenstein: import tax under CHF 5 is not collected (about CHF 62 of goods).';
+
+/**
+ * Destinations where there is usually no import tax on delivery up to the
+ * amount shown (draft 2026-12-08, "Usually no import tax on delivery…").
+ */
+export const LOW_TAX_THRESHOLDS: Readonly<Record<string, string>> = {
+  HK: 'Hong Kong: no import duties or tax.',
+  SG: 'Singapore: usually no import tax on delivery for orders up to S$400.',
+  AU: 'Australia: usually no import tax on delivery for orders up to A$1,000.',
+  NZ: 'New Zealand: usually no import tax on delivery for orders up to NZ$1,000.',
+  CH: CH_LI_LINE,
+  LI: CH_LI_LINE,
+  KR: 'South Korea: usually no import tax on delivery for orders up to US$150. A Personal Customs Clearance Code (PCCC) is required.',
+  TW: 'Taiwan: usually no import tax on delivery for orders up to NT$2,000.',
+};
+
+/** Extra notes for some "recipient pays" countries (same draft). */
+export const RECIPIENT_PAYS_NOTES: Readonly<Record<string, string>> = {
+  CA: 'Canada: orders over CA$20 are taxed, and Canada Post charges a CA$9.95 handling fee.',
+  TH: 'Thailand: VAT and duties apply to all imports from 1 baht.',
+  BR: 'Brazil: the recipient’s CPF (or CNPJ) is required.',
+  AR: 'Argentina: the recipient’s CUIT is required.',
+  MX: 'Mexico: the recipient’s RFC or CURP may be required.',
+};
+
+/**
+ * Owner decision 2026-11-25 (UAE added to the destinations): the buyer pays
+ * duties and VAT, and the address needs a UAE mobile number (Japan Post
+ * asks for a mobile number and e-mail). Since 2026-12-08 every country
+ * other than the US, GB and LOW_TAX_THRESHOLDS is "recipient pays"; the
+ * UAE keeps this line for the phone number.
+ */
 export const UAE_NOTE =
   'United Arab Emirates: import duties and VAT are not included and are paid by the buyer. Please add a UAE mobile phone number to your address.';
+
+/** True only for the US (the one destination with duties included). */
 export function dutiesIncludedFor(country: string | null | undefined): boolean {
-  return !BUYER_PAYS_DUTIES.has((country ?? '').toUpperCase());
+  return (country ?? '').toUpperCase() === 'US';
+}
+
+/**
+ * The duty sentences for a known buyer country; null when the country is
+ * unknown (then nothing country-specific may be claimed).
+ */
+export function dutiesLinesFor(
+  country: string | null | undefined,
+): string[] | null {
+  const cc = (country ?? '').toUpperCase();
+  if (!cc) return null;
+  if (cc === 'US') return [DUTIES.us];
+  if (cc === 'GB') return [DUTIES.uk];
+  const low = LOW_TAX_THRESHOLDS[cc];
+  if (low) return cc === 'HK' ? [low] : [low, DUTIES.aboveThreshold];
+  if (cc === 'AE') return [UAE_NOTE];
+  const note = RECIPIENT_PAYS_NOTES[cc];
+  return note ? [DUTIES.recipient, note] : [DUTIES.recipient];
+}
+
+const LOW_TAX_LINES = [...new Set(Object.values(LOW_TAX_THRESHOLDS))];
+
+/**
+ * Country-neutral answer (FAQ and its FAQPage JSON-LD): every rule above,
+ * built from the same constants.
+ */
+export const DUTIES_SUMMARY = [
+  `United States: ${DUTIES.us}.`,
+  DUTIES.uk,
+  `Usually no import tax on delivery up to these amounts — ${LOW_TAX_LINES.join(' ')} ${DUTIES.aboveThreshold}`,
+  `All other countries: import duties, taxes and carrier fees are not included in our prices and are paid by the recipient on delivery.`,
+  UAE_NOTE,
+  DUTIES.refused,
+].join(' ');
+
+/** One-line form of dutiesLinesFor, or DUTIES.lineAll when unknown. */
+export function dutiesLineFor(country: string | null | undefined): string {
+  return dutiesLinesFor(country)?.join(' ') ?? DUTIES.lineAll;
+}
+
+export interface MoneyLike {
+  amount?: string | null;
+  currencyCode?: string | null;
+}
+
+/** Show the UK minimum-order notice for this cart? (display only) */
+export function showUkCartNotice(
+  country: string | null | undefined,
+  subtotal: MoneyLike | null | undefined,
+): boolean {
+  if ((country ?? '').toUpperCase() !== 'GB') return false;
+  const amount = Number(subtotal?.amount);
+  // Only a GBP subtotal can be compared with £140; otherwise show it.
+  if (subtotal?.currencyCode !== 'GBP' || !Number.isFinite(amount)) return true;
+  return amount < UK_MIN_ORDER_GBP;
 }
 
 /**
@@ -198,14 +327,24 @@ export interface ExpressRegion {
 export const EXPRESS_REGIONS: readonly ExpressRegion[] = [
   {region: 'United States', carrier: 'ems', fromUsd: 25, countries: ['US']},
   {region: 'Canada', carrier: 'ems', fromUsd: 25, countries: ['CA']},
-  {region: 'UK and Switzerland', carrier: 'ems', fromUsd: 13, countries: ['GB', 'CH']},
+  {
+    region: 'UK and Switzerland',
+    carrier: 'ems',
+    fromUsd: 13,
+    countries: ['GB', 'CH'],
+  },
   {
     region: 'Hong Kong, South Korea, Taiwan, Singapore, Malaysia, Thailand',
     carrier: 'ems',
     fromUsd: 7,
     countries: ['HK', 'KR', 'TW', 'SG', 'MY', 'TH'],
   },
-  {region: 'Australia and New Zealand', carrier: 'ems', fromUsd: 13, countries: ['AU', 'NZ']},
+  {
+    region: 'Australia and New Zealand',
+    carrier: 'ems',
+    fromUsd: 13,
+    countries: ['AU', 'NZ'],
+  },
   {
     region: 'Andorra, Liechtenstein, Monaco, San Marino',
     carrier: 'ems',
@@ -213,7 +352,12 @@ export const EXPRESS_REGIONS: readonly ExpressRegion[] = [
     countries: ['AD', 'LI', 'MC', 'SM'],
   },
   // DHL market (owner 2026-11-17: Ship&co quote x 1.2 + US$6).
-  {region: 'United Arab Emirates', carrier: 'ems', fromUsd: 30, countries: ['AE']},
+  {
+    region: 'United Arab Emirates',
+    carrier: 'ems',
+    fromUsd: 30,
+    countries: ['AE'],
+  },
   {region: 'Iceland', carrier: 'dhl', fromUsd: 55, countries: ['IS']},
 ];
 
@@ -236,8 +380,33 @@ export function shipsTo(country: string | null | undefined): boolean {
  * from every Shopify market, so checkout offers no delivery there).
  */
 export const EU_COUNTRIES: ReadonlySet<string> = new Set([
-  'AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE',
-  'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE',
+  'AT',
+  'BE',
+  'BG',
+  'HR',
+  'CY',
+  'CZ',
+  'DK',
+  'EE',
+  'FI',
+  'FR',
+  'DE',
+  'GR',
+  'HU',
+  'IE',
+  'IT',
+  'LV',
+  'LT',
+  'LU',
+  'MT',
+  'NL',
+  'PL',
+  'PT',
+  'RO',
+  'SK',
+  'SI',
+  'ES',
+  'SE',
 ]);
 const SHIP_TO_NAMES = [...SHIP_TO_COUNTRIES].map(
   (cc) => JAPAN_POST_DAYS[cc]?.name ?? cc,
@@ -338,7 +507,7 @@ export const RETURNS = {
 export const SHIPPING_POLICY_PATH = '/policies/shipping-policy';
 
 /**
- * Countries where the standard method (Japan Post ePacket) is FREE at
+ * Countries where the standard method (Japan Post Airpacket) is FREE at
  * checkout. Owner decision 2026-11-18: say "Free tracked shipping to <country>"
  * only for these countries, and only when the buyer's country is known.
  * SOURCE: the store's market shipping rates as quoted at checkout, read with
@@ -348,12 +517,24 @@ export const SHIPPING_POLICY_PATH = '/policies/shipping-policy';
  * Re-read 2026-11-25 after trimming to 20 destinations (MO added, MX/ID/VN/MD removed; AE is paid).
  */
 export const FREE_STANDARD_COUNTRIES: ReadonlySet<string> = new Set([
-  'US', 'CA', 'GB', 'CH', 'AU', 'NZ', 'SG', 'HK', 'TW', 'KR',
-  'TH', 'MY',
+  'US',
+  'CA',
+  'GB',
+  'CH',
+  'AU',
+  'NZ',
+  'SG',
+  'HK',
+  'TW',
+  'KR',
+  'TH',
+  'MY',
 ]);
 
 /** Destination name when standard shipping there is free, else null. */
-export function freeStandardTo(country: string | null | undefined): string | null {
+export function freeStandardTo(
+  country: string | null | undefined,
+): string | null {
   const cc = (country ?? '').toUpperCase();
   if (!cc || !FREE_STANDARD_COUNTRIES.has(cc)) return null;
   if (!SHIP_TO_COUNTRIES.has(cc) || NO_STANDARD_COUNTRIES.has(cc)) return null;

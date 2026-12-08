@@ -1,9 +1,9 @@
-import {DUTIES} from '~/lib/shipping';
+import {UK_CART_NOTICE, dutiesLineFor, showUkCartNotice} from '~/lib/shipping';
 import type {CartApiQueryFragment} from 'storefrontapi.generated';
 import type {CartLayout} from '~/components/CartMain';
 import {CartForm, Money, type OptimisticCart} from '@shopify/hydrogen';
 import {useEffect, useId, useRef, useState} from 'react';
-import {useFetcher} from 'react-router';
+import {useFetcher, useRouteLoaderData} from 'react-router';
 
 type CartSummaryProps = {
   cart: OptimisticCart<CartApiQueryFragment | null>;
@@ -16,6 +16,9 @@ export function CartSummary({cart, layout}: CartSummaryProps) {
   const discountCodeInputId = useId();
   const giftCardHeadingId = useId();
   const giftCardInputId = useId();
+  // Buyer country from the cookie / Oxygen geo (null = unknown).
+  const root = useRouteLoaderData<{buyerCountry?: string | null}>('root');
+  const buyerCountry = root?.buyerCountry ?? null;
 
   return (
     <div
@@ -37,10 +40,20 @@ export function CartSummary({cart, layout}: CartSummaryProps) {
         <span className="text-chrome-400">Shipping</span>
         <span className="text-chrome-300">Calculated at checkout</span>
       </div>
-      <div className="flex items-center justify-between text-xs">
+      <div className="flex items-start justify-between gap-4 text-xs">
         <span className="text-chrome-400">Duties</span>
-        <span className="text-chrome-300">{DUTIES.lineAll}</span>
+        <span className="text-chrome-300 text-right">
+          {dutiesLineFor(buyerCountry)}
+        </span>
       </div>
+      {showUkCartNotice(buyerCountry, cart?.cost?.subtotalAmount) && (
+        <p
+          role="note"
+          className="rounded-[4px] border border-vault-700 px-3 py-2 text-xs font-semibold text-chrome-200"
+        >
+          {UK_CART_NOTICE}
+        </p>
+      )}
 
       <CartDiscounts
         discountCodes={cart?.discountCodes}

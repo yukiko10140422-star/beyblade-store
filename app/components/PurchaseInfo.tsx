@@ -3,9 +3,7 @@ import {Await, Link, useRouteLoaderData} from 'react-router';
 import {CountryPicker} from '~/components/CountryPicker';
 import {arrivalAround, type DeliveryEstimate} from '~/lib/delivery-estimate';
 import {
-  DUTIES,
-  UAE_NOTE,
-  dutiesIncludedFor,
+  dutiesLinesFor,
   EXPRESS_OPTIONS,
   EXPRESS_PROMO_LIVE,
   EXPRESS_UPGRADE_LINE,
@@ -88,7 +86,7 @@ export function DeliveryBox({estimate}: {estimate: DeliveryEstimate}) {
           <b className="font-semibold text-chrome-200">
             Free tracked shipping to {estimate.freeStandardTo}
           </b>{' '}
-          (Japan Post ePacket).
+          (Japan Post International Airpacket).
         </Row>
       )}
       <Row icon={<TruckIcon />}>
@@ -127,7 +125,10 @@ export function DeliveryBox({estimate}: {estimate: DeliveryEstimate}) {
               <li key={o.label}>
                 <b className="font-semibold text-chrome-200">{o.label}</b> (
                 {carrier}):{' '}
-                {expressFromText(o, estimate.express ? estimate.countryCode : null)}
+                {expressFromText(
+                  o,
+                  estimate.express ? estimate.countryCode : null,
+                )}
                 {estimate.express
                   ? ` to ${estimate.destination}`
                   : ', depending on destination'}
@@ -137,24 +138,14 @@ export function DeliveryBox({estimate}: {estimate: DeliveryEstimate}) {
             );
           })}
           <li className="text-chrome-400">
-            Exact price at checkout (depends on destination and parcel
-            weight).
+            Exact price at checkout (depends on destination and parcel weight).
           </li>
           {EXPRESS_PROMO_LIVE && (
             <li className="text-chrome-400">{EXPRESS_UPGRADE_LINE}</li>
           )}
         </ul>
       )}
-      {DUTIES.included &&
-        (dutiesIncludedFor(estimate.countryCode) ? (
-          <Row icon={<ReturnIcon />}>
-            <b className="font-semibold text-chrome-200">{DUTIES.line}.</b>
-          </Row>
-        ) : (
-          <Row icon={<ReturnIcon />}>
-            <b className="font-semibold text-chrome-200">{UAE_NOTE}</b>
-          </Row>
-        ))}
+      <DutiesRow />
       <Row icon={<ReturnIcon />}>
         <span>
           Shipping options and costs for your country are shown at checkout,
@@ -245,10 +236,32 @@ function ReturnIcon() {
   );
 }
 
+/**
+ * Who pays import duties, for the buyer's own country (cookie / Oxygen geo,
+ * not the US price fallback). Unknown country → nothing is claimed.
+ */
+function DutiesRow() {
+  const root = useRouteLoaderData<{buyerCountry?: string | null}>('root');
+  const lines = dutiesLinesFor(root?.buyerCountry);
+  if (!lines) return null;
+  const [first, ...rest] = lines;
+  return (
+    <Row icon={<ReturnIcon />}>
+      <span>
+        <b className="font-semibold text-chrome-200">{first}</b>
+        {rest.map((l) => ` ${l}`).join('')}
+      </span>
+    </Row>
+  );
+}
+
 /** "Ship to: <flag> Canada (change)" under the shipping lines (owner request 2026-11-26). */
 function ShipToPicker() {
   const root = useRouteLoaderData<{buyerCountry?: string | null}>('root');
   return (
-    <CountryPicker variant="inline" initialCountry={root?.buyerCountry ?? null} />
+    <CountryPicker
+      variant="inline"
+      initialCountry={root?.buyerCountry ?? null}
+    />
   );
 }

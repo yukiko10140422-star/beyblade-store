@@ -2,7 +2,11 @@ import type {Route} from './+types/shipping';
 import {FactTable, InfoPage} from '~/components/InfoPage';
 import {
   DUTIES,
+  DUTIES_DO_NOT_SHIP,
+  LOW_TAX_THRESHOLDS,
+  RECIPIENT_PAYS_NOTES,
   UAE_NOTE,
+  WHOLESALE_LINES,
   DHL_EXPRESS_LABEL,
   EXPRESS_OPTIONS,
   EXPRESS_PROMO_LIVE,
@@ -18,11 +22,11 @@ import {
 import {CONTACT_EMAIL, SITE} from '~/lib/site';
 
 export const meta: Route.MetaFunction = () => [
-  {title: `Shipping | ${SITE.name}`},
+  {title: `Shipping, Duties & Taxes | ${SITE.name}`},
   {
     name: 'description',
     content:
-      'Orders ship from Japan with tracking, by Japan Post ePacket or EMS (DHL Express to a few countries). Duties included — no extra charges on delivery (except the United Arab Emirates).',
+      'Orders ship from Japan with tracking, by Japan Post International Airpacket or EMS (DHL Express to a few countries). Who pays import duties and taxes, by country.',
   },
 ];
 
@@ -35,7 +39,7 @@ export default function Shipping() {
   const rows = Object.entries(JAPAN_POST_DAYS);
   return (
     <InfoPage
-      title="Shipping"
+      title="Shipping, Duties & Taxes"
       intro="Orders ship from Kanagawa, Japan, with tracking — by Japan Post, or by DHL Express where Japan Post EMS does not reach."
     >
       <section>
@@ -53,7 +57,6 @@ export default function Shipping() {
             ['Cost', PRICE_AT_CHECKOUT],
             ['Where we ship', WHERE_WE_SHIP_LINE],
             ['Duties', DUTIES.lineAll],
-            ['United Arab Emirates', UAE_NOTE],
           ]}
         />
       </section>
@@ -91,13 +94,72 @@ export default function Shipping() {
         )}
       </section>
 
-      <section>
-        <h2>Duties and taxes</h2>
+      <section id="duties">
+        <h2>Who pays import duties and taxes</h2>
+        <h3 className="mb-2 mt-4 text-base font-semibold text-chrome-200">United States</h3>
+        {/* Owner 2026-12-08: the US wording stays as it was. */}
         <p>
-          {DUTIES.line}. Import duties for your order are paid by us, so the
+          {DUTIES.us}. Import duties for your order are paid by us, so the
           carrier does not collect them from you on delivery.
         </p>
-        <p className="mt-3">{UAE_NOTE}</p>
+        <h3 className="mb-2 mt-4 text-base font-semibold text-chrome-200">United Kingdom</h3>
+        <ul className="m-0 mb-2 flex list-disc flex-col gap-1 pl-5">
+          <li>
+            Minimum order: <b>£140</b> (UK VAT rules for orders of £135 or
+            less).
+          </li>
+          <li>
+            Import VAT (20%) and the carrier’s handling fee are paid by the
+            recipient on delivery (for example Royal Mail £8, Parcelforce £12).
+          </li>
+          <li>
+            Goods made in Japan qualify for 0% customs duty under the UK–Japan
+            trade agreement. We include the origin statement on the invoice.
+          </li>
+        </ul>
+        <h3 className="mb-2 mt-4 text-base font-semibold text-chrome-200">
+          Usually no import tax on delivery for orders up to the amount below
+        </h3>
+        <p>{DUTIES.aboveThreshold}</p>
+        <ul className="m-0 mb-2 flex list-disc flex-col gap-1 pl-5">
+          {[...new Set(Object.values(LOW_TAX_THRESHOLDS))].map((l) => (
+            <li key={l}>{l}</li>
+          ))}
+        </ul>
+        <h3 className="mb-2 mt-4 text-base font-semibold text-chrome-200">All other countries</h3>
+        <p>
+          Import duties, taxes and carrier fees are <b>not included</b> in our
+          prices and are paid by the recipient on delivery.
+        </p>
+        <ul className="m-0 mb-2 flex list-disc flex-col gap-1 pl-5">
+          {Object.values(RECIPIENT_PAYS_NOTES).map((l) => (
+            <li key={l}>{l}</li>
+          ))}
+          <li>{UAE_NOTE}</li>
+        </ul>
+        <p className="mt-3">{DUTIES.refused}</p>
+      </section>
+
+      <section>
+        <h2>Countries we do not ship to</h2>
+        <p>
+          Countries where Japan Post service is suspended or imports are
+          blocked. We also do not ship to countries under sanctions.
+        </p>
+        <ul className="m-0 mb-2 flex list-disc flex-col gap-1 pl-5">
+          {DUTIES_DO_NOT_SHIP.map((l) => (
+            <li key={l}>{l}</li>
+          ))}
+        </ul>
+      </section>
+
+      <section>
+        <h2>Wholesale orders (10+ pieces)</h2>
+        <ul className="m-0 mb-2 flex list-disc flex-col gap-1 pl-5">
+          {WHOLESALE_LINES.map((l) => (
+            <li key={l}>{l}</li>
+          ))}
+        </ul>
       </section>
 
       <section>
@@ -124,7 +186,7 @@ export default function Shipping() {
                   Destination
                 </th>
                 <th className="px-4 py-2 font-semibold text-chrome-200">
-                  ePacket (days)
+                  Airpacket (days)
                 </th>
                 <th className="px-4 py-2 font-semibold text-chrome-200">
                   EMS (days)
@@ -158,7 +220,8 @@ export default function Shipping() {
           <a href={SOURCE_EMS} className="text-holo-500 hover:underline">
             EMS
           </a>
-          ), read Nov 17, 2026. ePacket travels as airmail.
+          ), read Nov 17, 2026. The Airpacket column shows Japan Post’s airmail
+          delivery days.
         </p>
       </section>
 

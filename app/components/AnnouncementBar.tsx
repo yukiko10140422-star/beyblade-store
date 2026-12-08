@@ -1,6 +1,5 @@
 import {useRouteLoaderData} from 'react-router';
 import {
-  DUTIES,
   dutiesIncludedFor,
   EXPRESS_PROMO_LIVE,
   EXPRESS_UPGRADE,
@@ -24,14 +23,14 @@ export function AnnouncementBar() {
       {freeTo
         ? `Free tracked shipping to ${freeTo}`
         : 'Ships from Japan with tracking'}
-      {DUTIES.included &&
-        dutiesIncludedFor(root?.buyerCountry) &&
-        ' · Duties included'}
+      {/* US only (2026-12-08): other countries pay duties on delivery. */}
+      {dutiesIncludedFor(root?.buyerCountry) && ' · Duties included'}
       {EXPRESS_PROMO_LIVE && (
         <span className="hidden md:inline">
           {' '}
           · Free Express upgrade on US${subtotalThreshold}+ or{' '}
-          {quantityThreshold}+ items (shipping rates up to US${maxShippingValue})
+          {quantityThreshold}+ items (shipping rates up to US${maxShippingValue}
+          )
         </span>
       )}
     </div>
