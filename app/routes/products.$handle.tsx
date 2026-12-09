@@ -459,7 +459,7 @@ export default function Product() {
           </div>
           <PaymentMethods settings={rootData?.header?.shop.paymentSettings} />
 
-          {!isPreOrder && <DeliveryBox estimate={deliveryEstimate} />}
+          <DeliveryBox estimate={deliveryEstimate} preOrder={isPreOrder} />
           <ReturnsNote />
         </div>
       </div>

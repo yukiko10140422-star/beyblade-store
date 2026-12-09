@@ -1,4 +1,8 @@
-import {dutiesLineFor, ukCartNotice} from '~/lib/shipping';
+import {
+  dutiesLineFor,
+  freeStandardTo,
+  ukCartNotice,
+} from '~/lib/shipping';
 import type {CartApiQueryFragment} from 'storefrontapi.generated';
 import type {CartLayout} from '~/components/CartMain';
 import {CartForm, Money, type OptimisticCart} from '@shopify/hydrogen';
@@ -40,7 +44,13 @@ export function CartSummary({cart, layout}: CartSummaryProps) {
 
       <div className="flex items-center justify-between text-xs">
         <span className="text-chrome-400">Shipping</span>
-        <span className="text-chrome-300">Calculated at checkout</span>
+        <span className="text-chrome-300">
+          {/* Free-standard countries (US etc.): say so here, not only at
+              checkout (#2569 item 5, 2026-12-09). Others: weight-based. */}
+          {freeStandardTo(buyerCountry)
+            ? 'Free (tracked)'
+            : 'Calculated at checkout'}
+        </span>
       </div>
       <div className="flex items-start justify-between gap-4 text-xs">
         <span className="text-chrome-400">Duties</span>

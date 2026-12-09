@@ -58,7 +58,18 @@ export function StockNote({
  * ~/lib/shipping (Japan Post's published tables) and the product's own
  * `shipping.handling_days`. Rows with unknown values are not rendered.
  */
-export function DeliveryBox({estimate}: {estimate: DeliveryEstimate}) {
+/**
+ * `preOrder`: the pre-order box above already gives the release date, so
+ * the dispatch and delivery-date parts (counted from today) are left out;
+ * cost, method, transit time and duties stay (#2569 item 2, 2026-12-09).
+ */
+export function DeliveryBox({
+  estimate,
+  preOrder = false,
+}: {
+  estimate: DeliveryEstimate;
+  preOrder?: boolean;
+}) {
   const s = estimate.standard;
   if (!estimate.shipsHere) {
     return (
@@ -74,7 +85,7 @@ export function DeliveryBox({estimate}: {estimate: DeliveryEstimate}) {
   }
   return (
     <div className="flex flex-col gap-2 border-t border-vault-700 pt-3.5 text-sm">
-      {estimate.handlingLabel && (
+      {!preOrder && estimate.handlingLabel && (
         <Row icon={<TruckIcon />}>
           <b className="font-semibold text-chrome-200">
             {estimate.handlingLabel}
@@ -105,7 +116,7 @@ export function DeliveryBox({estimate}: {estimate: DeliveryEstimate}) {
               </>
             )}
             .
-            {s.around && (
+            {!preOrder && s.around && (
               <>
                 {' '}
                 Estimated delivery:{' '}
@@ -118,8 +129,12 @@ export function DeliveryBox({estimate}: {estimate: DeliveryEstimate}) {
       {EXPRESS_OPTIONS.length > 0 && (
         <ul className="m-0 flex list-none flex-col gap-1 p-0 pl-[30px]">
           {EXPRESS_OPTIONS.map((o) => {
-            const days = optionHandlingDays(o, estimate.handlingDays);
-            const around = arrivalAround(days, estimate.emsTransitDays);
+            const days = preOrder
+              ? null
+              : optionHandlingDays(o, estimate.handlingDays);
+            const around = preOrder
+              ? null
+              : arrivalAround(days, estimate.emsTransitDays);
             const carrier =
               estimate.express?.carrierLabel ?? SHIPPING_METHODS.ems.label;
             return (
