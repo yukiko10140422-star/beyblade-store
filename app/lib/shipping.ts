@@ -29,8 +29,10 @@
  *   - Duties: superseded 2026-12-08 — see DUTIES below (included for the
  *     US only).
  *   - Priority-handling orders ship within 5 business days.
- *   - Free Express upgrade stays: US$300+ or 3+ items (automatic discounts,
- *     ACTIVE in Admin 2026-11-17). The discount only applies to a shipping
+ *   - Free Express upgrade: US$150+ (automatic discounts; owner 2026-12-09
+ *     changed "3 or more items" to US$150+ because three low-priced items
+ *     could ship by EMS at a loss; the US$300+ discount stays and is covered).
+ *     First set ACTIVE in Admin 2026-11-17. The discount only applies to a shipping
  *     rate of US$55 or less; it does not take US$55 off a dearer rate.
  *     Since 2026-12-09 (owner, loss-proof shipping, ops journal #2521) it
  *     applies only to EXPRESS_FREE_COUNTRIES (the discounts' destinations).
@@ -557,8 +559,8 @@ export function optionHandlingDays(
 /** Free Express upgrade discount (store-wide, kept by the owner). */
 export const EXPRESS_PROMO_LIVE = true;
 export const EXPRESS_UPGRADE = {
-  subtotalThreshold: 300,
-  quantityThreshold: 3,
+  /** Order subtotal in USD (owner 2026-12-09: was US$300+ or 3+ items). */
+  subtotalThreshold: 150,
   /** The discount applies only to shipping rates at or below this. */
   maxShippingValue: 55,
   currency: 'USD',
@@ -594,10 +596,10 @@ const EXPRESS_FREE_NAMES = [...EXPRESS_FREE_COUNTRIES].map(
 export const EXPRESS_FREE_WHERE = `${EXPRESS_FREE_NAMES.slice(0, -1).join(', ')} and ${EXPRESS_FREE_NAMES[EXPRESS_FREE_NAMES.length - 1]}`;
 
 /** For a buyer whose country qualifies (product page, banner, cart). */
-export const EXPRESS_UPGRADE_LINE = `Free Express upgrade on orders of US$${EXPRESS_UPGRADE.subtotalThreshold}+ or ${EXPRESS_UPGRADE.quantityThreshold}+ items, when the shipping rate is US$${EXPRESS_UPGRADE.maxShippingValue} or less.`;
+export const EXPRESS_UPGRADE_LINE = `Free Express upgrade on orders of US${EXPRESS_UPGRADE.subtotalThreshold}+, when the shipping rate is US$${EXPRESS_UPGRADE.maxShippingValue} or less.`;
 
 /** For pages that don't know the country (FAQ, Shipping): names the countries. */
-export const EXPRESS_UPGRADE_LINE_ALL = `Free Express upgrade on orders of US$${EXPRESS_UPGRADE.subtotalThreshold}+ or ${EXPRESS_UPGRADE.quantityThreshold}+ items, when the shipping rate is US$${EXPRESS_UPGRADE.maxShippingValue} or less — for orders to ${EXPRESS_FREE_WHERE} only.`;
+export const EXPRESS_UPGRADE_LINE_ALL = `Free Express upgrade on orders of US${EXPRESS_UPGRADE.subtotalThreshold}+, when the shipping rate is US$${EXPRESS_UPGRADE.maxShippingValue} or less — for orders to ${EXPRESS_FREE_WHERE} only.`;
 
 /**
  * The Shopify policies (/policies/*) are store-wide. The shared wording for

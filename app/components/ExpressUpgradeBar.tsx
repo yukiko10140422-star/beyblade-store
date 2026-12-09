@@ -15,8 +15,9 @@ interface ExpressUpgradeBarProps {
  * Cart nudge for the free Express discount. Rendered only when
  * EXPRESS_PROMO_LIVE and the buyer's known country is one of the discount's
  * destinations (EXPRESS_FREE_COUNTRIES, 2026-12-09) — unknown or other
- * countries see nothing. The money threshold is in USD; other currencies
- * see the item-count path only.
+ * countries see nothing. The threshold is an order subtotal in USD (owner
+ * 2026-12-09: US$150+, no item-count path); a cart in another currency sees
+ * the rule without a progress bar (no conversion is guessed).
  */
 export function ExpressUpgradeBar({
   subtotal,
@@ -27,23 +28,27 @@ export function ExpressUpgradeBar({
   if (!EXPRESS_PROMO_LIVE || !expressUpgradeFor(root?.buyerCountry)) {
     return null;
   }
-  const {subtotalThreshold, quantityThreshold, maxShippingValue} =
-    EXPRESS_UPGRADE;
+  const {subtotalThreshold, maxShippingValue} = EXPRESS_UPGRADE;
   const isUsd = currencyCode === EXPRESS_UPGRADE.currency;
-  const amountLeft = isUsd ? subtotalThreshold - subtotal : Infinity;
-  const itemsLeft = quantityThreshold - quantity;
-  const qualified = amountLeft <= 0 || itemsLeft <= 0;
-  const progress = Math.max(
-    isUsd ? Math.min((subtotal / subtotalThreshold) * 100, 100) : 0,
-    Math.min((quantity / quantityThreshold) * 100, 100),
-  );
+  if (!isUsd || quantity < 1) {
+    return (
+      <div className="border-t border-vault-700 px-1 py-4">
+        <p className="mb-0 text-center text-[13px] text-chrome-300">
+          {`Free Express upgrade on orders of US${subtotalThreshold}+ (on shipping rates up to US${maxShippingValue}).`}
+        </p>
+      </div>
+    );
+  }
+  const amountLeft = subtotalThreshold - subtotal;
+  const qualified = amountLeft <= 0;
+  const progress = Math.min((subtotal / subtotalThreshold) * 100, 100);
 
   return (
     <div className="border-t border-vault-700 px-1 py-4" aria-live="polite">
       <p className="mb-2 text-center text-[13px] text-chrome-300">
         {qualified
           ? 'Your order qualifies for a free Express upgrade. It is applied at checkout.'
-          : `Add ${isUsd ? `US$${amountLeft.toFixed(2)} or ` : ''}${itemsLeft} more item${itemsLeft === 1 ? '' : 's'} for a free Express upgrade (on shipping rates up to US$${maxShippingValue}).`}
+          : `Add US${amountLeft.toFixed(2)} more for a free Express upgrade (on shipping rates up to US${maxShippingValue}).`}
       </p>
       {!qualified && (
         <div
