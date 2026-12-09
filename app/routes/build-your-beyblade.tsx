@@ -7,7 +7,11 @@ import {Breadcrumbs} from '~/components/Breadcrumbs';
 import {detectedCountry} from '~/lib/buyer-country';
 import {SITE_URL} from '~/lib/constants';
 import {keepOwnLines} from '~/lib/own-lines';
-import {PARTS_SHIPPING_LINE, partsShippingKnown} from '~/lib/shipping';
+import {
+  PARTS_DISCOUNT,
+  PARTS_DISCOUNT_LINE,
+  freeStandardTo,
+} from '~/lib/shipping';
 import {PARTS_BUILDER, SITE, isOwnProduct, type PartKey} from '~/lib/site';
 
 /**
@@ -320,6 +324,17 @@ export default function BuildYourBeyblade() {
                 {complete ? formatMoney(setPrice * sets, currency) : '-'}
               </span>
             </div>
+            {complete && PARTS_DISCOUNT.live && (
+              <p className="m-0 text-right text-sm font-semibold text-holo-500">
+                About{' '}
+                {formatMoney(
+                  (setPrice * sets * (100 - PARTS_DISCOUNT.percent)) / 100,
+                  currency,
+                )}{' '}
+                with the {PARTS_DISCOUNT.percent}% set discount (applied in the
+                cart)
+              </p>
+            )}
             <fetcher.Form method="post" action={PARTS_BUILDER.path}>
               {chosen.map(({part, variant}) => (
                 <input
@@ -364,20 +379,29 @@ export default function BuildYourBeyblade() {
   );
 }
 
+/**
+ * Offer lines: "Free shipping" only where checkout is free at every weight
+ * (FREE_STANDARD_COUNTRIES, country known); the multi-buy discount while the
+ * Shopify automatic discount is live (PARTS_DISCOUNT.live).
+ */
 function ShippingNote({country}: {country: string | null}) {
+  const freeTo = freeStandardTo(country);
   return (
-    <p
-      className="mt-3 rounded-[4px] border border-vault-700 bg-white px-3 py-2 text-sm font-semibold text-chrome-200"
-      data-parts-shipping
+    <div
+      className="mt-3 flex flex-col gap-1 rounded-[4px] border border-vault-700 bg-white px-3 py-2 text-sm font-semibold text-chrome-200"
+      data-parts-offer
     >
-      {PARTS_SHIPPING_LINE}
-      {!partsShippingKnown(country) && (
+      {freeTo ? (
+        <span>Free shipping to {freeTo}</span>
+      ) : (
         <span className="font-normal text-chrome-400">
-          {' '}
-          Other destinations: shown at checkout.
+          Shipping for your country is shown at checkout.
         </span>
       )}
-    </p>
+      {PARTS_DISCOUNT.live && (
+        <span className="text-holo-500">{PARTS_DISCOUNT_LINE}</span>
+      )}
+    </div>
   );
 }
 

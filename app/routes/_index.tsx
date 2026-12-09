@@ -5,10 +5,10 @@ import {
   EbayRecord,
   FactsBand,
   HomeHero,
-  PartsBuilderPromo,
   ProductGridSection,
 } from '~/components/home/HomeSections';
-import {partsBuilderReady} from '~/lib/parts-builder';
+import {PartsBuilderPromo} from '~/components/PartsBuilderPromo';
+import {loadPartsShowcase} from '~/lib/parts-builder';
 import {SITE_URL} from '~/lib/constants';
 import {MONEY_FRAGMENT, PRODUCT_ITEM_FRAGMENT} from '~/lib/fragments';
 import {
@@ -92,18 +92,18 @@ export function loader({context}: Route.LoaderArgs) {
       return null;
     });
 
-  // Builder entry (Beyblade X parts, owner 2026-12-09: show it prominently).
-  const partsReady = partsBuilderReady(storefront);
+  // The parts builder is the store's feature (owner 2026-12-09): top of home.
+  const partsShowcase = loadPartsShowcase(storefront);
 
-  return {featured, bestSellers, partsReady};
+  return {featured, bestSellers, partsShowcase};
 }
 
 export default function Homepage() {
   const data = useLoaderData<typeof loader>();
   return (
     <div>
+      <PartsBuilderPromo showcase={data.partsShowcase} />
       <HomeHero />
-      <PartsBuilderPromo ready={data.partsReady} />
       <ProductGridSection title="Featured" products={data.featured} />
       <ProductGridSection
         title="Best sellers"

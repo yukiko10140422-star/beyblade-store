@@ -5,8 +5,7 @@ import {Suspense} from 'react';
 import clsx from 'clsx';
 import type {ProductItemFragment} from 'storefrontapi.generated';
 import {ProductCard} from '~/components/ProductCard';
-import {COMPANY, EBAY_RECORD, PARTS_BUILDER} from '~/lib/site';
-import {PARTS_SHIPPING_LINE} from '~/lib/shipping';
+import {COMPANY, EBAY_RECORD} from '~/lib/site';
 
 const WRAP = 'mx-auto max-w-[1200px] px-4 md:px-10';
 
@@ -54,50 +53,6 @@ export function HomeHero() {
         </div>
       </div>
     </section>
-  );
-}
-
-/**
- * Builder entry (Beyblade X parts, owner 2026-12-09: "show it big").
- * Rendered only when all three part products are live (partsBuilderReady).
- */
-export function PartsBuilderPromo({ready}: {ready: Promise<boolean>}) {
-  return (
-    <Suspense fallback={null}>
-      <Await resolve={ready} errorElement={null}>
-        {(ok) =>
-          ok ? (
-            <section className={clsx(WRAP, 'pb-8')} data-builder-promo>
-              <Link
-                to={PARTS_BUILDER.path}
-                prefetch="intent"
-                className="group flex flex-col gap-4 rounded-[4px] border-2 border-holo-500 bg-white p-5 hover:bg-vault-900 md:flex-row md:items-center md:justify-between md:p-7"
-              >
-                <div className="flex flex-col gap-2">
-                  <span className="text-[12px] font-semibold uppercase tracking-wide text-holo-500">
-                    New: single parts
-                  </span>
-                  <h2 className="m-0 text-[22px] font-bold leading-tight text-chrome-200 md:text-[30px]">
-                    {PARTS_BUILDER.title}
-                  </h2>
-                  <p className="m-0 max-w-[40em] text-[14px] md:text-[16px]">
-                    Pick one Blade, one Ratchet and one Bit, and add them to
-                    your cart as a set. New and unused parts taken from Japanese
-                    retail sets.
-                  </p>
-                  <p className="m-0 text-[13px] text-chrome-400">
-                    {PARTS_SHIPPING_LINE}
-                  </p>
-                </div>
-                <span className="flex h-[46px] shrink-0 items-center justify-center rounded-[4px] bg-holo-500 px-[22px] text-[15px] font-semibold text-white group-hover:bg-holo-600">
-                  Build yours
-                </span>
-              </Link>
-            </section>
-          ) : null
-        }
-      </Await>
-    </Suspense>
   );
 }
 

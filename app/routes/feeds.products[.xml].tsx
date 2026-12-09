@@ -75,7 +75,7 @@ async function fetchAllFeedProducts(
     for (const p of conn.nodes) {
       if (!isOwnProduct(p)) continue;
       // Beyblade X parts (one product per part type, 100+ variants each) are
-      // left out: their shipping (US$7.99 per order) differs from the store's
+      // left out: more than PAGE_SIZE variants would fail the whole feed,
       // and they are sold through the builder (/build-your-beyblade).
       if (isPartsHandle(p.handle)) continue;
       if (p.variants.pageInfo.hasNextPage) {

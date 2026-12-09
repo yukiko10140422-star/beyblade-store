@@ -849,38 +849,19 @@ export const NO_SHIP_BUTTON_NOTE =
   'We do not ship to your selected country. Choose your country with “Ship to” at the top of the page.';
 
 /**
- * Shipping for the Beyblade X parts (PARTS_BUILDER in ~/lib/site): owner
- * decision 2026-12-09 (ops journal #2617) — US$7.99 per order, free on
- * orders of US$40 or more. Set as a rate on the United States market for
- * the manual collection `beyblade-x-parts`, so it is stated for the United
- * States only; other destinations are told the price is shown at checkout.
- * The general "free tracked shipping" lines do not apply to these products.
+ * Beyblade X parts (PARTS_BUILDER in ~/lib/site), changed 2026-12-09 (ops
+ * journal #2617 follow-up): the parts ship like every other product (the
+ * store's standard rate; free where FREE_STANDARD_COUNTRIES says so), and
+ * the price already includes the shipping cost. Multi-buy offer: Shopify
+ * automatic discount gid://shopify/DiscountAutomaticNode/1626529759298
+ * "Beyblade X parts: buy 3+ (one full set), save 15%" — 3 or more items of
+ * the collection beyblade-x-parts, 15% off, from 2026-12-09 22:30 JST, no
+ * end date. Set `live` to false if the discount is ended.
  */
-export const PARTS_SHIPPING = {
-  perOrderUsd: 7.99,
-  freeFromUsd: 40,
-  countries: ['US'] as readonly string[],
+export const PARTS_DISCOUNT = {
+  live: true,
+  minQuantity: 3,
+  percent: 15,
 } as const;
 
-export function partsShippingKnown(
-  country: string | null | undefined,
-): boolean {
-  return PARTS_SHIPPING.countries.includes((country ?? '').toUpperCase());
-}
-
-export const PARTS_SHIPPING_LINE = `Parts shipping to the United States: US$${PARTS_SHIPPING.perOrderUsd} per order, free on orders of US$${PARTS_SHIPPING.freeFromUsd} or more.`;
-
-/** Product-page line for a parts product. */
-export function partsShippingLine(
-  country: string | null | undefined,
-): StandardLine {
-  return partsShippingKnown(country)
-    ? {
-        headline: `Parts shipping: US$${PARTS_SHIPPING.perOrderUsd} per order`,
-        detail: `free on orders of US$${PARTS_SHIPPING.freeFromUsd} or more (United States).`,
-      }
-    : {
-        headline: 'Parts shipping is shown at checkout',
-        detail: `To the United States: US$${PARTS_SHIPPING.perOrderUsd} per order, free on orders of US$${PARTS_SHIPPING.freeFromUsd} or more.`,
-      };
-}
+export const PARTS_DISCOUNT_LINE = `Buy ${PARTS_DISCOUNT.minQuantity}+ parts (one full set) and save ${PARTS_DISCOUNT.percent}%`;

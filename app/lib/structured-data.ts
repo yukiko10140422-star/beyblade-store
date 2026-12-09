@@ -166,7 +166,6 @@ export function offerPolicies({
   preorder,
   itemCondition,
   excludeCountries = [],
-  omitShipping = false,
 }: {
   siteUrl: string;
   currency: string;
@@ -176,21 +175,14 @@ export function offerPolicies({
   itemCondition: string | undefined;
   /** Destinations this item cannot be shipped to (e.g. lithium battery). */
   excludeCountries?: readonly string[];
-  /**
-   * Leave shippingDetails out (Beyblade X parts: US$7.99 per order, not the
-   * free rate freeShippingDetails states).
-   */
-  omitShipping?: boolean;
 }) {
   return {
-    ...(!omitShipping && {
-      shippingDetails: freeShippingDetails({
-        currency,
-        handlingDays,
-        serviceValue,
-        preorder,
-        excludeCountries,
-      }),
+    shippingDetails: freeShippingDetails({
+      currency,
+      handlingDays,
+      serviceValue,
+      preorder,
+      excludeCountries,
     }),
     ...(itemCondition === NEW_CONDITION && {
       hasMerchantReturnPolicy: merchantReturnPolicy(siteUrl, excludeCountries),

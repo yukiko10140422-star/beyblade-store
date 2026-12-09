@@ -1,4 +1,5 @@
 import {loadShelfCounts} from '~/lib/shelf-counts';
+import {partsBuilderReady} from '~/lib/parts-builder';
 import {detectedCountry} from '~/lib/buyer-country';
 import {CHECKOUT_DOMAIN_FALLBACK} from '~/lib/shipping';
 import {Analytics, getShopAnalytics, useNonce} from '@shopify/hydrogen';
@@ -116,7 +117,7 @@ export async function loader(args: Route.LoaderArgs) {
 async function loadCriticalData({context}: Route.LoaderArgs) {
   const {storefront} = context;
 
-  const [header, shelfCounts] = await Promise.all([
+  const [header, shelfCounts, partsReady] = await Promise.all([
     storefront.query(HEADER_QUERY, {
       cache: storefront.CacheLong(),
       variables: {
@@ -125,9 +126,11 @@ async function loadCriticalData({context}: Route.LoaderArgs) {
     }),
     // Spin products per shelf: entry points hide empty shelves.
     loadShelfCounts(storefront),
+    // Header link to the parts builder only while its 3 products are live.
+    partsBuilderReady(storefront),
   ]);
 
-  return {header, shelfCounts};
+  return {header, shelfCounts, partsReady};
 }
 
 /**

@@ -18,7 +18,7 @@ import {AnnouncementBar} from '~/components/AnnouncementBar';
 import {MenuIcon, SearchIcon, UserIcon, CartIcon} from '~/components/icons';
 import clsx from 'clsx';
 import {Wordmark} from '~/components/Wordmark';
-import {type Shelf} from '~/lib/site';
+import {PARTS_BUILDER, type Shelf} from '~/lib/site';
 import {type ShelfCounts, visibleShelves} from '~/lib/shelf-counts';
 
 interface HeaderProps {
@@ -100,9 +100,12 @@ export function HeaderMenu({
   const isMobile = viewport === 'mobile';
   // Only shelves that have Spin products (counts from the root loader).
   const root = useRouteLoaderData('root') as
-    | {shelfCounts?: ShelfCounts | null}
+    | {shelfCounts?: ShelfCounts | null; partsReady?: boolean}
     | undefined;
-  const navMenu = shelfMenu(visibleShelves(root?.shelfCounts));
+  const navMenu = shelfMenu(
+    visibleShelves(root?.shelfCounts),
+    root?.partsReady === true,
+  );
 
   return (
     <nav
@@ -287,10 +290,8 @@ export function localizeMenuTitle(title: string): string {
  * Shelf navigation from ~/lib/site. The Shopify `main-menu` is not used:
  * it links to old pages whose text no longer matches the facts.
  */
-function shelfMenu(shelves: readonly Shelf[]) {
-  return {
-  id: 'gid://shopify/Menu/fallback',
-  items: shelves.filter((s) => s.nav).map((s) => ({
+function shelfMenu(shelves: readonly Shelf[], partsReady = false) {
+  const shelfItems = shelves.filter((s) => s.nav).map((s) => ({
     id: `nav-${s.handle}`,
     resourceId: null,
     tags: [],
@@ -298,7 +299,20 @@ function shelfMenu(shelves: readonly Shelf[]) {
     type: 'HTTP',
     url: `/collections/${s.handle}`,
     items: [],
-  })),
+  }));
+  // Parts builder (owner 2026-12-09: the store's feature), first in the menu.
+  const builder = {
+    id: 'nav-build-your-beyblade',
+    resourceId: null,
+    tags: [],
+    title: PARTS_BUILDER.navTitle,
+    type: 'HTTP',
+    url: PARTS_BUILDER.path,
+    items: [],
+  };
+  return {
+    id: 'gid://shopify/Menu/fallback',
+    items: partsReady ? [builder, ...shelfItems] : shelfItems,
   };
 }
 

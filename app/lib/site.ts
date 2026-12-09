@@ -351,6 +351,7 @@ export const CONTACT_PHONE = {
 export const PARTS_BUILDER = {
   path: '/build-your-beyblade',
   title: 'Build Your Beyblade X',
+  navTitle: 'Build a Beyblade',
   /** Line attribute that ties the three lines of one set together. */
   setAttribute: '_set_id',
   parts: [

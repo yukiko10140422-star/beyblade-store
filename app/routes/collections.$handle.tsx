@@ -15,6 +15,10 @@ import {Breadcrumbs} from '~/components/Breadcrumbs';
 import {BEY_TYPES, isBeyType} from '~/lib/beyblade-types';
 import {SITE_URL} from '~/lib/constants';
 import {SHELVES, SITE, isOwnProduct} from '~/lib/site';
+import {PartsBuilderPromo} from '~/components/PartsBuilderPromo';
+
+/** Shelves that show the parts builder entry (new arrivals = all-beyblades). */
+const BUILDER_SHELVES = ['all-beyblades', 'beyblade-x', 'parts-accessories'];
 import {MONEY_FRAGMENT, PRODUCT_ITEM_FRAGMENT} from '~/lib/fragments';
 import type {ProductItemFragment} from 'storefrontapi.generated';
 import clsx from 'clsx';
@@ -281,6 +285,9 @@ export default function Collection() {
   const shelfInfo = SHELVES.find((sh) => sh.handle === collection.handle);
   const [searchParams] = useSearchParams();
   const hasTypeFilter = Boolean(searchParams.get('type'));
+  const root = useRouteLoaderData<{partsReady?: boolean}>('root');
+  const showBuilder =
+    root?.partsReady === true && BUILDER_SHELVES.includes(collection.handle);
 
   return (
     <div className="mx-auto max-w-[1200px] px-4 pb-10 pt-[18px] md:px-10">
@@ -299,6 +306,8 @@ export default function Collection() {
           </p>
         )}
       </div>
+
+      {showBuilder && <PartsBuilderPromo variant="strip" showcase={[]} />}
 
       {/* Filter + Sort Bar */}
       <FilterBar />

@@ -1,7 +1,8 @@
 import {detectedCountry} from '~/lib/buyer-country';
 import {
   NO_SHIP_BUTTON_NOTE,
-  partsShippingLine,
+  PARTS_DISCOUNT,
+  PARTS_DISCOUNT_LINE,
   standardShippingLine,
 } from '~/lib/shipping';
 import {
@@ -143,7 +144,6 @@ export const meta: Route.MetaFunction = ({data}) => {
             currency,
             available,
             siteUrl: SITE_URL,
-            parts: isPartsHandle(product?.handle),
           }),
           {
             '@type': 'BreadcrumbList',
@@ -322,10 +322,7 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
         parseHandlingDays(product.handlingDays?.value),
         product.shippingService?.value,
       ),
-      // Beyblade X parts have their own shipping rate (US$7.99 per order).
-      standardLine: isPartsHandle(product.handle)
-        ? partsShippingLine(detectedCountry(request))
-        : standardShippingLine(detectedCountry(request)),
+      standardLine: standardShippingLine(detectedCountry(request)),
     },
   };
 }
@@ -839,7 +836,6 @@ function buildProductJsonLd({
   currency,
   available,
   siteUrl,
-  parts = false,
 }: {
   product:
     | (BeyMetafields & {
@@ -861,8 +857,6 @@ function buildProductJsonLd({
   currency: string;
   available: boolean;
   siteUrl: string;
-  /** Beyblade X parts: shipping differs from the store-wide free rule. */
-  parts?: boolean;
 }) {
   const bey: BeyMetafields = product ?? {};
   const additionalProperty = getBeyDetailRows(bey).map((r) => ({
@@ -907,7 +901,6 @@ function buildProductJsonLd({
         serviceValue,
         preorder: isPreOrderProduct(product),
         itemCondition: condition?.schema,
-        omitShipping: parts,
       }),
       seller: {
         '@type': 'Organization',
@@ -1068,6 +1061,11 @@ function BuilderLink() {
       <span>
         <b className="font-semibold">Build a full Beyblade:</b> pick a Blade,
         Ratchet and Bit together and add them as a set.
+        {PARTS_DISCOUNT.live && (
+          <span className="mt-1 block font-semibold text-holo-500">
+            {PARTS_DISCOUNT_LINE}.
+          </span>
+        )}
       </span>
       <span className="shrink-0 font-semibold text-holo-500">Build →</span>
     </Link>
