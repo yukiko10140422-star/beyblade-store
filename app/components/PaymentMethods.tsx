@@ -18,6 +18,14 @@ const CARD_LABEL: Record<string, string> = {
   DINERS_CLUB: 'Diners Club',
 };
 
+/**
+ * Methods the Storefront API does not list (its supportedDigitalWallets has
+ * no PayPal) but checkout offers. SOURCE: admin payment settings read
+ * 2026-12-09 (ops journal #2577: Shop Pay, cards, Apple Pay, Google Pay,
+ * PayPal). Remove here if PayPal is turned off.
+ */
+const CHECKOUT_EXTRA = ['PayPal'] as const;
+
 export interface PaymentSettingsLike {
   acceptedCardBrands?: readonly string[] | null;
   supportedDigitalWallets?: readonly string[] | null;
@@ -40,7 +48,7 @@ export function PaymentMethods({
   const cards = (settings?.acceptedCardBrands ?? [])
     .map((c) => CARD_LABEL[c])
     .filter((x): x is string => Boolean(x));
-  const labels = [...new Set([...wallets, ...cards])];
+  const labels = [...new Set([...wallets, ...CHECKOUT_EXTRA, ...cards])];
   if (labels.length === 0) return null;
   return (
     <ul
