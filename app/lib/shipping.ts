@@ -800,11 +800,21 @@ export function bannerShippingLine(
 /** Standard-shipping cost by destination, for the Shipping page. */
 export const STANDARD_COST_ROWS: ReadonlyArray<readonly [string, string]> =
   (() => {
-    const names = (ccs: string[]) => ccs.map(destinationName).join(', ');
+    // "the United States, Canada and Japan" / row labels start with a capital.
+    const names = (ccs: string[]) => {
+      const n = ccs.map(destinationName);
+      return n.length > 1
+        ? `${n.slice(0, -1).join(', ')} and ${n[n.length - 1]}`
+        : (n[0] ?? '');
+    };
+    const label = (ccs: string[]) => {
+      const t = names(ccs);
+      return t.charAt(0).toUpperCase() + t.slice(1);
+    };
     const rows: Array<readonly [string, string]> = [
       [
         'Free at any weight',
-        `${names([...FREE_STANDARD_COUNTRIES])} (parcels over 2 kg go by Japan Post EMS, also free).`,
+        `${label([...FREE_STANDARD_COUNTRIES])} (parcels over 2 kg go by Japan Post EMS, also free).`,
       ],
       [
         'United Kingdom',
@@ -820,7 +830,7 @@ export const STANDARD_COST_ROWS: ReadonlyArray<readonly [string, string]> =
       byText.set(text, [...(byText.get(text) ?? []), cc]);
     }
     for (const [text, ccs] of byText) {
-      rows.push([ccs.map((c) => destinationName(c)).join(', '), text]);
+      rows.push([label(ccs), text]);
     }
     const paid = Object.entries(STANDARD_RATES_USD).filter(
       ([, t]) => t[1]?.[1] !== 0,
@@ -834,7 +844,7 @@ export const STANDARD_COST_ROWS: ReadonlyArray<readonly [string, string]> =
         ? ' Iceland: parcels up to 2 kg only.'
         : '';
       rows.push([
-        ccs.map((c) => destinationName(c)).join(', '),
+        label(ccs),
         `From US$${from}, by parcel weight.${isNote}`,
       ]);
     }
