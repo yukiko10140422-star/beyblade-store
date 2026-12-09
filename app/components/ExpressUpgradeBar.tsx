@@ -1,4 +1,9 @@
-import {EXPRESS_PROMO_LIVE, EXPRESS_UPGRADE} from '~/lib/shipping';
+import {useRouteLoaderData} from 'react-router';
+import {
+  EXPRESS_PROMO_LIVE,
+  EXPRESS_UPGRADE,
+  expressUpgradeFor,
+} from '~/lib/shipping';
 
 interface ExpressUpgradeBarProps {
   subtotal: number;
@@ -7,16 +12,21 @@ interface ExpressUpgradeBarProps {
 }
 
 /**
- * Cart nudge for the store-wide free Express discount. Rendered only when
- * EXPRESS_PROMO_LIVE (the offer is being redesigned). The money threshold
- * is in USD; other currencies see the item-count path only.
+ * Cart nudge for the free Express discount. Rendered only when
+ * EXPRESS_PROMO_LIVE and the buyer's known country is one of the discount's
+ * destinations (EXPRESS_FREE_COUNTRIES, 2026-12-09) — unknown or other
+ * countries see nothing. The money threshold is in USD; other currencies
+ * see the item-count path only.
  */
 export function ExpressUpgradeBar({
   subtotal,
   currencyCode,
   quantity,
 }: ExpressUpgradeBarProps) {
-  if (!EXPRESS_PROMO_LIVE) return null;
+  const root = useRouteLoaderData<{buyerCountry?: string | null}>('root');
+  if (!EXPRESS_PROMO_LIVE || !expressUpgradeFor(root?.buyerCountry)) {
+    return null;
+  }
   const {subtotalThreshold, quantityThreshold, maxShippingValue} =
     EXPRESS_UPGRADE;
   const isUsd = currencyCode === EXPRESS_UPGRADE.currency;

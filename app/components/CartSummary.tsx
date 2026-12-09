@@ -1,4 +1,4 @@
-import {UK_CART_NOTICE, dutiesLineFor, showUkCartNotice} from '~/lib/shipping';
+import {dutiesLineFor, ukCartNotice} from '~/lib/shipping';
 import type {CartApiQueryFragment} from 'storefrontapi.generated';
 import type {CartLayout} from '~/components/CartMain';
 import {CartForm, Money, type OptimisticCart} from '@shopify/hydrogen';
@@ -19,6 +19,8 @@ export function CartSummary({cart, layout}: CartSummaryProps) {
   // Buyer country from the cookie / Oxygen geo (null = unknown).
   const root = useRouteLoaderData<{buyerCountry?: string | null}>('root');
   const buyerCountry = root?.buyerCountry ?? null;
+  // UK: checkout offers shipping only from £140 after discounts (2026-12-09).
+  const ukNotice = ukCartNotice(buyerCountry, cart?.cost);
 
   return (
     <div
@@ -46,12 +48,12 @@ export function CartSummary({cart, layout}: CartSummaryProps) {
           {dutiesLineFor(buyerCountry)}
         </span>
       </div>
-      {showUkCartNotice(buyerCountry, cart?.cost?.subtotalAmount) && (
+      {ukNotice && (
         <p
           role="note"
           className="rounded-[4px] border border-vault-700 px-3 py-2 text-xs font-semibold text-chrome-200"
         >
-          {UK_CART_NOTICE}
+          {ukNotice}
         </p>
       )}
 

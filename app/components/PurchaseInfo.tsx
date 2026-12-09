@@ -7,6 +7,7 @@ import {
   EXPRESS_OPTIONS,
   EXPRESS_PROMO_LIVE,
   EXPRESS_UPGRADE_LINE,
+  expressUpgradeFor,
   WHERE_WE_SHIP_LINE,
   RETURNS,
   SHIPPING_METHODS,
@@ -81,12 +82,12 @@ export function DeliveryBox({estimate}: {estimate: DeliveryEstimate}) {
           from Japan, with tracking.
         </Row>
       )}
-      {estimate.freeStandardTo && (
+      {estimate.standardLine && (
         <Row icon={<TruckIcon />}>
           <b className="font-semibold text-chrome-200">
-            Free tracked shipping to {estimate.freeStandardTo}
+            {estimate.standardLine.headline}
           </b>{' '}
-          (Japan Post International Airpacket).
+          {estimate.standardLine.detail}
         </Row>
       )}
       <Row icon={<TruckIcon />}>
@@ -140,9 +141,7 @@ export function DeliveryBox({estimate}: {estimate: DeliveryEstimate}) {
           <li className="text-chrome-400">
             Exact price at checkout (depends on destination and parcel weight).
           </li>
-          {EXPRESS_PROMO_LIVE && (
-            <li className="text-chrome-400">{EXPRESS_UPGRADE_LINE}</li>
-          )}
+          <ExpressUpgradeNote />
         </ul>
       )}
       <DutiesRow />
@@ -253,6 +252,18 @@ function DutiesRow() {
       </span>
     </Row>
   );
+}
+
+/**
+ * Free Express upgrade — only for a known country where the automatic
+ * discounts apply (EXPRESS_FREE_COUNTRIES, 2026-12-09).
+ */
+function ExpressUpgradeNote() {
+  const root = useRouteLoaderData<{buyerCountry?: string | null}>('root');
+  if (!EXPRESS_PROMO_LIVE || !expressUpgradeFor(root?.buyerCountry)) {
+    return null;
+  }
+  return <li className="text-chrome-400">{EXPRESS_UPGRADE_LINE}</li>;
 }
 
 /** "Ship to: <flag> Canada (change)" under the shipping lines (owner request 2026-11-26). */

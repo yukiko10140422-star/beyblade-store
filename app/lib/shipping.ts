@@ -32,6 +32,20 @@
  *   - Free Express upgrade stays: US$300+ or 3+ items (automatic discounts,
  *     ACTIVE in Admin 2026-11-17). The discount only applies to a shipping
  *     rate of US$55 or less; it does not take US$55 off a dearer rate.
+ *     Since 2026-12-09 (owner, loss-proof shipping, ops journal #2521) it
+ *     applies only to EXPRESS_FREE_COUNTRIES (the discounts' destinations).
+ *
+ * Checkout facts re-read 2026-12-09 after the loss-proof change (Admin
+ * read-back: nexsus data/shopify/loss-proof-apply-20261209/
+ * backup-markets-discounts-after.json; carts: tokyo-vaults
+ * scripts/check-country-shipping.mjs against
+ * scripts/data/checkout-shipping-expected.json):
+ *   - Canada, Malaysia, Thailand: standard is paid up to 250 g, free from
+ *     250 g to 2 kg, Japan Post EMS (paid) over 2 kg (STANDARD_RATES_USD).
+ *   - United Kingdom: shipping options appear only when the order total
+ *     after discounts is £140 or more; then standard is free, Express £34,
+ *     Express + priority handling £49.
+ *   - Iceland (DHL market): rates only up to 2 kg.
  *
  * Shipping prices (owner, 2026-11-17 night: "調べて調整して"): set per
  * Shopify market from Japan Post's official rate tables, by destination and
@@ -191,10 +205,14 @@ export const WHOLESALE_LINES: readonly string[] = [
   'Use code TSVWHOLESALE5 for 5% off orders of 10 or more pieces.',
 ];
 
-/** UK minimum order (GBP) — display only; enforced in Shopify shipping. */
+/**
+ * UK minimum order (GBP) — display only; enforced in Shopify shipping: the
+ * UK market's rates exist only for an order total (after discounts) of
+ * £140 or more, so below that checkout shows no shipping options.
+ */
 export const UK_MIN_ORDER_GBP = 140;
 export const UK_CART_NOTICE =
-  'UK orders: minimum £140 (UK VAT rules). Import VAT and carrier fees are paid on delivery.';
+  'UK orders start at £140 (order total after discounts). Below £140, checkout shows no shipping options.';
 
 const CH_LI_LINE =
   'Switzerland & Liechtenstein: import tax under CHF 5 is not collected (about CHF 62 of goods).';
@@ -281,16 +299,61 @@ export interface MoneyLike {
   currencyCode?: string | null;
 }
 
+export interface CartCostLike {
+  subtotalAmount?: MoneyLike | null;
+  totalAmount?: MoneyLike | null;
+  totalTaxAmount?: MoneyLike | null;
+  totalDutyAmount?: MoneyLike | null;
+}
+
+/**
+ * The order total after discount codes, as checkout compares it with the UK
+ * £140 minimum: the cart total minus tax and duty (shipping is not in the
+ * cart total until a rate is chosen at checkout). Storefront carts read
+ * 2026-12-09: GB, code teamspincity (10%) → total = subtotal − discount,
+ * tax 0. Falls back to the subtotal when the total is missing.
+ */
+export function orderTotalAfterDiscounts(
+  cost: CartCostLike | null | undefined,
+): MoneyLike | null {
+  const total = Number(cost?.totalAmount?.amount);
+  if (cost?.totalAmount?.currencyCode && Number.isFinite(total)) {
+    const tax = Number(cost.totalTaxAmount?.amount ?? 0) || 0;
+    const duty = Number(cost.totalDutyAmount?.amount ?? 0) || 0;
+    return {
+      amount: String(Math.max(0, total - tax - duty)),
+      currencyCode: cost.totalAmount.currencyCode,
+    };
+  }
+  return cost?.subtotalAmount ?? null;
+}
+
+/**
+ * The UK minimum-order notice for this cart, or null (display only; the
+ * minimum itself is enforced by the UK market's shipping rates).
+ */
+export function ukCartNotice(
+  country: string | null | undefined,
+  cost: CartCostLike | null | undefined,
+): string | null {
+  if ((country ?? '').toUpperCase() !== 'GB') return null;
+  const after = orderTotalAfterDiscounts(cost);
+  const amount = Number(after?.amount);
+  // Only a GBP total can be compared with £140; otherwise state the rule.
+  if (after?.currencyCode !== 'GBP' || !Number.isFinite(amount)) {
+    return UK_CART_NOTICE;
+  }
+  if (amount >= UK_MIN_ORDER_GBP) return null;
+  const left = (UK_MIN_ORDER_GBP - amount).toFixed(2);
+  return `UK orders start at £${UK_MIN_ORDER_GBP} (order total after discounts). Your order is £${amount.toFixed(2)} — add £${left} more to see shipping options at checkout.`;
+}
+
 /** Show the UK minimum-order notice for this cart? (display only) */
 export function showUkCartNotice(
   country: string | null | undefined,
-  subtotal: MoneyLike | null | undefined,
+  cost: CartCostLike | null | undefined,
 ): boolean {
-  if ((country ?? '').toUpperCase() !== 'GB') return false;
-  const amount = Number(subtotal?.amount);
-  // Only a GBP subtotal can be compared with £140; otherwise show it.
-  if (subtotal?.currencyCode !== 'GBP' || !Number.isFinite(amount)) return true;
-  return amount < UK_MIN_ORDER_GBP;
+  return ukCartNotice(country, cost) != null;
 }
 
 /**
@@ -313,31 +376,47 @@ export const DHL_EXPRESS_LABEL = 'DHL Express Worldwide (tracked)';
 export interface ExpressRegion {
   region: string;
   carrier: 'ems' | 'dhl';
-  /** Lowest Express price (USD) at checkout for this destination. */
-  fromUsd: number;
+  /**
+   * Lowest Express price (USD) at checkout for this destination, over all
+   * weights (not always the lightest parcel). null when the market charges
+   * a flat price in its own currency (see `local`).
+   */
+  fromUsd: number | null;
+  /** Flat Express prices in the market's currency (United Kingdom). */
+  local?: {express: string; priority: string};
   countries: readonly string[];
 }
 
 /**
  * Live checkout Express prices by Shopify market, read back from Admin
- * 2026-11-17 (lightest weight tier). Keep in sync with the store: re-read
- * with tokyo-card-vault scripts/shipping-rates/read-markets.mjs after any
- * change to the markets' shipping.
+ * 2026-12-09 (lowest price over the weight tiers; nexsus
+ * data/shopify/loss-proof-apply-20261209/backup-markets-discounts-after.json).
+ * Keep in sync with the store: re-read after any change to the markets'
+ * shipping. The order here is the order of WHERE_WE_SHIP_LINE.
  */
 export const EXPRESS_REGIONS: readonly ExpressRegion[] = [
   {region: 'United States', carrier: 'ems', fromUsd: 25, countries: ['US']},
   {region: 'Canada', carrier: 'ems', fromUsd: 25, countries: ['CA']},
+  // UK market (2026-12-09): flat £34 / £49, only for orders of £140+.
   {
-    region: 'UK and Switzerland',
+    region: 'United Kingdom (orders of £140+)',
     carrier: 'ems',
-    fromUsd: 13,
-    countries: ['GB', 'CH'],
+    fromUsd: null,
+    local: {express: '£34', priority: '£49'},
+    countries: ['GB'],
   },
+  {region: 'Switzerland', carrier: 'ems', fromUsd: 13, countries: ['CH']},
   {
-    region: 'Hong Kong, South Korea, Taiwan, Singapore, Malaysia, Thailand',
+    region: 'Hong Kong, South Korea, Taiwan, Singapore',
     carrier: 'ems',
     fromUsd: 7,
-    countries: ['HK', 'KR', 'TW', 'SG', 'MY', 'TH'],
+    countries: ['HK', 'KR', 'TW', 'SG'],
+  },
+  {
+    region: 'Malaysia, Thailand',
+    carrier: 'ems',
+    fromUsd: 14,
+    countries: ['MY', 'TH'],
   },
   {
     region: 'Australia and New Zealand',
@@ -422,8 +501,25 @@ export const NO_STANDARD_COUNTRIES: ReadonlySet<string> = new Set<string>([]);
 
 /** Lowest Express price anywhere (for pages that don't know the country). */
 export const EXPRESS_FROM_MIN_USD = Math.min(
-  ...EXPRESS_REGIONS.map((r) => r.fromUsd),
+  ...EXPRESS_REGIONS.flatMap((r) => (r.fromUsd == null ? [] : [r.fromUsd])),
 );
+
+/** "from US$13" / "£34" for a region's Express (or priority) price. */
+export function regionExpressText(
+  r: ExpressRegion,
+  o: ExpressOption = EXPRESS_OPTIONS[0],
+): string {
+  if (r.local) return o.extraUsd ? r.local.priority : r.local.express;
+  return `from US$${(r.fromUsd ?? EXPRESS_FROM_MIN_USD) + o.extraUsd}`;
+}
+
+/** UK Express prices in one line (for country-neutral pages). */
+export const UK_EXPRESS_LINE = (() => {
+  const uk = EXPRESS_REGIONS.find((r) => r.countries.includes('GB'));
+  return uk?.local
+    ? `United Kingdom (orders of £${UK_MIN_ORDER_GBP}+): Express ${uk.local.express}, Express + priority handling ${uk.local.priority}.`
+    : '';
+})();
 
 export function expressRegionFor(
   country: string | null | undefined,
@@ -436,13 +532,14 @@ export function expressCarrierLabel(carrier: 'ems' | 'dhl'): string {
   return carrier === 'dhl' ? DHL_EXPRESS_LABEL : SHIPPING_METHODS.ems.label;
 }
 
-/** "from US$45" for an option and destination (or the store-wide lowest). */
+/** "from US$45" (or "£49") for an option and destination (or the store-wide lowest). */
 export function expressFromText(
   o: ExpressOption,
   country?: string | null,
 ): string {
   const r = expressRegionFor(country);
-  return `from US$${(r ? r.fromUsd : EXPRESS_FROM_MIN_USD) + o.extraUsd}`;
+  if (r) return regionExpressText(r, o);
+  return `from US$${EXPRESS_FROM_MIN_USD + o.extraUsd}`;
 }
 
 export const PRICE_AT_CHECKOUT =
@@ -467,7 +564,40 @@ export const EXPRESS_UPGRADE = {
   currency: 'USD',
 } as const;
 
+/**
+ * Destinations of the two Free Express upgrade discounts (Admin read-back
+ * 2026-12-09: destinationSelection = these countries, rest of world no).
+ * Anywhere else the upgrade is not offered — the site must not promise it.
+ */
+export const EXPRESS_FREE_COUNTRIES: ReadonlySet<string> = new Set([
+  'US',
+  'AU',
+  'NZ',
+  'HK',
+  'SG',
+  'KR',
+  'TW',
+  'CH',
+  'LI',
+]);
+
+/** True only for a known country where the Free Express upgrade applies. */
+export function expressUpgradeFor(country: string | null | undefined): boolean {
+  return EXPRESS_FREE_COUNTRIES.has((country ?? '').toUpperCase());
+}
+
+const EXPRESS_FREE_NAMES = [...EXPRESS_FREE_COUNTRIES].map(
+  (cc) => JAPAN_POST_DAYS[cc]?.name ?? cc,
+);
+
+/** Where the upgrade applies, in words ("the United States, … and Liechtenstein"). */
+export const EXPRESS_FREE_WHERE = `${EXPRESS_FREE_NAMES.slice(0, -1).join(', ')} and ${EXPRESS_FREE_NAMES[EXPRESS_FREE_NAMES.length - 1]}`;
+
+/** For a buyer whose country qualifies (product page, banner, cart). */
 export const EXPRESS_UPGRADE_LINE = `Free Express upgrade on orders of US$${EXPRESS_UPGRADE.subtotalThreshold}+ or ${EXPRESS_UPGRADE.quantityThreshold}+ items, when the shipping rate is US$${EXPRESS_UPGRADE.maxShippingValue} or less.`;
+
+/** For pages that don't know the country (FAQ, Shipping): names the countries. */
+export const EXPRESS_UPGRADE_LINE_ALL = `Free Express upgrade on orders of US$${EXPRESS_UPGRADE.subtotalThreshold}+ or ${EXPRESS_UPGRADE.quantityThreshold}+ items, when the shipping rate is US$${EXPRESS_UPGRADE.maxShippingValue} or less — for orders to ${EXPRESS_FREE_WHERE} only.`;
 
 /**
  * The Shopify policies (/policies/*) are store-wide. The shared wording for
@@ -507,19 +637,21 @@ export const RETURNS = {
 export const SHIPPING_POLICY_PATH = '/policies/shipping-policy';
 
 /**
- * Countries where the standard method (Japan Post Airpacket) is FREE at
- * checkout. Owner decision 2026-11-18: say "Free tracked shipping to <country>"
- * only for these countries, and only when the buyer's country is known.
+ * Countries where standard shipping is FREE at checkout at every weight
+ * (Airpacket up to 2 kg, Japan Post EMS over 2 kg, both free). Owner
+ * decision 2026-11-18: say "Free tracked shipping to <country>" only for
+ * these countries, and only when the buyer's country is known.
  * SOURCE: the store's market shipping rates as quoted at checkout, read with
- * Storefront API carts on 2026-11-18 (tokyo-vaults/scripts/check-country-shipping.mjs,
- * result tokyo-vaults/.out/country-shipping.json). Re-read after any change
- * to the market rates; verify.mjs compares this list with checkout.
- * Re-read 2026-11-25 after trimming to 20 destinations (MO added, MX/ID/VN/MD removed; AE is paid).
+ * Storefront API carts (tokyo-vaults/scripts/check-country-shipping.mjs,
+ * result tokyo-vaults/.out/country-shipping.json, expected
+ * scripts/data/checkout-shipping-expected.json). Re-read after any change
+ * to the market rates; verify.mjs compares the product page with checkout.
+ * 2026-12-09: Canada, Malaysia and Thailand left (paid up to 250 g,
+ * STANDARD_RATES_USD) and the United Kingdom left (free only on orders of
+ * £140+, see standardShippingLine).
  */
 export const FREE_STANDARD_COUNTRIES: ReadonlySet<string> = new Set([
   'US',
-  'CA',
-  'GB',
   'CH',
   'AU',
   'NZ',
@@ -527,11 +659,79 @@ export const FREE_STANDARD_COUNTRIES: ReadonlySet<string> = new Set([
   'HK',
   'TW',
   'KR',
-  'TH',
-  'MY',
 ]);
 
-/** Destination name when standard shipping there is free, else null. */
+/**
+ * Standard-shipping price at checkout (USD) by parcel weight, for the
+ * destinations where it is not always free: [up to grams (inclusive), USD].
+ * Admin read-back 2026-12-09 (backup-markets-discounts-after.json). Over
+ * 2 kg the standard option is Japan Post EMS. A parcel heavier than the last
+ * row gets no shipping option (Iceland: 2 kg).
+ */
+export const STANDARD_RATES_USD: Readonly<
+  Record<string, ReadonlyArray<readonly [number, number]>>
+> = (() => {
+  const caLike = (light: number, to5: number, to10: number) =>
+    [
+      [250, light],
+      [2000, 0],
+      [5000, to5],
+      [10000, to10],
+    ] as const;
+  const europe = [
+    [250, 15],
+    [500, 17],
+    [1000, 23],
+    [2000, 35],
+    [5000, 93],
+    [10000, 163],
+  ] as const;
+  return {
+    CA: caLike(12, 67, 156),
+    MY: caLike(10, 31, 81),
+    TH: caLike(10, 31, 81),
+    LI: europe,
+    AD: europe,
+    MC: europe,
+    SM: europe,
+    IS: europe.slice(0, 4),
+    AE: [
+      [250, 16],
+      [500, 20],
+      [1000, 28],
+      [2000, 46],
+      [5000, 120],
+      [10000, 204],
+    ] as const,
+  };
+})();
+
+/**
+ * Standard-shipping price (USD) for one parcel of `grams` to `country`:
+ * 0 where it is always free, the weight tier otherwise, null when the
+ * shop does not ship there or the parcel is too heavy. Weight 0 / unknown
+ * counts as the lightest tier (checkout does the same with weight 0).
+ * Not for the United Kingdom (its rule is the £140 order minimum).
+ */
+export function standardUsdFor(
+  country: string | null | undefined,
+  grams: number | null | undefined,
+): number | null {
+  const cc = (country ?? '').toUpperCase();
+  if (FREE_STANDARD_COUNTRIES.has(cc)) return 0;
+  const tiers = STANDARD_RATES_USD[cc];
+  if (!tiers) return null;
+  const g = grams && grams > 0 ? grams : 0;
+  // A weight on a tier boundary matches both tiers at checkout (CA, exactly
+  // 250 g: US$12 and US$0 offered, cart 2026-12-09); the buyer can pick the
+  // cheaper one, so take the lowest matching price.
+  const prices = tiers
+    .filter(([max], i) => g >= (i ? tiers[i - 1][0] : 0) && g <= max)
+    .map(([, usd]) => usd);
+  return prices.length ? Math.min(...prices) : null;
+}
+
+/** Destination name when standard shipping there is always free, else null. */
 export function freeStandardTo(
   country: string | null | undefined,
 ): string | null {
@@ -540,6 +740,106 @@ export function freeStandardTo(
   if (!SHIP_TO_COUNTRIES.has(cc) || NO_STANDARD_COUNTRIES.has(cc)) return null;
   return destinationName(cc);
 }
+
+export interface StandardLine {
+  /** Bold part. "Free tracked shipping to …" only where it is free. */
+  headline: string;
+  detail: string;
+}
+
+/**
+ * The standard-shipping line for a known buyer country (product page), or
+ * null (unknown country, or nothing country-specific to say).
+ */
+export function standardShippingLine(
+  country: string | null | undefined,
+): StandardLine | null {
+  const cc = (country ?? '').toUpperCase();
+  if (!cc || !SHIP_TO_COUNTRIES.has(cc) || NO_STANDARD_COUNTRIES.has(cc)) {
+    return null;
+  }
+  const method = `(${SHIPPING_METHODS.epacket.label.replace(' (tracked)', '')}).`;
+  const free = freeStandardTo(cc);
+  if (free)
+    return {headline: `Free tracked shipping to ${free}`, detail: method};
+  if (cc === 'GB') {
+    return {
+      headline: `Free tracked shipping to ${destinationName(cc)} on orders of £${UK_MIN_ORDER_GBP} or more`,
+      detail: `${method} UK orders start at £${UK_MIN_ORDER_GBP} (order total after discounts).`,
+    };
+  }
+  const tiers = STANDARD_RATES_USD[cc];
+  if (tiers && tiers[1]?.[1] === 0) {
+    return {
+      headline: `Tracked shipping to ${destinationName(cc)}: US$${tiers[0][1]} up to ${tiers[0][0]} g, free from ${tiers[0][0]} g to 2 kg`,
+      detail: `${method} Parcels over 2 kg go by Japan Post EMS, from US$${tiers[2]?.[1]}.`,
+    };
+  }
+  if (cc === 'IS') {
+    return {
+      headline: 'Iceland: parcels up to 2 kg only',
+      detail: 'Shipping is charged by parcel weight and shown at checkout.',
+    };
+  }
+  return null;
+}
+
+/** Short form for the top banner: free destinations only, else null. */
+export function bannerShippingLine(
+  country: string | null | undefined,
+): string | null {
+  const cc = (country ?? '').toUpperCase();
+  const free = freeStandardTo(cc);
+  if (free) return `Free tracked shipping to ${free}`;
+  if (cc === 'GB') {
+    return `Free tracked shipping to ${destinationName(cc)} on orders of £${UK_MIN_ORDER_GBP}+`;
+  }
+  return null;
+}
+
+/** Standard-shipping cost by destination, for the Shipping page. */
+export const STANDARD_COST_ROWS: ReadonlyArray<readonly [string, string]> =
+  (() => {
+    const names = (ccs: string[]) => ccs.map(destinationName).join(', ');
+    const rows: Array<readonly [string, string]> = [
+      [
+        'Free at any weight',
+        `${names([...FREE_STANDARD_COUNTRIES])} (parcels over 2 kg go by Japan Post EMS, also free).`,
+      ],
+      [
+        'United Kingdom',
+        `Free on orders of £${UK_MIN_ORDER_GBP} or more (order total after discounts). UK orders start at £${UK_MIN_ORDER_GBP}: below that, checkout shows no shipping options.`,
+      ],
+    ];
+    const tiered = Object.entries(STANDARD_RATES_USD).filter(
+      ([, t]) => t[1]?.[1] === 0,
+    );
+    const byText = new Map<string, string[]>();
+    for (const [cc, t] of tiered) {
+      const text = `US$${t[0][1]} up to ${t[0][0]} g; free from ${t[0][0]} g to 2 kg; over 2 kg by Japan Post EMS from US$${t[2]?.[1]}.`;
+      byText.set(text, [...(byText.get(text) ?? []), cc]);
+    }
+    for (const [text, ccs] of byText) {
+      rows.push([ccs.map((c) => destinationName(c)).join(', '), text]);
+    }
+    const paid = Object.entries(STANDARD_RATES_USD).filter(
+      ([, t]) => t[1]?.[1] !== 0,
+    );
+    const byFrom = new Map<number, string[]>();
+    for (const [cc, t] of paid) {
+      byFrom.set(t[0][1], [...(byFrom.get(t[0][1]) ?? []), cc]);
+    }
+    for (const [from, ccs] of byFrom) {
+      const isNote = ccs.includes('IS')
+        ? ' Iceland: parcels up to 2 kg only.'
+        : '';
+      rows.push([
+        ccs.map((c) => destinationName(c)).join(', '),
+        `From US$${from}, by parcel weight.${isNote}`,
+      ]);
+    }
+    return rows;
+  })();
 
 /** Checkout runs on the shared store's myshopify domain (one store, 3 sites). */
 export const CHECKOUT_DOMAIN_FALLBACK = 'tokyo-spin-vault.myshopify.com';

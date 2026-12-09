@@ -4,7 +4,9 @@ import {
   DUTIES_SUMMARY,
   DHL_EXPRESS_LABEL,
   EXPRESS_OPTIONS,
-  EXPRESS_UPGRADE_LINE,
+  EXPRESS_UPGRADE_LINE_ALL,
+  STANDARD_COST_ROWS,
+  UK_EXPRESS_LINE,
   WHERE_WE_SHIP_LINE,
   PRICE_AT_CHECKOUT,
   RETURNS,
@@ -27,8 +29,12 @@ const TEXT_ITEMS: ReadonlyArray<readonly [string, string]> = [
     'Each product page shows when the item ships, when this is set for the item. With Express + priority handling, your order ships within 5 business days.',
   ],
   [
+    'How much is standard shipping?',
+    `${STANDARD_COST_ROWS.map(([where, cost]) => `${where}: ${cost}`).join(' ')} ${PRICE_AT_CHECKOUT}`,
+  ],
+  [
     'How much is Express?',
-    `Express is ${SHIPPING_METHODS.ems.label} (${DHL_EXPRESS_LABEL} to the few countries EMS does not serve), ${expressFromText(EXPRESS_OPTIONS[0])}. Express + priority handling costs US$${EXPRESS_OPTIONS[1].extraUsd} more and ships within ${EXPRESS_OPTIONS[1].handling} business days. ${PRICE_AT_CHECKOUT} ${EXPRESS_UPGRADE_LINE}`,
+    `Express is ${SHIPPING_METHODS.ems.label} (${DHL_EXPRESS_LABEL} to the few countries EMS does not serve), ${expressFromText(EXPRESS_OPTIONS[0])}. Express + priority handling costs US$${EXPRESS_OPTIONS[1].extraUsd} more and ships within ${EXPRESS_OPTIONS[1].handling} business days. ${UK_EXPRESS_LINE} ${PRICE_AT_CHECKOUT} ${EXPRESS_UPGRADE_LINE_ALL}`,
   ],
   ['Can I return an item?', RETURNS.summary],
   [

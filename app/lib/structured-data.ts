@@ -6,9 +6,11 @@
  * same sources the visible pages use. Nothing here may state a fact the
  * page does not show (FM10):
  *   - Shipping: only the destinations where standard shipping is free at
- *     checkout (FREE_STANDARD_COUNTRIES — the product page says "Free
- *     tracked shipping to <country>" for exactly these). Other
- *     destinations are priced at checkout by weight, so no rate is given.
+ *     checkout at every weight (FREE_STANDARD_COUNTRIES — the product page
+ *     says "Free tracked shipping to <country>" for these). Other
+ *     destinations are priced at checkout by weight (Canada, Malaysia,
+ *     Thailand: paid up to 250 g since 2026-12-09) or need a minimum order
+ *     (United Kingdom £140), so no rate is given.
  *     Delivery time = the item's own dispatch days (shipping.handling_days)
  *     + Japan Post's standard days, the numbers behind the page's
  *     "Ships within N business days" / "around <date>". Left out when

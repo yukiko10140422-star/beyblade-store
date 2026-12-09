@@ -1,5 +1,5 @@
 import {detectedCountry} from '~/lib/buyer-country';
-import {freeStandardTo, NO_SHIP_BUTTON_NOTE} from '~/lib/shipping';
+import {NO_SHIP_BUTTON_NOTE, standardShippingLine} from '~/lib/shipping';
 import {
   Await,
   Link,
@@ -300,7 +300,7 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
         parseHandlingDays(product.handlingDays?.value),
         product.shippingService?.value,
       ),
-      freeStandardTo: freeStandardTo(detectedCountry(request)),
+      standardLine: standardShippingLine(detectedCountry(request)),
     },
   };
 }

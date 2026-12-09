@@ -11,8 +11,11 @@ import {
   EXPRESS_OPTIONS,
   EXPRESS_PROMO_LIVE,
   EXPRESS_REGIONS,
-  EXPRESS_UPGRADE_LINE,
+  EXPRESS_UPGRADE_LINE_ALL,
   JAPAN_POST_DAYS,
+  STANDARD_COST_ROWS,
+  UK_EXPRESS_LINE,
+  regionExpressText,
   WHERE_WE_SHIP_LINE,
   PRICE_AT_CHECKOUT,
   SHIPPING_METHODS,
@@ -62,6 +65,13 @@ export default function Shipping() {
       </section>
 
       <section>
+        <h2>Standard shipping cost</h2>
+        {/* Checkout rates re-read 2026-12-09 (shipping.ts STANDARD_RATES_USD). */}
+        <FactTable rows={STANDARD_COST_ROWS} />
+        <p className="mt-3">{PRICE_AT_CHECKOUT}</p>
+      </section>
+
+      <section>
         <h2>Express options</h2>
         <FactTable
           rows={EXPRESS_OPTIONS.map(
@@ -76,21 +86,22 @@ export default function Shipping() {
               ] as const,
           )}
         />
+        {UK_EXPRESS_LINE && <p className="mt-3">{UK_EXPRESS_LINE}</p>}
         <p className="mt-3">
-          Express starts at these prices for the lightest parcels.{' '}
-          {PRICE_AT_CHECKOUT}
+          Lowest Express price for each destination (the price depends on
+          parcel weight). {PRICE_AT_CHECKOUT}
         </p>
         <FactTable
           rows={EXPRESS_REGIONS.map(
             (r) =>
               [
                 r.region,
-                `from US$${r.fromUsd} · ${expressCarrierLabel(r.carrier)}`,
+                `${regionExpressText(r)} · ${expressCarrierLabel(r.carrier)}`,
               ] as const,
           )}
         />
         {EXPRESS_PROMO_LIVE && (
-          <p className="mt-3">{EXPRESS_UPGRADE_LINE} Applied at checkout.</p>
+          <p className="mt-3">{EXPRESS_UPGRADE_LINE_ALL} Applied at checkout.</p>
         )}
       </section>
 
@@ -105,8 +116,9 @@ export default function Shipping() {
         <h3 className="mb-2 mt-4 text-base font-semibold text-chrome-200">United Kingdom</h3>
         <ul className="m-0 mb-2 flex list-disc flex-col gap-1 pl-5">
           <li>
-            Minimum order: <b>£140</b> (UK VAT rules for orders of £135 or
-            less).
+            Minimum order: <b>£140</b>, order total after discounts (UK VAT
+            rules for orders of £135 or less). Below £140, checkout shows no
+            shipping options.
           </li>
           <li>
             Import VAT (20%) and the carrier’s handling fee are paid by the

@@ -10,6 +10,7 @@ import {
   handlingLabel,
   transitDays,
   type ShippingMethodId,
+  type StandardLine,
 } from './shipping';
 
 export interface MethodEstimate {
@@ -34,10 +35,13 @@ export interface DeliveryEstimate {
   emsTransitDays: number | null;
   /** false for destinations the shop does not ship to (only 20, 2026-11-25). */
   shipsHere: boolean;
-  /** "the United Kingdom" when standard shipping there is free (country known). */
-  freeStandardTo?: string | null;
+  /**
+   * Standard-shipping line for the buyer's known country (free / UK £140
+   * minimum / paid up to 250 g / Iceland 2 kg), set by the product route.
+   */
+  standardLine?: StandardLine | null;
   /** Express at checkout for this destination; null when the country is unknown. */
-  express: {carrierLabel: string; fromUsd: number; isDhl: boolean} | null;
+  express: {carrierLabel: string; fromUsd: number | null; isDhl: boolean} | null;
 }
 
 const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
