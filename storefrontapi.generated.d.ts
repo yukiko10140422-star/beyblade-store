@@ -426,7 +426,11 @@ export type PartReadyQueryVariables = StorefrontAPI.Exact<{
 
 export type PartReadyQuery = {
   product?: StorefrontAPI.Maybe<
-    Pick<StorefrontAPI.Product, 'id' | 'tags' | 'availableForSale'>
+    Pick<StorefrontAPI.Product, 'id' | 'tags' | 'availableForSale'> & {
+      featuredImage?: StorefrontAPI.Maybe<
+        Pick<StorefrontAPI.Image, 'url' | 'altText' | 'width' | 'height'>
+      >;
+    }
   >;
 };
 
@@ -1737,7 +1741,7 @@ interface GeneratedQueryTypes {
     return: OwnLineVariantsQuery;
     variables: OwnLineVariantsQueryVariables;
   };
-  '#graphql\n  query PartReady(\n    $handle: String!\n    $country: CountryCode\n    $language: LanguageCode\n  ) @inContext(country: $country, language: $language) {\n    product(handle: $handle) {\n      id\n      tags\n      availableForSale\n    }\n  }\n': {
+  '#graphql\n  query PartReady(\n    $handle: String!\n    $country: CountryCode\n    $language: LanguageCode\n  ) @inContext(country: $country, language: $language) {\n    product(handle: $handle) {\n      id\n      tags\n      availableForSale\n      featuredImage {\n        url\n        altText\n        width\n        height\n      }\n    }\n  }\n': {
     return: PartReadyQuery;
     variables: PartReadyQueryVariables;
   };
