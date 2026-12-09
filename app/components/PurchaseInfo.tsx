@@ -14,6 +14,7 @@ import {
   expressFromText,
   optionHandlingDays,
 } from '~/lib/shipping';
+import {EBAY_RECORD} from '~/lib/site';
 
 /**
  * Stock line next to the price.
@@ -50,6 +51,31 @@ export function StockNote({
         }}
       </Await>
     </Suspense>
+  );
+}
+
+/**
+ * One line of proof under Add to cart: the same team's eBay record, dated,
+ * with a link to the feedback (#2569 item 3, 2026-12-09).
+ */
+export function EbayTrustLine() {
+  const r = EBAY_RECORD;
+  return (
+    <p className="m-0 text-sm text-chrome-300">
+      <b className="font-semibold text-chrome-200">
+        {r.positive} positive feedback on eBay
+      </b>{' '}
+      ({r.positivePeriod}, feedback score {r.feedbackScore}, as of {r.asOf})
+      — we sell there as {r.sellerName}.{' '}
+      <a
+        href={r.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="font-semibold text-holo-500 hover:underline"
+      >
+        See our eBay feedback
+      </a>
+    </p>
   );
 }
 

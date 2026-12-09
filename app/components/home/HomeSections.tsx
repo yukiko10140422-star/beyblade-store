@@ -164,10 +164,9 @@ export function EbayRecord() {
             We also sell on eBay as {r.sellerName}. As of {r.asOf}.
           </span>
         </div>
-        <dl className="m-0 grid grid-cols-3 gap-4 md:flex md:gap-9">
+        <dl className="m-0 grid grid-cols-2 gap-4 md:flex md:gap-9">
           <Stat value={r.feedbackScore} label="feedback score" />
           <Stat value={r.positive} label={`positive, ${r.positivePeriod}`} />
-          <Stat value={r.itemsSold} label="items sold" />
         </dl>
         <div className="hidden flex-1 md:block" />
         <a

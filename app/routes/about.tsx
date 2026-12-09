@@ -84,8 +84,7 @@ export default function About() {
         <h2>On eBay</h2>
         <p>
           We also sell on eBay as {e.sellerName}. As of {e.asOf}: feedback score{' '}
-          {e.feedbackScore}, {e.positive} positive ({e.positivePeriod}),{' '}
-          {e.itemsSold} items sold.
+          {e.feedbackScore}, {e.positive} positive ({e.positivePeriod}).
         </p>
         <a
           href={e.url}

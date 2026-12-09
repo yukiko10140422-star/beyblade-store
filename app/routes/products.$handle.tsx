@@ -31,6 +31,7 @@ import {ProductCardSkeleton} from '~/components/home/ProductCardSkeleton';
 import {PaymentMethods} from '~/components/PaymentMethods';
 import {
   DeliveryBox,
+  EbayTrustLine,
   RandomNote,
   ReturnsNote,
   StockNote,
@@ -458,6 +459,7 @@ export default function Product() {
             </Suspense>
           </div>
           <PaymentMethods settings={rootData?.header?.shop.paymentSettings} />
+          <EbayTrustLine />
 
           <DeliveryBox estimate={deliveryEstimate} preOrder={isPreOrder} />
           <ReturnsNote />

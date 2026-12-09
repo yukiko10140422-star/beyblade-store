@@ -283,16 +283,18 @@ export const COMPANY = {
 
 /**
  * eBay record of the owner's eBay store (ninjapon), shown with its date.
- * SOURCE: eBay seller / feedback page, read 2026-11-17 (owner approved
- * showing the numbers). Review monthly; if nobody does, show the link only.
+ * SOURCE: eBay Trading API GetUser for ninjapon, read 2026-12-09
+ * (FeedbackScore 9690, PositiveFeedbackPercent 99.0 — eBay's 12-month
+ * figure). Owner approved showing the numbers (2026-11-17). Items sold is
+ * not in the API, so it is no longer shown (was 22K on 2026-11-17).
+ * Review monthly; if nobody does, show the link only.
  */
 export const EBAY_RECORD = {
   sellerName: 'ninjapon',
-  feedbackScore: '9,208',
+  feedbackScore: '9,690',
   positive: '99%',
   positivePeriod: 'last 12 months',
-  itemsSold: '22K',
-  asOf: 'Nov 17, 2026',
+  asOf: 'Dec 9, 2026',
   url: 'https://www.ebay.com/usr/ninjapon',
 } as const;
 
