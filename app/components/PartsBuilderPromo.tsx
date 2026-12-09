@@ -3,7 +3,11 @@ import {Await, Link, useRouteLoaderData} from 'react-router';
 import {Image} from '@shopify/hydrogen';
 import clsx from 'clsx';
 import type {PartShowcase} from '~/lib/parts-builder';
-import {PARTS_DISCOUNT, PARTS_DISCOUNT_LINE, freeStandardTo} from '~/lib/shipping';
+import {
+  PARTS_DISCOUNT,
+  PARTS_DISCOUNT_LINE,
+  freeStandardTo,
+} from '~/lib/shipping';
 import {PARTS_BUILDER} from '~/lib/site';
 
 /**
@@ -119,8 +123,8 @@ function HeroBand({parts}: {parts: PartShowcase[]}) {
             Build your own Beyblade X
           </h2>
           <p className="m-0 max-w-[32em] text-[14px] md:text-[16px]">
-            Pick one Blade, one Ratchet and one Bit. Takara Tomy parts
-            (Japanese release), new and unused, taken out of retail sets.
+            Pick one Blade, one Ratchet and one Bit. Takara Tomy parts (Japanese
+            release), new and unused, taken out of retail sets.
           </p>
           <Offers />
           <Link
@@ -154,7 +158,9 @@ function Strip() {
           </span>
         )}
       </span>
-      <span className="shrink-0 font-semibold text-holo-500">Build yours →</span>
+      <span className="shrink-0 font-semibold text-holo-500">
+        Build yours →
+      </span>
     </Link>
   );
 }

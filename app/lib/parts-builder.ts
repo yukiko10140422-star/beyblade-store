@@ -67,6 +67,8 @@ export async function loadPartsShowcase(
   }
 }
 
-export async function partsBuilderReady(storefront: Storefront): Promise<boolean> {
+export async function partsBuilderReady(
+  storefront: Storefront,
+): Promise<boolean> {
   return (await loadPartsShowcase(storefront)) != null;
 }
