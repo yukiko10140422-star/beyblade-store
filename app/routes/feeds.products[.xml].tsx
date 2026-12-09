@@ -6,6 +6,7 @@ import {
   SCOPE_QUERY,
   SITE,
   isOwnProduct,
+  isPartsHandle,
 } from '~/lib/site';
 import {getItemCondition} from '~/lib/bey-attributes';
 import {
@@ -73,6 +74,10 @@ async function fetchAllFeedProducts(
     const conn = res.products;
     for (const p of conn.nodes) {
       if (!isOwnProduct(p)) continue;
+      // Beyblade X parts (one product per part type, 100+ variants each) are
+      // left out: their shipping (US$7.99 per order) differs from the store's
+      // and they are sold through the builder (/build-your-beyblade).
+      if (isPartsHandle(p.handle)) continue;
       if (p.variants.pageInfo.hasNextPage) {
         throw new Error(`More than ${PAGE_SIZE} variants: ${p.handle}`);
       }

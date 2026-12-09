@@ -1,5 +1,7 @@
+import {partsBuilderReady} from '~/lib/parts-builder';
 import type {Route} from './+types/sitemap.$type.$page[.xml]';
 import {
+  PARTS_BUILDER,
   SCOPE_QUERY,
   SPIN_BLOG_HANDLES,
   SPIN_PAGE_HANDLES,
@@ -85,6 +87,10 @@ async function sitemapUrls(
     case 'pages':
       return [
         ...INFO_ROUTES.map((r) => ({loc: `${origin}${r}`})),
+        // The parts builder, only while its three products are live.
+        ...((await partsBuilderReady(storefront))
+          ? [{loc: `${origin}${PARTS_BUILDER.path}`}]
+          : []),
         ...SPIN_PAGE_HANDLES.filter((h) => !SPIN_PAGE_REDIRECTS[h]).map(
           (h) => ({loc: `${origin}/pages/${encodeURIComponent(h)}`}),
         ),

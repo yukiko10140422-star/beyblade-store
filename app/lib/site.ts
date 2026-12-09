@@ -88,6 +88,8 @@ export const SPIN_PAGE_REDIRECTS: Readonly<Record<string, string>> = {
   about: '/about',
   'shipping-info': '/shipping',
   faq: '/faq',
+  // The parts builder is a site route, not a Shopify page.
+  'build-your-beyblade': '/build-your-beyblade',
 };
 
 /** URL-decoded, NFC-normalized handle (Japanese handles arrive either way). */
@@ -336,3 +338,30 @@ export const CONTACT_PHONE = {
   href: 'tel:+818020718587',
   schema: '+81-80-2071-8587',
 } as const;
+
+/**
+ * Build-your-Beyblade (Beyblade X parts, owner decision 2026-12-09, ops
+ * journal #2617): three Shopify products, one per part type, each with one
+ * option (the part's name as on the eBay listings 227653860586 / 227653864026
+ * / 227653867729). The builder page (/build-your-beyblade) lets a shopper
+ * pick one of each and adds the three variants together, the same number of
+ * each. Products are read by handle, one at a time, and must pass
+ * isOwnProduct (they carry SCOPE_TAG).
+ */
+export const PARTS_BUILDER = {
+  path: '/build-your-beyblade',
+  title: 'Build Your Beyblade X',
+  /** Line attribute that ties the three lines of one set together. */
+  setAttribute: '_set_id',
+  parts: [
+    {key: 'blade', label: 'Blade', handle: 'beyblade-x-blade-parts'},
+    {key: 'ratchet', label: 'Ratchet', handle: 'beyblade-x-ratchet-parts'},
+    {key: 'bit', label: 'Bit', handle: 'beyblade-x-bit-parts'},
+  ],
+} as const;
+
+export type PartKey = (typeof PARTS_BUILDER.parts)[number]['key'];
+
+export function isPartsHandle(handle: string | null | undefined): boolean {
+  return PARTS_BUILDER.parts.some((p) => p.handle === handle);
+}

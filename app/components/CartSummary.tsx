@@ -1,8 +1,11 @@
 import {
+  PARTS_SHIPPING,
   dutiesLineFor,
   freeStandardTo,
+  partsShippingKnown,
   ukCartNotice,
 } from '~/lib/shipping';
+import {isPartsHandle} from '~/lib/site';
 import type {CartApiQueryFragment} from 'storefrontapi.generated';
 import type {CartLayout} from '~/components/CartMain';
 import {CartForm, Money, type OptimisticCart} from '@shopify/hydrogen';
@@ -25,6 +28,12 @@ export function CartSummary({cart, layout}: CartSummaryProps) {
   const buyerCountry = root?.buyerCountry ?? null;
   // UK: checkout offers shipping only from £140 after discounts (2026-12-09).
   const ukNotice = ukCartNotice(buyerCountry, cart?.cost);
+  // Beyblade X parts have their own rate (US$7.99 per order, free from
+  // US$40), so the cart does not say "Free" when parts are in it.
+  const hasParts = (cart?.lines?.nodes ?? []).some(
+    (l) =>
+      'product' in l.merchandise && isPartsHandle(l.merchandise.product.handle),
+  );
 
   return (
     <div
@@ -47,9 +56,13 @@ export function CartSummary({cart, layout}: CartSummaryProps) {
         <span className="text-chrome-300">
           {/* Free-standard countries (US etc.): say so here, not only at
               checkout (#2569 item 5, 2026-12-09). Others: weight-based. */}
-          {freeStandardTo(buyerCountry)
-            ? 'Free (tracked)'
-            : 'Calculated at checkout'}
+          {hasParts
+            ? partsShippingKnown(buyerCountry)
+              ? `Parts: US${PARTS_SHIPPING.perOrderUsd}, free from US${PARTS_SHIPPING.freeFromUsd}`
+              : 'Calculated at checkout'
+            : freeStandardTo(buyerCountry)
+              ? 'Free (tracked)'
+              : 'Calculated at checkout'}
         </span>
       </div>
       <div className="flex items-start justify-between gap-4 text-xs">

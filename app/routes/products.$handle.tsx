@@ -1,5 +1,9 @@
 import {detectedCountry} from '~/lib/buyer-country';
-import {NO_SHIP_BUTTON_NOTE, standardShippingLine} from '~/lib/shipping';
+import {
+  NO_SHIP_BUTTON_NOTE,
+  partsShippingLine,
+  standardShippingLine,
+} from '~/lib/shipping';
 import {
   Await,
   Link,
@@ -43,11 +47,14 @@ import {redirectIfHandleIsLocalized} from '~/lib/redirect';
 import {sisterProductRedirect} from '~/lib/sister-store';
 import {MONEY_FRAGMENT, PRODUCT_ITEM_FRAGMENT} from '~/lib/fragments';
 import {SITE_URL} from '~/lib/constants';
+import {partsBuilderReady} from '~/lib/parts-builder';
 import {
   GOOGLE_PRODUCT_CATEGORY,
+  PARTS_BUILDER,
   SHELVES,
   SITE,
   isOwnProduct,
+  isPartsHandle,
 } from '~/lib/site';
 import {
   getBeyDetailRows,
@@ -136,6 +143,7 @@ export const meta: Route.MetaFunction = ({data}) => {
             currency,
             available,
             siteUrl: SITE_URL,
+            parts: isPartsHandle(product?.handle),
           }),
           {
             '@type': 'BreadcrumbList',
@@ -172,6 +180,7 @@ export async function loader(args: Route.LoaderArgs) {
     productId: criticalData.product.id,
     variantId: criticalData.product.selectedOrFirstAvailableVariant?.id,
     shelfHandle: criticalData.shelf?.handle,
+    productHandle: criticalData.product.handle,
   });
 
   return {...criticalData, ...deferredData};
@@ -186,10 +195,12 @@ function loadDeferredData({
   productId,
   variantId,
   shelfHandle,
+  productHandle,
 }: Route.LoaderArgs & {
   productId: string;
   variantId?: string;
   shelfHandle?: string;
+  productHandle: string;
 }) {
   const relatedProducts = context.storefront
     .query(RELATED_PRODUCTS_QUERY, {
@@ -251,7 +262,17 @@ function loadDeferredData({
     },
   );
 
-  return {relatedProducts: relatedDeduped, stockQuantity, shelfProducts};
+  // Part products link to the builder only when all three parts are live.
+  const partsReady: Promise<boolean> = isPartsHandle(productHandle)
+    ? partsBuilderReady(context.storefront)
+    : Promise.resolve(false);
+
+  return {
+    relatedProducts: relatedDeduped,
+    stockQuantity,
+    shelfProducts,
+    partsReady,
+  };
 }
 
 /**
@@ -301,7 +322,10 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
         parseHandlingDays(product.handlingDays?.value),
         product.shippingService?.value,
       ),
-      standardLine: standardShippingLine(detectedCountry(request)),
+      // Beyblade X parts have their own shipping rate (US$7.99 per order).
+      standardLine: isPartsHandle(product.handle)
+        ? partsShippingLine(detectedCountry(request))
+        : standardShippingLine(detectedCountry(request)),
     },
   };
 }
@@ -314,6 +338,7 @@ export default function Product() {
     shelfProducts,
     stockQuantity,
     deliveryEstimate,
+    partsReady,
   } = useLoaderData<typeof loader>();
   const rootData = useRouteLoaderData<RootLoader>('root');
   const isPreOrder = isPreOrderProduct(product);
@@ -420,6 +445,12 @@ export default function Product() {
               inHand={product.inHand?.value === 'true'}
             />
           </div>
+
+          <Suspense fallback={null}>
+            <Await resolve={partsReady} errorElement={null}>
+              {(ready) => (ready ? <BuilderLink /> : null)}
+            </Await>
+          </Suspense>
 
           {/* Key facts before Add to cart: model number and version. */}
           <KeyFacts product={product} />
@@ -808,6 +839,7 @@ function buildProductJsonLd({
   currency,
   available,
   siteUrl,
+  parts = false,
 }: {
   product:
     | (BeyMetafields & {
@@ -829,6 +861,8 @@ function buildProductJsonLd({
   currency: string;
   available: boolean;
   siteUrl: string;
+  /** Beyblade X parts: shipping differs from the store-wide free rule. */
+  parts?: boolean;
 }) {
   const bey: BeyMetafields = product ?? {};
   const additionalProperty = getBeyDetailRows(bey).map((r) => ({
@@ -873,6 +907,7 @@ function buildProductJsonLd({
         serviceValue,
         preorder: isPreOrderProduct(product),
         itemCondition: condition?.schema,
+        omitShipping: parts,
       }),
       seller: {
         '@type': 'Organization',
@@ -1019,4 +1054,22 @@ function isPreOrderProduct(
   product: {tags?: string[] | null} | undefined | null,
 ): boolean {
   return product?.tags?.some((t) => t.toLowerCase() === 'pre-order') ?? false;
+}
+
+/** Parts products: the builder that adds a Blade, Ratchet and Bit together. */
+function BuilderLink() {
+  return (
+    <Link
+      to={PARTS_BUILDER.path}
+      prefetch="intent"
+      data-builder-link
+      className="flex items-center justify-between gap-3 rounded-[4px] border border-holo-500 bg-white px-4 py-3 text-sm text-chrome-200 hover:bg-vault-900"
+    >
+      <span>
+        <b className="font-semibold">Build a full Beyblade:</b> pick a Blade,
+        Ratchet and Bit together and add them as a set.
+      </span>
+      <span className="shrink-0 font-semibold text-holo-500">Build →</span>
+    </Link>
+  );
 }
