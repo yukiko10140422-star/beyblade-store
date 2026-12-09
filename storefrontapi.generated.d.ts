@@ -418,6 +418,18 @@ export type OwnLineVariantsQuery = {
   >;
 };
 
+export type PartReadyQueryVariables = StorefrontAPI.Exact<{
+  handle: StorefrontAPI.Scalars['String']['input'];
+  country?: StorefrontAPI.InputMaybe<StorefrontAPI.CountryCode>;
+  language?: StorefrontAPI.InputMaybe<StorefrontAPI.LanguageCode>;
+}>;
+
+export type PartReadyQuery = {
+  product?: StorefrontAPI.Maybe<
+    Pick<StorefrontAPI.Product, 'id' | 'tags' | 'availableForSale'>
+  >;
+};
+
 export type ShelfCountProductsFragment = {
   products: {
     nodes: Array<Pick<StorefrontAPI.Product, 'tags'>>;
@@ -722,6 +734,36 @@ export type BlogsQuery = {
       }
     >;
   };
+};
+
+export type BuilderPartQueryVariables = StorefrontAPI.Exact<{
+  handle: StorefrontAPI.Scalars['String']['input'];
+  country?: StorefrontAPI.InputMaybe<StorefrontAPI.CountryCode>;
+  language?: StorefrontAPI.InputMaybe<StorefrontAPI.LanguageCode>;
+}>;
+
+export type BuilderPartQuery = {
+  product?: StorefrontAPI.Maybe<
+    Pick<StorefrontAPI.Product, 'id' | 'handle' | 'tags'> & {
+      variants: {
+        pageInfo: Pick<StorefrontAPI.PageInfo, 'hasNextPage'>;
+        nodes: Array<
+          Pick<
+            StorefrontAPI.ProductVariant,
+            'id' | 'title' | 'availableForSale'
+          > & {
+            selectedOptions: Array<
+              Pick<StorefrontAPI.SelectedOption, 'name' | 'value'>
+            >;
+            price: Pick<StorefrontAPI.MoneyV2, 'amount' | 'currencyCode'>;
+            image?: StorefrontAPI.Maybe<
+              Pick<StorefrontAPI.Image, 'url' | 'altText' | 'width' | 'height'>
+            >;
+          }
+        >;
+      };
+    }
+  >;
 };
 
 export type CollectionQueryVariables = StorefrontAPI.Exact<{
@@ -1695,6 +1737,10 @@ interface GeneratedQueryTypes {
     return: OwnLineVariantsQuery;
     variables: OwnLineVariantsQueryVariables;
   };
+  '#graphql\n  query PartReady(\n    $handle: String!\n    $country: CountryCode\n    $language: LanguageCode\n  ) @inContext(country: $country, language: $language) {\n    product(handle: $handle) {\n      id\n      tags\n      availableForSale\n    }\n  }\n': {
+    return: PartReadyQuery;
+    variables: PartReadyQueryVariables;
+  };
   '#graphql\n  fragment ShelfCountProducts on Collection {\n    products(first: 250) {\n      nodes {\n        tags\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n  query ShelfCounts($country: CountryCode, $language: LanguageCode)\n  @inContext(country: $country, language: $language) {\n    beybladeX: collection(handle: "beyblade-x") {\n      ...ShelfCountProducts\n    }\n    preOrder: collection(handle: "pre-order") {\n      ...ShelfCountProducts\n    }\n    starters: collection(handle: "starters") {\n      ...ShelfCountProducts\n    }\n    boosters: collection(handle: "boosters") {\n      ...ShelfCountProducts\n    }\n    randomBoosters: collection(handle: "random-boosters") {\n      ...ShelfCountProducts\n    }\n    singleBeys: collection(handle: "single-beys") {\n      ...ShelfCountProducts\n    }\n    sets: collection(handle: "beyblade-sets-bundles") {\n      ...ShelfCountProducts\n    }\n    launchers: collection(handle: "launchers-accessories") {\n      ...ShelfCountProducts\n    }\n    stadiums: collection(handle: "stadiums") {\n      ...ShelfCountProducts\n    }\n    parts: collection(handle: "parts-accessories") {\n      ...ShelfCountProducts\n    }\n    limited: collection(handle: "rare-exclusive") {\n      ...ShelfCountProducts\n    }\n    all: collection(handle: "all-beyblades") {\n      ...ShelfCountProducts\n    }\n  }\n': {
     return: ShelfCountsQuery;
     variables: ShelfCountsQueryVariables;
@@ -1722,6 +1768,10 @@ interface GeneratedQueryTypes {
   '#graphql\n  query Blogs(\n    $country: CountryCode\n    $endCursor: String\n    $first: Int\n    $language: LanguageCode\n    $last: Int\n    $startCursor: String\n  ) @inContext(country: $country, language: $language) {\n    blogs(\n      first: $first,\n      last: $last,\n      before: $startCursor,\n      after: $endCursor\n    ) {\n      pageInfo {\n        hasNextPage\n        hasPreviousPage\n        startCursor\n        endCursor\n      }\n      nodes {\n        title\n        handle\n        seo {\n          title\n          description\n        }\n      }\n    }\n  }\n': {
     return: BlogsQuery;
     variables: BlogsQueryVariables;
+  };
+  '#graphql\n  query BuilderPart(\n    $handle: String!\n    $country: CountryCode\n    $language: LanguageCode\n  ) @inContext(country: $country, language: $language) {\n    product(handle: $handle) {\n      id\n      handle\n      tags\n      variants(first: 250) {\n        pageInfo {\n          hasNextPage\n        }\n        nodes {\n          id\n          title\n          availableForSale\n          selectedOptions {\n            name\n            value\n          }\n          price {\n            amount\n            currencyCode\n          }\n          image {\n            url\n            altText\n            width\n            height\n          }\n        }\n      }\n    }\n  }\n': {
+    return: BuilderPartQuery;
+    variables: BuilderPartQueryVariables;
   };
   '#graphql\n  #graphql\n  fragment Money on MoneyV2 {\n    amount\n    currencyCode\n  }\n\n  #graphql\n  fragment ProductItem on Product {\n    id\n    handle\n    title\n    vendor\n    tags\n    featuredImage {\n      id\n      altText\n      url\n      width\n      height\n    }\n    priceRange {\n      minVariantPrice {\n        ...Money\n      }\n      maxVariantPrice {\n        ...Money\n      }\n    }\n    beybladeType: metafield(namespace: "beyblade", key: "type") { value }\n    modelNumber: metafield(namespace: "beyblade", key: "model_number") { value }\n    series: metafield(namespace: "beyblade", key: "series") { value }\n    handlingDays: metafield(namespace: "shipping", key: "handling_days") { value }\n  }\n\n  query Collection(\n    $handle: String!\n    $country: CountryCode\n    $language: LanguageCode\n    $first: Int\n    $last: Int\n    $startCursor: String\n    $endCursor: String\n    $sortKey: ProductCollectionSortKeys\n    $reverse: Boolean\n    $filters: [ProductFilter!]\n  ) @inContext(country: $country, language: $language) {\n    collection(handle: $handle) {\n      id\n      handle\n      title\n      description\n      seo {\n        title\n        description\n      }\n      products(\n        first: $first,\n        last: $last,\n        before: $startCursor,\n        after: $endCursor,\n        sortKey: $sortKey,\n        reverse: $reverse,\n        filters: $filters\n      ) {\n        nodes {\n          ...ProductItem\n        }\n        pageInfo {\n          hasPreviousPage\n          hasNextPage\n          endCursor\n          startCursor\n        }\n      }\n    }\n  }\n': {
     return: CollectionQuery;
