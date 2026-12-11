@@ -134,7 +134,8 @@ export const meta: Route.MetaFunction = ({data}) => {
           buildProductJsonLd({
             product,
             productUrl,
-            image,
+            // 元の正方形の写真 (OG 用の 1200x630 中央切り抜きを渡さない、2026-12-11 seo-auditor)
+            image: rawImage,
             sku,
             barcode: product?.selectedOrFirstAvailableVariant?.barcode,
             variantId: product?.selectedOrFirstAvailableVariant?.id,
@@ -256,7 +257,8 @@ function loadDeferredData({
       return {
         ...res,
         productRecommendations: (res.productRecommendations ?? []).filter(
-          (p) => !shown.has(p.id),
+          // 商品自身も出さない (2026-12-11 seo-auditor: You may also like に同じ商品が出た)
+          (p) => p.id !== productId && !shown.has(p.id),
         ),
       };
     },
@@ -340,8 +342,7 @@ export default function Product() {
   const rootData = useRouteLoaderData<RootLoader>('root');
   const isPreOrder = isPreOrderProduct(product);
   const isRandom =
-    product.tags?.some((t) => t.toLowerCase() === 'random-assortment') ??
-    false;
+    product.tags?.some((t) => t.toLowerCase() === 'random-assortment') ?? false;
   const blockedReason = deliveryEstimate.shipsHere
     ? undefined
     : NO_SHIP_BUTTON_NOTE;
@@ -875,9 +876,10 @@ function buildProductJsonLd({
     image,
     url: productUrl,
     sku: offerSku(sku, variantId),
-    ...(barcode && /^(?:\d{8}|\d{12,14})$/.test(barcode) && {
-      [`gtin${barcode.length}`]: barcode,
-    }),
+    ...(barcode &&
+      /^(?:\d{8}|\d{12,14})$/.test(barcode) && {
+        [`gtin${barcode.length}`]: barcode,
+      }),
     ...(product?.vendor && {
       brand: {'@type': 'Brand', name: product.vendor},
     }),
@@ -937,6 +939,17 @@ function buildMetaTitle(productTitle: string, seoTitle?: string): string {
   const MAX_TITLE_LEN = 60;
 
   if (!rawTitle) return SITE.name;
+
+  // SEO 欄に値がある時は切らない (2026-12-11、seo-auditor の重大 #2)。SEO 欄は
+  // 60 字以内で作ってあり、店名を足して 60 字で切り直すと作品名・型番が消えていた
+  // (「… Plush Vol.3… | Character Vault」)。Google の title link に長さの決まりは無い。
+  // 店名は切らずに足す (長い店名で 60 字を超える時は短い店名)。
+  if (seoTitle) {
+    const withFull = seoTitle + SUFFIX_FULL;
+    return withFull.length <= MAX_TITLE_LEN
+      ? withFull
+      : seoTitle + SUFFIX_SHORT;
+  }
 
   const withFullSuffix = rawTitle + SUFFIX_FULL;
   if (withFullSuffix.length <= MAX_TITLE_LEN) return withFullSuffix;
