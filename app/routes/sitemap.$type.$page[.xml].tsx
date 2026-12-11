@@ -2,13 +2,15 @@ import {partsBuilderReady} from '~/lib/parts-builder';
 import type {Route} from './+types/sitemap.$type.$page[.xml]';
 import {
   PARTS_BUILDER,
-  SCOPE_QUERY,
   SPIN_BLOG_HANDLES,
   SPIN_PAGE_HANDLES,
   SPIN_PAGE_REDIRECTS,
-  isOwnProduct,
 } from '~/lib/site';
 import {loadShelfCounts, visibleShelves} from '~/lib/shelf-counts';
+import {
+  loadSitemapProductHandles,
+  sitemapFileSlice,
+} from '~/lib/sitemap-products';
 
 /**
  * Scoped sitemaps (same shape as Tokyo Card / Character Vault).
@@ -23,11 +25,11 @@ import {loadShelfCounts, visibleShelves} from '~/lib/shelf-counts';
  * - pages: the site's own info routes + allowlisted Shopify pages that are
  *   not redirected (SPIN_PAGE_REDIRECTS sends 4 of them to the info routes)
  * - blogs: each allowlisted blog and all its articles (read to the last page)
- * Only page 1 exists; it holds up to MAX_PRODUCTS URLs (sitemap limit is
- * 50,000), far above the planned catalog size.
+ * Products are split into files of up to SITEMAP_FILE_SIZE URLs
+ * (/sitemap/products/1.xml, 2.xml, ... listed by the index; see
+ * ~/lib/sitemap-products). The other types have one file (page 1).
  */
 const PAGE_SIZE = 250;
-const MAX_PRODUCTS = 10_000;
 const MAX_ARTICLES = 5_000;
 const SITEMAP_TYPES = ['products', 'collections', 'pages', 'blogs'] as const;
 type SitemapType = (typeof SITEMAP_TYPES)[number];
@@ -39,14 +41,24 @@ type SitemapUrl = {loc: string; lastmod?: string};
 
 export async function loader({request, params, context}: Route.LoaderArgs) {
   const {type, page} = params;
-  if (page !== '1' || !SITEMAP_TYPES.includes(type as SitemapType)) {
+  const pageNumber = /^[1-9][0-9]*$/.test(page ?? '') ? Number(page) : 0;
+  if (
+    !SITEMAP_TYPES.includes(type as SitemapType) ||
+    pageNumber < 1 ||
+    (type !== 'products' && pageNumber !== 1)
+  ) {
     throw new Response('Not found', {status: 404});
   }
 
   const origin = new URL(request.url).origin;
-  let urls: SitemapUrl[];
+  let urls: SitemapUrl[] | null;
   try {
-    urls = await sitemapUrls(type as SitemapType, origin, context.storefront);
+    urls = await sitemapUrls(
+      type as SitemapType,
+      origin,
+      context.storefront,
+      pageNumber,
+    );
   } catch (error) {
     // 読み切れない時は途中までを 24 時間配らず、キャッシュさせない 503 (監査 M-4、2026-12-01。フィードと同じ方針)
     console.error(error);
@@ -55,6 +67,8 @@ export async function loader({request, params, context}: Route.LoaderArgs) {
       headers: {'Cache-Control': 'no-store', 'Retry-After': '120'},
     });
   }
+
+  if (!urls) throw new Response('Not found', {status: 404});
 
   const body = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -78,7 +92,8 @@ async function sitemapUrls(
   type: SitemapType,
   origin: string,
   storefront: Route.LoaderArgs['context']['storefront'],
-): Promise<SitemapUrl[]> {
+  page: number,
+): Promise<SitemapUrl[] | null> {
   switch (type) {
     case 'collections':
       return visibleShelves(await loadShelfCounts(storefront)).map((s) => ({
@@ -98,11 +113,16 @@ async function sitemapUrls(
     case 'blogs':
       return fetchBlogUrls(storefront, origin);
     case 'products':
-      return (await fetchAllProductHandles(storefront)).map((p) => ({
-        loc: `${origin}/products/${p.handle}`,
-        // No lastmod: Shopify updatedAt also moves on alt/SEO bulk edits, and Google
-        // says to leave lastmod out when it is not accurate (2026-12-02).
-      }));
+      return (
+        sitemapFileSlice(
+          await loadSitemapProductHandles(storefront),
+          page,
+        )?.map((handle) => ({
+          loc: `${origin}/products/${handle}`,
+          // No lastmod: Shopify updatedAt also moves on alt/SEO bulk edits, and Google
+          // says to leave lastmod out when it is not accurate (2026-12-02).
+        })) ?? null
+      );
   }
 }
 
@@ -151,38 +171,6 @@ interface SitemapArticlesResult {
   } | null;
 }
 
-async function fetchAllProductHandles(
-  storefront: Route.LoaderArgs['context']['storefront'],
-): Promise<Array<{handle: string; updatedAt: string}>> {
-  const out: Array<{handle: string; updatedAt: string}> = [];
-  let after: string | null = null;
-  for (;;) {
-    if (out.length >= MAX_PRODUCTS) {
-      throw new Error(`sitemap: more than ${MAX_PRODUCTS} products`);
-    }
-    const res: SitemapProductsResult = await storefront.query(
-      SITEMAP_PRODUCTS_QUERY,
-      {
-        variables: {query: SCOPE_QUERY, first: PAGE_SIZE, after},
-        cache: storefront.CacheLong(),
-      },
-    );
-    const conn = res.products;
-    out.push(...conn.nodes.filter(isOwnProduct));
-    if (!conn.pageInfo.hasNextPage) break;
-    after = conn.pageInfo.endCursor ?? null;
-    if (!after) throw new Error('sitemap: next page without a cursor');
-  }
-  return out;
-}
-
-interface SitemapProductsResult {
-  products: {
-    nodes: Array<{handle: string; updatedAt: string; tags: string[]}>;
-    pageInfo: {hasNextPage: boolean; endCursor?: string | null};
-  };
-}
-
 function escapeXml(s: string): string {
   return s
     .replace(/&/g, '&amp;')
@@ -190,28 +178,6 @@ function escapeXml(s: string): string {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
 }
-
-const SITEMAP_PRODUCTS_QUERY = `#graphql
-  query SitemapProducts(
-    $query: String!
-    $first: Int!
-    $after: String
-    $country: CountryCode
-    $language: LanguageCode
-  ) @inContext(country: $country, language: $language) {
-    products(first: $first, after: $after, query: $query, sortKey: ID) {
-      nodes {
-        handle
-        updatedAt
-        tags
-      }
-      pageInfo {
-        hasNextPage
-        endCursor
-      }
-    }
-  }
-` as const;
 
 const SITEMAP_ARTICLES_QUERY = `#graphql
   query SitemapArticles(
