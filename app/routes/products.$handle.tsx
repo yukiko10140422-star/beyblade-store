@@ -43,6 +43,7 @@ import {
 } from '~/components/PurchaseInfo';
 import {getDeliveryEstimate, parseHandlingDays} from '~/lib/delivery-estimate';
 import {offerPolicies, offerSku} from '~/lib/structured-data';
+import {brandName} from '~/lib/brand';
 import {Breadcrumbs} from '~/components/Breadcrumbs';
 import {redirectIfHandleIsLocalized} from '~/lib/redirect';
 import {sisterProductRedirect} from '~/lib/sister-store';
@@ -119,8 +120,8 @@ export const meta: Route.MetaFunction = ({data}) => {
     ...(condition
       ? [{property: 'product:condition', content: condition.og}]
       : []),
-    ...(product?.vendor
-      ? [{property: 'product:brand', content: product.vendor}]
+    ...(brandName(product?.vendor)
+      ? [{property: 'product:brand', content: brandName(product?.vendor)}]
       : []),
     ...(sku ? [{property: 'product:retailer_item_id', content: sku}] : []),
     {name: 'twitter:card', content: 'summary_large_image'},
@@ -135,7 +136,7 @@ export const meta: Route.MetaFunction = ({data}) => {
             product,
             productUrl,
             // 元の正方形の写真 (OG 用の 1200x630 中央切り抜きを渡さない、2026-12-11 seo-auditor)
-            image: rawImage,
+            images: jsonLdImages(rawImage, product?.media?.nodes),
             sku,
             barcode: product?.selectedOrFirstAvailableVariant?.barcode,
             variantId: product?.selectedOrFirstAvailableVariant?.id,
@@ -827,7 +828,7 @@ const RELATED_PRODUCTS_QUERY = `#graphql
 function buildProductJsonLd({
   product,
   productUrl,
-  image,
+  images,
   sku,
   barcode,
   variantId,
@@ -848,7 +849,7 @@ function buildProductJsonLd({
       })
     | undefined;
   productUrl: string;
-  image: string;
+  images: string[];
   sku: string | undefined;
   barcode?: string | null;
   variantId?: string | null;
@@ -873,15 +874,16 @@ function buildProductJsonLd({
     name: product?.title,
     description:
       htmlToPlainText(product?.descriptionHtml) || product?.description,
-    image,
+    image: images,
     url: productUrl,
     sku: offerSku(sku, variantId),
     ...(barcode &&
       /^(?:\d{8}|\d{12,14})$/.test(barcode) && {
         [`gtin${barcode.length}`]: barcode,
       }),
-    ...(product?.vendor && {
-      brand: {'@type': 'Brand', name: product.vendor},
+    // 店の名前・Unbranded は出さない、表記ゆれはそろえる (feed と同じ app/lib/brand.ts)
+    ...(brandName(product?.vendor) && {
+      brand: {'@type': 'Brand', name: brandName(product?.vendor)},
     }),
     category: GOOGLE_PRODUCT_CATEGORY,
     ...(additionalProperty.length > 0 && {additionalProperty}),
@@ -914,6 +916,20 @@ function buildProductJsonLd({
 }
 
 /**
+ * JSON-LD の image: 選んだ variant の写真を先頭に、商品の全写真 (元の正方形・重複なし)。
+ * 2026-12-15 seo-agentic の点検 #5 (業務台帳 #3368)。
+ */
+function jsonLdImages(
+  first: string,
+  media:
+    | ReadonlyArray<{image?: {url?: string | null} | null}>
+    | undefined,
+): string[] {
+  const urls = [first, ...(media ?? []).map((m) => m.image?.url ?? '')];
+  return [...new Set(urls.filter(Boolean))];
+}
+
+/**
  * Returns the SKU only if it looks valid.
  * Rejects: empty, too short, ends with hyphen (= truncated by Shopify 40-char limit),
  * placeholder patterns like "SKU" or "TSV-".
@@ -934,7 +950,6 @@ function sanitizeSku(sku: string | null | undefined): string | undefined {
  */
 function buildMetaTitle(productTitle: string, seoTitle?: string): string {
   const rawTitle = seoTitle || productTitle;
-  const SUFFIX_FULL = ` | ${SITE.name}`;
   const SUFFIX_SHORT = ` | ${SITE.shortName}`;
   const MAX_TITLE_LEN = 60;
 
@@ -944,15 +959,8 @@ function buildMetaTitle(productTitle: string, seoTitle?: string): string {
   // 60 字以内で作ってあり、店名を足して 60 字で切り直すと作品名・型番が消えていた
   // (「… Plush Vol.3… | Character Vault」)。Google の title link に長さの決まりは無い。
   // 店名は切らずに足す (長い店名で 60 字を超える時は短い店名)。
-  if (seoTitle) {
-    const withFull = seoTitle + SUFFIX_FULL;
-    return withFull.length <= MAX_TITLE_LEN
-      ? withFull
-      : seoTitle + SUFFIX_SHORT;
-  }
-
-  const withFullSuffix = rawTitle + SUFFIX_FULL;
-  if (withFullSuffix.length <= MAX_TITLE_LEN) return withFullSuffix;
+  // 店名は全部の商品で同じ形 (短い店名) にそろえる (2026-12-15 seo-agentic の点検 #9)。
+  if (seoTitle) return seoTitle + SUFFIX_SHORT;
 
   // SEO 欄が空 (= 商品名と同じなので Shopify が null で持つ) でも、短い店名で収まるならそのまま出す
   // (2026-12-01: 47 字以下の商品名でも末尾の語を切って … を付けていた)

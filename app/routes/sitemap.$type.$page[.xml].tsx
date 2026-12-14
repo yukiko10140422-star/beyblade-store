@@ -118,7 +118,7 @@ async function sitemapUrls(
           await loadSitemapProductHandles(storefront),
           page,
         )?.map((handle) => ({
-          loc: `${origin}/products/${handle}`,
+          loc: `${origin}/products/${encodeURIComponent(handle)}`,
           // No lastmod: Shopify updatedAt also moves on alt/SEO bulk edits, and Google
           // says to leave lastmod out when it is not accurate (2026-12-02).
         })) ?? null
