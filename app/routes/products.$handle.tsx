@@ -922,7 +922,7 @@ function buildProductJsonLd({
 function jsonLdImages(
   first: string,
   media:
-    | ReadonlyArray<{image?: {url?: string | null} | null}>
+    | ReadonlyArray<{__typename?: string; image?: {url?: string | null} | null}>
     | undefined,
 ): string[] {
   const urls = [first, ...(media ?? []).map((m) => m.image?.url ?? '')];
