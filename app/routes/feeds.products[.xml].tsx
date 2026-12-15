@@ -26,7 +26,8 @@ import {
  * does not swap in the visitor's country).
  */
 const PAGE_SIZE = 100;
-const MAX_PAGES = 100;
+// 2026-12-15: 100 ページ (1 万件) で止まり、Character が 1 万件を超えてフィードが 503 になった → 300 ページ (3 万件)
+const MAX_PAGES = 300;
 
 export async function loader({context}: Route.LoaderArgs) {
   let products: FeedProduct[];
