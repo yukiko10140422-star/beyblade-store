@@ -1,0 +1,28 @@
+--- scripts/ebay-shopify/run-bulk.mjs	2026-12-15 12:05:09.081460300 +0900
++++ C:/Users/k3n70/AppData/Local/Temp/claude/s/100769361730/scratchpad/s1215/run-bulk.proposed.mjs	2026-12-15 12:18:50.179063600 +0900
+@@ -89,9 +89,22 @@
+   if (made.length) {
+     const fin = node(['scripts/ebay-shopify/finish-1124.mjs', `--store=${STORE}`, `--ids=${made.map((m) => m.id).join(',')}`, `--preview=data/ebay-shopify/preview-${STORE}.json`, '--apply'], 30);
+     fs.appendFileSync(LOG, (fin.stdout || '') + (fin.stderr || ''));
+-    const pub = node(['scripts/tsv.mjs', 'publish', ...made.map((m) => m.handle), '--site=Tokyo Spin Vault,Online Store,Shop', '--apply'], 30);
+-    fs.appendFileSync(LOG, (pub.stdout || '') + (pub.stderr || ''));
+-    published = [...(pub.stdout || '').matchAll(/✓ 完了/g)].length;
++    // 2026-12-15 (shopify-vault-1215 の案): 公開の前に関門 (publish-gate-1124.mjs) を通し、通った handle だけ公開する。
++    //   それまでは finish の後に tsv publish を直接呼び、ブランドが店名・作った直後の読み戻しの不一致・ロゴが外せない等を見ていなかった。
++    const gate = node(['scripts/ebay-shopify/publish-gate-1124.mjs', `--store=${STORE}`, `--ids=${made.map((m) => m.id).join(',')}`, `--preview=data/ebay-shopify/preview-${STORE}.json`], 30);
++    fs.appendFileSync(LOG, (gate.stdout || '') + (gate.stderr || ''));
++    const passed = (gate.stdout || '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
++    for (const m of (gate.stderr || '').matchAll(/^✗ \S+: (.*)$/gm)) {
++      for (const why of m[1].split(' / ')) {
++        const k = `関門: ${why.replace(/\(.*$/, '').trim().slice(0, 40)}`;
++        prog.excluded[k] = (prog.excluded[k] || 0) + 1;
++      }
++    }
++    if (passed.length) {
++      const pub = node(['scripts/tsv.mjs', 'publish', ...passed, '--site=Tokyo Spin Vault,Online Store,Shop', '--apply'], 30);
++      fs.appendFileSync(LOG, (pub.stdout || '') + (pub.stderr || ''));
++      published = [...(pub.stdout || '').matchAll(/✓ 完了/g)].length;
++    }
+     prog.published += published;
+   }
+   prog.batches.push({at: since, candidates: batch.length, created: made.length, published, failed: failed.length, importExit: imp.status});
