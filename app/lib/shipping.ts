@@ -596,10 +596,10 @@ const EXPRESS_FREE_NAMES = [...EXPRESS_FREE_COUNTRIES].map(
 export const EXPRESS_FREE_WHERE = `${EXPRESS_FREE_NAMES.slice(0, -1).join(', ')} and ${EXPRESS_FREE_NAMES[EXPRESS_FREE_NAMES.length - 1]}`;
 
 /** For a buyer whose country qualifies (product page, banner, cart). */
-export const EXPRESS_UPGRADE_LINE = `Free Express upgrade on orders of US${EXPRESS_UPGRADE.subtotalThreshold}+, when the shipping rate is US$${EXPRESS_UPGRADE.maxShippingValue} or less.`;
+export const EXPRESS_UPGRADE_LINE = `Free Express upgrade on orders of US$${EXPRESS_UPGRADE.subtotalThreshold}+, when the shipping rate is US$${EXPRESS_UPGRADE.maxShippingValue} or less.`;
 
 /** For pages that don't know the country (FAQ, Shipping): names the countries. */
-export const EXPRESS_UPGRADE_LINE_ALL = `Free Express upgrade on orders of US${EXPRESS_UPGRADE.subtotalThreshold}+, when the shipping rate is US$${EXPRESS_UPGRADE.maxShippingValue} or less — for orders to ${EXPRESS_FREE_WHERE} only.`;
+export const EXPRESS_UPGRADE_LINE_ALL = `Free Express upgrade on orders of US$${EXPRESS_UPGRADE.subtotalThreshold}+, when the shipping rate is US$${EXPRESS_UPGRADE.maxShippingValue} or less — for orders to ${EXPRESS_FREE_WHERE} only.`;
 
 /**
  * The Shopify policies (/policies/*) are store-wide. The shared wording for
