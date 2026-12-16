@@ -1,4 +1,4 @@
-import {useAnalytics, useLoadScript} from '@shopify/hydrogen';
+import {useAnalytics} from '@shopify/hydrogen';
 import {useEffect} from 'react';
 
 // tsv_2026's pixel (Events Manager, business 2225289111562354).
@@ -7,35 +7,25 @@ import {useEffect} from 'react';
 // because a Hydrogen storefront does not run the Facebook app's web pixel.
 const PIXEL_ID = '1864798061505478';
 
-type Fbq = ((...args: unknown[]) => void) & {
-  callMethod?: (...args: unknown[]) => void;
-  queue: unknown[][];
-  loaded: boolean;
-  version: string;
-  push: Fbq;
-};
-
 declare global {
   interface Window {
-    fbq?: Fbq;
-    _fbq?: Fbq;
+    fbq?: (...args: unknown[]) => void;
   }
 }
 
 type Line = {id?: string; variantId?: string; title?: string; price?: string; quantity?: number};
 
-function installStub() {
-  if (window.fbq) return;
-  const fbq = function (...args: unknown[]) {
-    if (fbq.callMethod) fbq.callMethod(...args);
-    else fbq.queue.push(args);
-  } as Fbq;
-  fbq.queue = [];
-  fbq.loaded = true;
-  fbq.version = '2.0';
-  fbq.push = fbq;
-  window.fbq = fbq;
-  window._fbq = fbq;
+/**
+ * Meta's official base code, verbatim except that it does not auto-track PageView
+ * (the storefront is a single-page app; PageView is sent on each Hydrogen page_viewed).
+ * Rendered server-side in <head> with the CSP nonce by MetaPixelBase.
+ * 2026-12-17: a hand-written fbq stub + useLoadScript loaded fbevents.js and counted
+ * events, but fbevents never sent a single /tr request; the official snippet replaces it.
+ */
+export const META_PIXEL_SNIPPET = `!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','${PIXEL_ID}');`;
+
+export function MetaPixelBase({nonce}: {nonce?: string}) {
+  return <script nonce={nonce} dangerouslySetInnerHTML={{__html: META_PIXEL_SNIPPET}} />;
 }
 
 const numericId = (gid?: string) => (gid ? gid.split('/').pop() : undefined);
@@ -48,12 +38,6 @@ const numericId = (gid?: string) => (gid ? gid.split('/').pop() : undefined);
 export function MetaPixel() {
   const {subscribe, register, canTrack} = useAnalytics();
   const {ready} = register('Meta Pixel');
-  const status = useLoadScript('https://connect.facebook.net/en_US/fbevents.js');
-
-  useEffect(() => {
-    installStub();
-    window.fbq?.('init', PIXEL_ID);
-  }, []);
 
   useEffect(() => {
     const send = (...args: unknown[]) => {
@@ -93,6 +77,5 @@ export function MetaPixel() {
     ready();
   }, [subscribe, canTrack, ready]);
 
-  void status;
   return null;
 }

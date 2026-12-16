@@ -22,7 +22,7 @@ import {SITE_URL} from '~/lib/constants';
 import appStyles from '~/styles/app.css?url';
 import {PageLayout} from './components/PageLayout';
 import {GoogleTagManager} from './components/GoogleTagManager';
-import {MetaPixel} from './components/MetaPixel';
+import {MetaPixel, MetaPixelBase} from './components/MetaPixel';
 
 export type RootLoader = typeof loader;
 
@@ -228,6 +228,7 @@ export function Layout({children}: {children?: React.ReactNode}) {
         </noscript>
         <Meta />
         <Links />
+        <MetaPixelBase nonce={nonce} />
         {/* Swap fonts stylesheet from media="print" -> "all" once loaded.
             Pairs with the preload + print-media link emitted by links().
             Runs synchronously at parse time so the swap fires before fonts
