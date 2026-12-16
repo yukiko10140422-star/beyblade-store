@@ -1,0 +1,25 @@
+{
+ "_note": "公開の関門 (publish-gate-1124.mjs 条件 3) を通してよい予約品。発売日を公式の典拠で確かめたものだけ書く。custom.expected_ship_date がこの日付と一致しないと止まる。発売日を過ぎたら予約の印 (タグ・esd・題の Pre-order) を外す。",
+ "items": {
+  "227630131714": {
+   "release": "2026-12-26",
+   "source": "https://beyblade.takaratomy.co.jp/beyblade-x/lineup/ux22.html 「2026.12.26発売予定」(2026-11-25 確認)"
+  },
+  "227630131869": {
+   "release": "2026-12-26",
+   "source": "https://beyblade.takaratomy.co.jp/beyblade-x/lineup/bx55.html 「2026.12.26発売予定」(2026-11-25 確認)"
+  },
+  "227630132038": {
+   "release": "2026-12-26",
+   "source": "https://beyblade.takaratomy.co.jp/beyblade-x/lineup/cx00-bb.html 「2026.12.26発売予定」(2026-11-25 確認)"
+  },
+  "227664791584": {
+   "release": "2026-12-23",
+   "source": "https://beyblade.takaratomy.co.jp/beyblade-x/lineup/bx00-ce.html 「2026.12.23発売」(2026-12-16 確認、data/growth-1216/preorder-1223/sources.txt)"
+  },
+  "227664791706": {
+   "release": "2026-12-23",
+   "source": "https://beyblade.takaratomy.co.jp/beyblade-x/lineup/ux00-md.html 「2026.12.23発売」(2026-12-16 確認、data/growth-1216/preorder-1223/sources.txt)"
+  }
+ }
+}
