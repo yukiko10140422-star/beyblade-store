@@ -22,6 +22,7 @@ import {SITE_URL} from '~/lib/constants';
 import appStyles from '~/styles/app.css?url';
 import {PageLayout} from './components/PageLayout';
 import {GoogleTagManager} from './components/GoogleTagManager';
+import {MetaPixel} from './components/MetaPixel';
 
 export type RootLoader = typeof loader;
 
@@ -267,6 +268,7 @@ export default function App() {
       consent={data.consent}
     >
       <GoogleTagManager />
+      <MetaPixel />
       <PageLayout {...data}>
         <Outlet />
       </PageLayout>

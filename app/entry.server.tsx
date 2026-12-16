@@ -22,7 +22,7 @@ export default async function handleRequest(
     },
     // Google Tag Manager (components/GoogleTagManager.tsx) and the Google
     // Analytics endpoints it sends to; without these the CSP blocked GTM.
-    scriptSrc: ["'self'", 'https://cdn.shopify.com', 'https://www.googletagmanager.com'],
+    scriptSrc: ["'self'", 'https://cdn.shopify.com', 'https://www.googletagmanager.com', 'https://connect.facebook.net'],
     connectSrc: [
       "'self'",
       'https://cdn.shopify.com',
@@ -31,6 +31,8 @@ export default async function handleRequest(
       'https://*.google-analytics.com',
       'https://*.analytics.google.com',
       'https://www.googletagmanager.com',
+      'https://connect.facebook.net',
+      'https://www.facebook.com',
     ],
     styleSrc: ["'self'", 'https://fonts.googleapis.com'],
     fontSrc: ["'self'", 'https://fonts.gstatic.com'],
@@ -40,6 +42,7 @@ export default async function handleRequest(
       'https://i.ebayimg.com', 'https://flagcdn.com',
       'https://www.googletagmanager.com',
       'https://www.google-analytics.com',
+      'https://www.facebook.com',
       'data:',
     ],
   });
