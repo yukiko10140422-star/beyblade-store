@@ -12,6 +12,11 @@ import {
   type ShippingMethodId,
   type StandardLine,
 } from './shipping';
+import {arrivalAround} from './japan-business-days';
+
+// Handling days skip weekends, Japanese public holidays and Dec 29 – Jan 3
+// (japan-business-days.ts). Re-exported for PurchaseInfo (Express rows).
+export {arrivalAround};
 
 export interface MethodEstimate {
   methodLabel: string;
@@ -44,32 +49,6 @@ export interface DeliveryEstimate {
   express: {carrierLabel: string; fromUsd: number | null; isDhl: boolean} | null;
 }
 
-const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-/** Adds Japan business days (Mon–Fri) to a Japan wall-clock date. */
-function addBusinessDays(jstWall: Date, days: number): Date {
-  const d = new Date(jstWall);
-  // Orders placed on a Saturday/Sunday are handled from the next weekday.
-  while (d.getUTCDay() === 0 || d.getUTCDay() === 6) {
-    d.setUTCDate(d.getUTCDate() + 1);
-  }
-  let added = 0;
-  while (added < days) {
-    d.setUTCDate(d.getUTCDate() + 1);
-    const wd = d.getUTCDay();
-    if (wd !== 0 && wd !== 6) added += 1;
-  }
-  return d;
-}
-
-const fmt = (d: Date) =>
-  d.toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    timeZone: 'UTC',
-  });
-
 /** Reads an integer metafield value; anything else is "no value". */
 export function parseHandlingDays(
   value: string | null | undefined,
@@ -77,22 +56,6 @@ export function parseHandlingDays(
   if (!value || !/^\d+$/.test(value.trim())) return null;
   const n = Number(value.trim());
   return n >= 0 && n <= 60 ? n : null;
-}
-
-/**
- * "around <date>" = today in Japan + handling (Japan business days) +
- * Japan Post standard days (calendar days, as Japan Post publishes them).
- * Japanese public holidays are not excluded yet.
- */
-export function arrivalAround(
-  handlingDays: number | null,
-  transit: number | null,
-  now: Date = new Date(),
-): string | null {
-  if (handlingDays == null || transit == null) return null;
-  const jstNow = new Date(now.getTime() + JST_OFFSET_MS);
-  const dispatch = addBusinessDays(jstNow, handlingDays);
-  return `around ${fmt(new Date(dispatch.getTime() + transit * DAY_MS))}`;
 }
 
 export function getDeliveryEstimate(
