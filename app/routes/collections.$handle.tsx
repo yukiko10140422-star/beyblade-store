@@ -1,3 +1,4 @@
+import {dropPageParam} from '~/lib/drop-page-param';
 import {Link, useRouteLoaderData} from 'react-router';
 import {type ShelfCounts, visibleShelves} from '~/lib/shelf-counts';
 import {
@@ -139,6 +140,9 @@ function sortToParam(option: SortOption): string {
 }
 
 export async function loader(args: Route.LoaderArgs) {
+  // ?page= is not how this shelf pages: 301 to the URL without it (no duplicate of page 1).
+  const dropped = dropPageParam(args.request);
+  if (dropped) throw dropped;
   const criticalData = await loadCriticalData(args);
   return criticalData;
 }

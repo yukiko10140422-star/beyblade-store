@@ -18,6 +18,7 @@ import {
 import type {Route} from './+types/root';
 const favicon = '/favicon.png';
 import {FOOTER_QUERY, HEADER_QUERY} from '~/lib/fragments';
+import {localizeMenu} from '~/lib/menu-urls';
 import {SITE_URL} from '~/lib/constants';
 import appStyles from '~/styles/app.css?url';
 import {PageLayout} from './components/PageLayout';
@@ -131,7 +132,8 @@ async function loadCriticalData({context}: Route.LoaderArgs) {
     partsBuilderReady(storefront),
   ]);
 
-  return {header, shelfCounts, partsReady};
+  // Menu URLs in the page data carry only in-store paths (no o2 / myshopify host).
+  return {header: header && {...header, menu: localizeMenu(header.menu)}, shelfCounts, partsReady};
 }
 
 /**
@@ -150,6 +152,7 @@ function loadDeferredData({context}: Route.LoaderArgs) {
         footerMenuHandle: 'footer', // Adjust to your footer menu handle
       },
     })
+    .then((f) => (f ? {...f, menu: localizeMenu(f.menu)} : f))
     .catch((error: Error) => {
       // Log query errors, but don't throw them so the page can still render
       console.error(error);
