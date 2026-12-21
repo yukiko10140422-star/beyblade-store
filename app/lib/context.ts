@@ -3,6 +3,7 @@ import type {
   CountryCode,
   LanguageCode,
 } from '@shopify/hydrogen/storefront-api-types';
+import {toShopifyCountry} from './country-code';
 import {AppSession} from '~/lib/session';
 import {CART_QUERY_FRAGMENT, MONEY_FRAGMENT} from '~/lib/fragments';
 
@@ -13,6 +14,8 @@ import {CART_QUERY_FRAGMENT, MONEY_FRAGMENT} from '~/lib/fragments';
  *   1. `customerCountry` cookie (set by a future country picker UI)
  *   2. `oxygen-buyer-country` header (Shopify Oxygen edge geo)
  *   3. Default `US`
+ * Codes the Storefront API does not know (US territories, AQ, IC, bad
+ * cookie values) are mapped to a valid one by toShopifyCountry (2026-12-21).
  *
  * Language is locked to EN — store is English-only at the storefront layer.
  * Country is forwarded to the Storefront API via `@inContext(country: ...)`,
@@ -26,12 +29,12 @@ function getLocaleFromRequest(request: Request): {
   const cookie = request.headers.get('cookie') || '';
   const cookieMatch = cookie.match(/(?:^|;\s*)customerCountry=([A-Za-z]{2})/);
   if (cookieMatch) {
-    return {language, country: cookieMatch[1].toUpperCase() as CountryCode};
+    return {language, country: toShopifyCountry(cookieMatch[1]) as CountryCode};
   }
 
   const buyerCountry = request.headers.get('oxygen-buyer-country');
   if (buyerCountry && /^[A-Za-z]{2}$/.test(buyerCountry)) {
-    return {language, country: buyerCountry.toUpperCase() as CountryCode};
+    return {language, country: toShopifyCountry(buyerCountry) as CountryCode};
   }
 
   return {language, country: 'US' as CountryCode};
