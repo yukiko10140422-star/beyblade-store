@@ -13,7 +13,13 @@ declare global {
   }
 }
 
-type Line = {id?: string; variantId?: string; title?: string; price?: string; quantity?: number};
+type Line = {
+  id?: string;
+  variantId?: string;
+  title?: string;
+  price?: string;
+  quantity?: number;
+};
 
 /**
  * Meta's official base code, verbatim except that it does not auto-track PageView
@@ -25,7 +31,12 @@ type Line = {id?: string; variantId?: string; title?: string; price?: string; qu
 export const META_PIXEL_SNIPPET = `!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','${PIXEL_ID}');`;
 
 export function MetaPixelBase({nonce}: {nonce?: string}) {
-  return <script nonce={nonce} dangerouslySetInnerHTML={{__html: META_PIXEL_SNIPPET}} />;
+  return (
+    <script
+      nonce={nonce}
+      dangerouslySetInnerHTML={{__html: META_PIXEL_SNIPPET}}
+    />
+  );
 }
 
 const numericId = (gid?: string) => (gid ? gid.split('/').pop() : undefined);
@@ -59,10 +70,23 @@ export function MetaPixel() {
     });
 
     subscribe('product_added_to_cart', (data) => {
-      const d = data as {currentLine?: {merchandise?: {id?: string; product?: {title?: string}; price?: {amount?: string; currencyCode?: string}}; quantity?: number}; products?: Line[]};
+      const d = data as {
+        currentLine?: {
+          merchandise?: {
+            id?: string;
+            product?: {title?: string};
+            price?: {amount?: string; currencyCode?: string};
+          };
+          quantity?: number;
+        };
+        products?: Line[];
+      };
       const line = d.currentLine;
       const p = (d.products ?? [])[0];
-      const id = numericId(line?.merchandise?.id) ?? numericId(p?.variantId) ?? numericId(p?.id);
+      const id =
+        numericId(line?.merchandise?.id) ??
+        numericId(p?.variantId) ??
+        numericId(p?.id);
       const price = Number(line?.merchandise?.price?.amount ?? p?.price) || 0;
       const qty = line?.quantity ?? p?.quantity ?? 1;
       send('track', 'AddToCart', {
