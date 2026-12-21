@@ -14,8 +14,9 @@ import {
 } from './shipping';
 import {arrivalAround} from './japan-business-days';
 
-// Handling days skip weekends, Japanese public holidays and Dec 29 – Jan 3
-// (japan-business-days.ts). Re-exported for PurchaseInfo (Express rows).
+// Handling days skip weekends only (japan-business-days.ts; packing works
+// through holidays and the year-end period, owner decision 2026-12-21).
+// Re-exported for PurchaseInfo (Express rows).
 export {arrivalAround};
 
 export interface MethodEstimate {
