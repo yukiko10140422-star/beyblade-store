@@ -65,6 +65,7 @@ import {
   type BeyMetafields,
 } from '~/lib/bey-attributes';
 import {htmlToPlainText} from '~/lib/plain-text';
+import {SHARED_BARCODES} from '~/lib/shared-barcodes';
 
 export const meta: Route.MetaFunction = ({data}) => {
   const product = data?.product;
@@ -878,7 +879,9 @@ function buildProductJsonLd({
     url: productUrl,
     sku: offerSku(sku, variantId),
     ...(barcode &&
-      /^(?:\d{8}|\d{12,14})$/.test(barcode) && {
+      /^(?:\d{8}|\d{12,14})$/.test(barcode) &&
+      // 複数の商品で同じ JAN (ランダム封入のシリーズの JAN 等) は GTIN として出さない (shared-barcodes.ts)
+      !SHARED_BARCODES.has(barcode) && {
         [`gtin${barcode.length}`]: barcode,
       }),
     // 店の名前・Unbranded は出さない、表記ゆれはそろえる (feed と同じ app/lib/brand.ts)

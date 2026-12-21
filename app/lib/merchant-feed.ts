@@ -14,6 +14,7 @@
  * Spec: https://support.google.com/merchants/answer/7052112
  */
 import {brandName} from './brand';
+import {SHARED_BARCODES} from './shared-barcodes';
 
 export interface FeedVariant {
   /** Storefront GID, e.g. gid://shopify/ProductVariant/123. */
@@ -142,7 +143,8 @@ function buildItem(
   const availabilityDate =
     availability === 'preorder' ? isoDate(p.expectedShipDate) : undefined;
   const barcode = (v.barcode ?? '').trim();
-  const gtin = GTIN.test(barcode) ? barcode : undefined;
+  // 複数の商品で同じ JAN は GTIN として出さない (g:identifier_exists は no)
+  const gtin = GTIN.test(barcode) && !SHARED_BARCODES.has(barcode) ? barcode : undefined;
   // 店の名前・ブランドなしの印は出さない、表記ゆれはそろえる (app/lib/brand.ts、2026-12-15)
   const brand = brandName(p.vendor);
   const unit = WEIGHT_UNITS[v.weightUnit ?? ''];
