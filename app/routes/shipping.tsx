@@ -113,6 +113,14 @@ export default function Shipping() {
           {DUTIES.us}. Import duties for your order are paid by us, so the
           carrier does not collect them from you on delivery.
         </p>
+        <h3 className="mb-2 mt-4 text-base font-semibold text-chrome-200">U.S. territories and freely associated states</h3>
+        <p>
+          Puerto Rico: same as the United States — duties included, no extra
+          charges on delivery. Guam, the U.S. Virgin Islands, American Samoa,
+          the Northern Mariana Islands, Micronesia, the Marshall Islands and
+          Palau have their own customs, so local import taxes or fees may be
+          charged on delivery. These are paid by the recipient.
+        </p>
         <h3 className="mb-2 mt-4 text-base font-semibold text-chrome-200">United Kingdom</h3>
         <ul className="m-0 mb-2 flex list-disc flex-col gap-1 pl-5">
           <li>

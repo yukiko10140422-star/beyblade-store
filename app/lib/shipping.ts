@@ -179,6 +179,8 @@ export function handlingLabel(days: number): string {
 export const DUTIES = {
   /** United States only. */
   us: 'Duties included — no extra charges on delivery',
+  /** Guam, USVI, American Samoa, CNMI, FSM, Marshall Is., Palau: own customs (owner 2026-12-21). */
+  usTerritory: 'Local import taxes or fees may be charged on delivery and are paid by the recipient.',
   uk: 'UK orders: minimum £140 (UK VAT rules). Import VAT (20%) and the carrier’s handling fee are paid by the recipient on delivery. Goods made in Japan qualify for 0% customs duty under the UK–Japan trade agreement.',
   recipient:
     'Import duties, taxes and carrier fees are not included in our prices and are paid by the recipient on delivery.',
@@ -262,12 +264,17 @@ export function dutiesIncludedFor(country: string | null | undefined): boolean {
  * The duty sentences for a known buyer country; null when the country is
  * unknown (then nothing country-specific may be claimed).
  */
+/** US territories and freely associated states with their own customs. */
+export const US_OWN_CUSTOMS: ReadonlySet<string> = new Set(['GU', 'VI', 'AS', 'MP', 'FM', 'MH', 'PW']);
+
 export function dutiesLinesFor(
   country: string | null | undefined,
 ): string[] | null {
   const cc = (country ?? '').toUpperCase();
   if (!cc) return null;
-  if (cc === 'US') return [DUTIES.us];
+  // Puerto Rico is inside US customs (same as the US). The 7 below have their own customs (owner 2026-12-21).
+  if (cc === 'US' || cc === 'PR') return [DUTIES.us];
+  if (US_OWN_CUSTOMS.has(cc)) return [DUTIES.usTerritory];
   if (cc === 'GB') return [DUTIES.uk];
   const low = LOW_TAX_THRESHOLDS[cc];
   if (low) return cc === 'HK' ? [low] : [low, DUTIES.aboveThreshold];
@@ -284,6 +291,7 @@ const LOW_TAX_LINES = [...new Set(Object.values(LOW_TAX_THRESHOLDS))];
  */
 export const DUTIES_SUMMARY = [
   `United States: ${DUTIES.us}.`,
+  `Puerto Rico: same as the United States. Guam, the U.S. Virgin Islands, American Samoa, the Northern Mariana Islands, Micronesia, the Marshall Islands and Palau: ${DUTIES.usTerritory}`,
   DUTIES.uk,
   `Usually no import tax on delivery up to these amounts — ${LOW_TAX_LINES.join(' ')} ${DUTIES.aboveThreshold}`,
   `All other countries: import duties, taxes and carrier fees are not included in our prices and are paid by the recipient on delivery.`,
