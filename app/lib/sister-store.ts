@@ -10,12 +10,13 @@
  * site uses to decide what it serves (site.ts of each store), so the target
  * never answers with another redirect back.
  */
-export type VaultStore = 'spin' | 'card' | 'character';
+export type VaultStore = 'spin' | 'card' | 'character' | 'game';
 
 export const STORE_ORIGINS: Readonly<Record<VaultStore, string>> = {
   spin: 'https://tokyospinvault.com',
   card: 'https://tokyocardvault.com',
   character: 'https://tokyocharactervault.com',
+  game: 'https://tokyogamevault.com',
 };
 
 const SPIN_EXCLUDED = [
@@ -38,6 +39,9 @@ export function storeServing(
   ) {
     return 'spin';
   }
+  // Game Vault serves every product tagged game-vault (stores/game site.ts SCOPE_TAG).
+  // Checked after Spin so a product Spin already serves keeps landing on Spin.
+  if (tags.includes('game-vault')) return 'game';
   return null;
 }
 
