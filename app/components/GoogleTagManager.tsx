@@ -1,5 +1,6 @@
-import {useAnalytics, useLoadScript} from '@shopify/hydrogen';
+import {useAnalytics, useNonce} from '@shopify/hydrogen';
 import {useEffect} from 'react';
+import {watchConsent} from '~/lib/consent';
 
 const GTM_ID = 'GTM-MBMSS5JL';
 
@@ -9,26 +10,62 @@ declare global {
   }
 }
 
+/** gtag() as Google defines it: pushes the arguments object to the dataLayer. */
+function gtag(..._args: unknown[]) {
+  window.dataLayer = window.dataLayer || [];
+  // eslint-disable-next-line prefer-rest-params
+  window.dataLayer.push(arguments as unknown as Record<string, unknown>);
+}
+
+let gtmLoaded = false;
+let consentDefaultSet = false;
+
 /**
  * Google Tag Manager integration for Shopify Hydrogen.
  * Subscribes to Hydrogen analytics events and pushes them to GTM's dataLayer.
  *
+ * Consent (2026-12-23): Consent Mode v2 starts as "denied" for all four
+ * signals; gtm.js is loaded only after the buyer allows analytics or
+ * marketing (Shopify Customer Privacy API), and later changes are sent as
+ * consent updates (withdrawal included). Before, gtm.js loaded on every page
+ * before any consent.
+ *
  * Based on: https://shopify.dev/docs/storefronts/headless/hydrogen/cookbook/gtm
  */
 export function GoogleTagManager() {
-  // Load GTM script
-  const scriptStatus = useLoadScript(
-    `https://www.googletagmanager.com/gtm.js?id=${GTM_ID}`,
-  );
+  const nonce = useNonce();
 
-  // Initialize dataLayer
-  useEffect(() => {
-    window.dataLayer = window.dataLayer || [];
-    window.dataLayer.push({
-      'gtm.start': new Date().getTime(),
-      event: 'gtm.js',
-    });
-  }, []);
+  useEffect(
+    () =>
+      watchConsent(({analytics, marketing}) => {
+        if (!consentDefaultSet) {
+          gtag('consent', 'default', {
+            ad_storage: 'denied',
+            ad_user_data: 'denied',
+            ad_personalization: 'denied',
+            analytics_storage: 'denied',
+          });
+          consentDefaultSet = true;
+        }
+        const ads = marketing ? 'granted' : 'denied';
+        gtag('consent', 'update', {
+          ad_storage: ads,
+          ad_user_data: ads,
+          ad_personalization: ads,
+          analytics_storage: analytics ? 'granted' : 'denied',
+        });
+        if ((analytics || marketing) && !gtmLoaded) {
+          gtmLoaded = true;
+          window.dataLayer.push({'gtm.start': new Date().getTime(), event: 'gtm.js'});
+          const s = document.createElement('script');
+          s.async = true;
+          if (nonce) s.nonce = nonce;
+          s.src = `https://www.googletagmanager.com/gtm.js?id=${GTM_ID}`;
+          document.head.appendChild(s);
+        }
+      }),
+    [nonce],
+  );
 
   const {subscribe, canTrack} = useAnalytics();
 
@@ -133,8 +170,6 @@ export function GoogleTagManager() {
       });
     });
   }, [subscribe, canTrack]);
-
-  if (scriptStatus !== 'done') return null;
 
   return null;
 }

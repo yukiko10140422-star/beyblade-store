@@ -1,5 +1,6 @@
-import {useAnalytics} from '@shopify/hydrogen';
+import {useAnalytics, useNonce} from '@shopify/hydrogen';
 import {useEffect} from 'react';
+import {watchConsent} from '~/lib/consent';
 
 // tsv_2026's pixel (Events Manager, business 2225289111562354).
 // 2026-12-17: before this component the pixel only received server events
@@ -24,19 +25,26 @@ type Line = {
 /**
  * Meta's official base code, verbatim except that it does not auto-track PageView
  * (the storefront is a single-page app; PageView is sent on each Hydrogen page_viewed).
- * Rendered server-side in <head> with the CSP nonce by MetaPixelBase.
+ * Run client-side by loadPixel after marketing consent (2026-12-23).
  * 2026-12-17: a hand-written fbq stub + useLoadScript loaded fbevents.js and counted
  * events, but fbevents never sent a single /tr request; the official snippet replaces it.
  */
 export const META_PIXEL_SNIPPET = `!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','${PIXEL_ID}');`;
 
-export function MetaPixelBase({nonce}: {nonce?: string}) {
-  return (
-    <script
-      nonce={nonce}
-      dangerouslySetInnerHTML={{__html: META_PIXEL_SNIPPET}}
-    />
-  );
+/**
+ * Runs the official base code once, client-side, only after marketing consent
+ * (2026-12-23). Before, MetaPixelBase rendered it in <head> for everyone, so
+ * fbevents.js loaded and fbq('init') ran before any consent. The inline script
+ * carries the page's CSP nonce, as the server-rendered one did.
+ */
+let pixelLoaded = false;
+function loadPixel(nonce?: string) {
+  if (pixelLoaded || typeof document === 'undefined') return;
+  pixelLoaded = true;
+  const s = document.createElement('script');
+  if (nonce) s.nonce = nonce;
+  s.text = META_PIXEL_SNIPPET;
+  document.head.appendChild(s);
 }
 
 const numericId = (gid?: string) => (gid ? gid.split('/').pop() : undefined);
@@ -49,6 +57,22 @@ const numericId = (gid?: string) => (gid ? gid.split('/').pop() : undefined);
 export function MetaPixel() {
   const {subscribe, register, canTrack} = useAnalytics();
   const {ready} = register('Meta Pixel');
+  const nonce = useNonce();
+
+  // Load the pixel only with marketing consent; if consent is withdrawn later,
+  // tell the pixel to stop (fbq consent revoke), and grant again if given back.
+  useEffect(
+    () =>
+      watchConsent(({marketing}) => {
+        if (marketing) {
+          if (pixelLoaded) window.fbq?.('consent', 'grant');
+          else loadPixel(nonce);
+        } else if (pixelLoaded) {
+          window.fbq?.('consent', 'revoke');
+        }
+      }),
+    [nonce],
+  );
 
   useEffect(() => {
     const send = (...args: unknown[]) => {
