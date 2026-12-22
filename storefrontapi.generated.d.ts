@@ -513,6 +513,24 @@ export type ShelfCountsQuery = {
       pageInfo: Pick<StorefrontAPI.PageInfo, 'hasNextPage' | 'endCursor'>;
     };
   }>;
+  blades?: StorefrontAPI.Maybe<{
+    products: {
+      nodes: Array<Pick<StorefrontAPI.Product, 'tags'>>;
+      pageInfo: Pick<StorefrontAPI.PageInfo, 'hasNextPage' | 'endCursor'>;
+    };
+  }>;
+  ratchets?: StorefrontAPI.Maybe<{
+    products: {
+      nodes: Array<Pick<StorefrontAPI.Product, 'tags'>>;
+      pageInfo: Pick<StorefrontAPI.PageInfo, 'hasNextPage' | 'endCursor'>;
+    };
+  }>;
+  bits?: StorefrontAPI.Maybe<{
+    products: {
+      nodes: Array<Pick<StorefrontAPI.Product, 'tags'>>;
+      pageInfo: Pick<StorefrontAPI.PageInfo, 'hasNextPage' | 'endCursor'>;
+    };
+  }>;
   all?: StorefrontAPI.Maybe<{
     products: {
       nodes: Array<Pick<StorefrontAPI.Product, 'tags'>>;
@@ -1745,7 +1763,7 @@ interface GeneratedQueryTypes {
     return: PartReadyQuery;
     variables: PartReadyQueryVariables;
   };
-  '#graphql\n  fragment ShelfCountProducts on Collection {\n    products(first: 250) {\n      nodes {\n        tags\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n  query ShelfCounts($country: CountryCode, $language: LanguageCode)\n  @inContext(country: $country, language: $language) {\n    beybladeX: collection(handle: "beyblade-x") {\n      ...ShelfCountProducts\n    }\n    preOrder: collection(handle: "pre-order") {\n      ...ShelfCountProducts\n    }\n    starters: collection(handle: "starters") {\n      ...ShelfCountProducts\n    }\n    boosters: collection(handle: "boosters") {\n      ...ShelfCountProducts\n    }\n    randomBoosters: collection(handle: "random-boosters") {\n      ...ShelfCountProducts\n    }\n    singleBeys: collection(handle: "single-beys") {\n      ...ShelfCountProducts\n    }\n    sets: collection(handle: "beyblade-sets-bundles") {\n      ...ShelfCountProducts\n    }\n    launchers: collection(handle: "launchers-accessories") {\n      ...ShelfCountProducts\n    }\n    stadiums: collection(handle: "stadiums") {\n      ...ShelfCountProducts\n    }\n    parts: collection(handle: "parts-accessories") {\n      ...ShelfCountProducts\n    }\n    limited: collection(handle: "rare-exclusive") {\n      ...ShelfCountProducts\n    }\n    all: collection(handle: "all-beyblades") {\n      ...ShelfCountProducts\n    }\n  }\n': {
+  '#graphql\n  fragment ShelfCountProducts on Collection {\n    products(first: 250) {\n      nodes {\n        tags\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n  query ShelfCounts($country: CountryCode, $language: LanguageCode)\n  @inContext(country: $country, language: $language) {\n    beybladeX: collection(handle: "beyblade-x") {\n      ...ShelfCountProducts\n    }\n    preOrder: collection(handle: "pre-order") {\n      ...ShelfCountProducts\n    }\n    starters: collection(handle: "starters") {\n      ...ShelfCountProducts\n    }\n    boosters: collection(handle: "boosters") {\n      ...ShelfCountProducts\n    }\n    randomBoosters: collection(handle: "random-boosters") {\n      ...ShelfCountProducts\n    }\n    singleBeys: collection(handle: "single-beys") {\n      ...ShelfCountProducts\n    }\n    sets: collection(handle: "beyblade-sets-bundles") {\n      ...ShelfCountProducts\n    }\n    launchers: collection(handle: "launchers-accessories") {\n      ...ShelfCountProducts\n    }\n    stadiums: collection(handle: "stadiums") {\n      ...ShelfCountProducts\n    }\n    parts: collection(handle: "parts-accessories") {\n      ...ShelfCountProducts\n    }\n    limited: collection(handle: "rare-exclusive") {\n      ...ShelfCountProducts\n    }\n    blades: collection(handle: "beyblade-x-blades") {\n      ...ShelfCountProducts\n    }\n    ratchets: collection(handle: "beyblade-x-ratchets") {\n      ...ShelfCountProducts\n    }\n    bits: collection(handle: "beyblade-x-bits") {\n      ...ShelfCountProducts\n    }\n    all: collection(handle: "all-beyblades") {\n      ...ShelfCountProducts\n    }\n  }\n': {
     return: ShelfCountsQuery;
     variables: ShelfCountsQueryVariables;
   };
