@@ -100,6 +100,15 @@ export function DeliveryBox({
   if (!estimate.shipsHere) {
     return (
       <div className="flex flex-col gap-2 border-t border-vault-700 pt-3.5 text-sm">
+        {/* Dispatch time does not depend on the country (same value as the JSON-LD handlingTime), 2026-12-23 A5 */}
+        {!preOrder && estimate.handlingLabel && (
+          <Row icon={<TruckIcon />}>
+            <b className="font-semibold text-chrome-200">
+              {estimate.handlingLabel}
+            </b>{' '}
+            from Japan, with tracking.
+          </Row>
+        )}
         <Row icon={<TruckIcon />}>
           <b className="font-semibold text-chrome-200">{WHERE_WE_SHIP_LINE}</b>
         </Row>

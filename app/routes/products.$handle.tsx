@@ -1,5 +1,6 @@
 import {detectedCountry} from '~/lib/buyer-country';
 import {
+  NO_COUNTRY_BUTTON_NOTE,
   NO_SHIP_BUTTON_NOTE,
   PARTS_DISCOUNT,
   PARTS_DISCOUNT_LINE,
@@ -58,6 +59,7 @@ import {
   isOwnProduct,
   isPartsHandle,
 } from '~/lib/site';
+import {buildMetaTitle as buildMetaTitleLib} from '~/lib/meta-title';
 import {
   getBeyDetailRows,
   getItemCondition,
@@ -321,6 +323,10 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
     shelf,
     // Delivery dates for the buyer's country (Oxygen geo / country cookie).
     deliveryEstimate: {
+      // The buyer chose a country with the picker (cookie), not only the geo header (2026-12-23 A4).
+      countryChosen: /(?:^|;\s*)customerCountry=[A-Za-z]{2}(?:;|$)/.test(
+        request.headers.get('cookie') ?? '',
+      ),
       ...getDeliveryEstimate(
         storefront.i18n.country,
         parseHandlingDays(product.handlingDays?.value),
@@ -347,7 +353,7 @@ export default function Product() {
     product.tags?.some((t) => t.toLowerCase() === 'random-assortment') ?? false;
   const blockedReason = deliveryEstimate.shipsHere
     ? undefined
-    : NO_SHIP_BUTTON_NOTE;
+    : (deliveryEstimate.countryChosen ? NO_SHIP_BUTTON_NOTE : NO_COUNTRY_BUTTON_NOTE);
   // Quantity limit until stock is known.
   const defaultMax = 99;
 
@@ -946,48 +952,10 @@ function sanitizeSku(sku: string | null | undefined): string | undefined {
   return trimmed;
 }
 
-/**
- * Builds a SEO-friendly meta title that fits Google SERP limits (~60 chars).
- * Truncates at word / punctuation boundaries — never cuts mid-word.
- * Falls back to full title + brand when short.
- */
+/** Product <title>: see ~/lib/meta-title (keeps model code, condition, Pre-order and series; 2026-12-23 A1). */
 function buildMetaTitle(productTitle: string, seoTitle?: string): string {
-  const rawTitle = seoTitle || productTitle;
-  const SUFFIX_SHORT = ` | ${SITE.shortName}`;
-  const MAX_TITLE_LEN = 60;
-
-  if (!rawTitle) return SITE.name;
-
-  // SEO 欄に値がある時は切らない (2026-12-11、seo-auditor の重大 #2)。SEO 欄は
-  // 60 字以内で作ってあり、店名を足して 60 字で切り直すと作品名・型番が消えていた
-  // (「… Plush Vol.3… | Character Vault」)。Google の title link に長さの決まりは無い。
-  // 店名は切らずに足す (長い店名で 60 字を超える時は短い店名)。
-  // 店名は全部の商品で同じ形 (短い店名) にそろえる (2026-12-15 seo-agentic の点検 #9)。
-  if (seoTitle) return seoTitle + SUFFIX_SHORT;
-
-  // SEO 欄が空 (= 商品名と同じなので Shopify が null で持つ) でも、短い店名で収まるならそのまま出す
-  // (2026-12-01: 47 字以下の商品名でも末尾の語を切って … を付けていた)
-  if (rawTitle.length + SUFFIX_SHORT.length <= MAX_TITLE_LEN) {
-    return rawTitle + SUFFIX_SHORT;
-  }
-
-  const budget = MAX_TITLE_LEN - SUFFIX_SHORT.length - 1; // -1 for the ellipsis
-
-  // Try natural boundary first: em dash, hyphen with spaces, parentheses
-  const boundaryRegex = / — | - | \(|【/;
-  const boundaryMatch = rawTitle.slice(0, budget).match(boundaryRegex);
-  if (boundaryMatch && boundaryMatch.index && boundaryMatch.index > 15) {
-    return rawTitle.slice(0, boundaryMatch.index).trim() + SUFFIX_SHORT;
-  }
-
-  // Otherwise cut at the last space within budget
-  const lastSpace = rawTitle.slice(0, budget).lastIndexOf(' ');
-  if (lastSpace > 15) {
-    return rawTitle.slice(0, lastSpace).trim() + '…' + SUFFIX_SHORT;
-  }
-
-  // Last resort: hard cut + ellipsis
-  return rawTitle.slice(0, budget).trim() + '…' + SUFFIX_SHORT;
+  if (!productTitle && !seoTitle) return SITE.name;
+  return buildMetaTitleLib(productTitle, seoTitle, SITE.shortName);
 }
 
 /**

@@ -69,7 +69,11 @@ export function ProductImage({
               src={sized(current.image.url, 1000)}
               srcSet={`${sized(current.image.url, 600)} 600w, ${sized(current.image.url, 1000)} 1000w, ${sized(current.image.url, 1600)} 1600w`}
               sizes="(min-width: 1024px) 50vw, 100vw"
-              alt={current.image.altText || alt}
+              alt={
+                selected === 0
+                  ? current.image.altText || alt
+                  : `${current.image.altText || alt} — ${selected + 1}/${images.length}`
+              }
               width={current.image.width || 1000}
               height={current.image.height || 1400}
               loading={selected === 0 ? 'eager' : 'lazy'}
@@ -102,7 +106,7 @@ export function ProductImage({
             >
               <img
                 src={sized(img.image.url, 160)}
-                alt=""
+                alt={`${img.image.altText || alt} — ${i + 1}/${images.length}`}
                 loading="lazy"
                 width={72}
                 height={100}

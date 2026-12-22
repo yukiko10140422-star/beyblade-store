@@ -859,6 +859,14 @@ export const NO_SHIP_BUTTON_NOTE =
   'We do not ship to your selected country. Choose your country with “Ship to” at the top of the page.';
 
 /**
+ * Shown instead of NO_SHIP_BUTTON_NOTE when the buyer has not chosen a country
+ * (no customerCountry cookie; the country came only from the geo header).
+ * 2026-12-23 A4: the old line read as "we never ship" to visitors and crawlers.
+ */
+export const NO_COUNTRY_BUTTON_NOTE =
+  'Shipping depends on your country. Choose your country with “Ship to” at the top of the page to see shipping options.';
+
+/**
  * Beyblade X parts (PARTS_BUILDER in ~/lib/site), changed 2026-12-09 (ops
  * journal #2617 follow-up): the parts ship like every other product (the
  * store's standard rate; free where FREE_STANDARD_COUNTRIES says so), and
