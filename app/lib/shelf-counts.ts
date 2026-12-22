@@ -58,6 +58,15 @@ const SHELF_COUNTS_QUERY = `#graphql
     limited: collection(handle: "rare-exclusive") {
       ...ShelfCountProducts
     }
+    blades: collection(handle: "beyblade-x-blades") {
+      ...ShelfCountProducts
+    }
+    ratchets: collection(handle: "beyblade-x-ratchets") {
+      ...ShelfCountProducts
+    }
+    bits: collection(handle: "beyblade-x-bits") {
+      ...ShelfCountProducts
+    }
     all: collection(handle: "all-beyblades") {
       ...ShelfCountProducts
     }
@@ -76,6 +85,9 @@ const ALIAS_TO_HANDLE: Record<string, string> = {
   stadiums: 'stadiums',
   parts: 'parts-accessories',
   limited: 'rare-exclusive',
+  blades: 'beyblade-x-blades',
+  ratchets: 'beyblade-x-ratchets',
+  bits: 'beyblade-x-bits',
   all: 'all-beyblades',
 };
 
