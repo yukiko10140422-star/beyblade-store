@@ -245,6 +245,29 @@ export const SHELVES: readonly Shelf[] = [
     short: 'Parts',
     description: 'Parts and other accessories.',
   },
+  // One shelf per Beyblade X part type (2026-12-23, owner-approved parts item 3).
+  // Manual collections with cover images, also published to the Shop app.
+  {
+    handle: 'beyblade-x-blades',
+    title: 'Beyblade X Blades',
+    short: 'Blades',
+    description:
+      'Single Takara Tomy Beyblade X blades, new and unused, taken out of retail sets, no box. Pick one by name and set code.',
+  },
+  {
+    handle: 'beyblade-x-ratchets',
+    title: 'Beyblade X Ratchets',
+    short: 'Ratchets',
+    description:
+      'Single Takara Tomy Beyblade X ratchets, new and unused, taken from retail sets, no box. Pick one by size and set code.',
+  },
+  {
+    handle: 'beyblade-x-bits',
+    title: 'Beyblade X Bits',
+    short: 'Bits',
+    description:
+      'Single Takara Tomy Beyblade X bits, new and unused, taken out of retail sets, no box. Pick one by name and set code.',
+  },
   {
     handle: 'rare-exclusive',
     title: 'Limited',

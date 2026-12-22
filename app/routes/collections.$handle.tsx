@@ -19,7 +19,14 @@ import {SHELVES, SITE, isOwnProduct} from '~/lib/site';
 import {PartsBuilderPromo} from '~/components/PartsBuilderPromo';
 
 /** Shelves that show the parts builder entry (new arrivals = all-beyblades). */
-const BUILDER_SHELVES = ['all-beyblades', 'beyblade-x', 'parts-accessories'];
+const BUILDER_SHELVES = [
+  'all-beyblades',
+  'beyblade-x',
+  'parts-accessories',
+  'beyblade-x-blades',
+  'beyblade-x-ratchets',
+  'beyblade-x-bits',
+];
 import {MONEY_FRAGMENT, PRODUCT_ITEM_FRAGMENT} from '~/lib/fragments';
 import type {ProductItemFragment} from 'storefrontapi.generated';
 import clsx from 'clsx';

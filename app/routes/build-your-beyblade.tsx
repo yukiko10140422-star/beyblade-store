@@ -13,6 +13,7 @@ import {
   freeStandardTo,
 } from '~/lib/shipping';
 import {PARTS_BUILDER, SITE, isOwnProduct, type PartKey} from '~/lib/site';
+import {filterParts, partOptionUrl} from '~/lib/part-filter';
 
 /**
  * Build your Beyblade X (owner decision 2026-12-09, ops journal #2617):
@@ -417,16 +418,12 @@ function PartPicker({
   onPick: (id: string) => void;
 }) {
   const [filter, setFilter] = useState('');
-  const sorted = useMemo(() => {
-    const q = filter.trim().toLowerCase();
-    const list = q
-      ? part.variants.filter((v) => v.name.toLowerCase().includes(q))
-      : part.variants;
-    return [
-      ...list.filter((v) => v.available),
-      ...list.filter((v) => !v.available),
-    ];
-  }, [part.variants, filter]);
+  // "bx35" / "BX 35" find "[BX-35]"; in stock first (2026-12-23 parts item 2).
+  const sorted = useMemo(
+    () => filterParts(part.variants, filter),
+    [part.variants, filter],
+  );
+  const picked = part.variants.find((v) => v.id === selectedId);
   const inStock = part.variants.filter((v) => v.available).length;
   return (
     <section aria-labelledby={`step-${part.key}`} data-part={part.key}>
@@ -449,8 +446,13 @@ function PartPicker({
             aria-label={`Find a ${part.label.toLowerCase()}`}
             className="w-44 rounded-[4px] border border-vault-700 bg-white px-2 py-1"
           />
+          {/* Opens the product page with the picked part chosen (2026-12-23 parts item 1). */}
           <Link
-            to={`/products/${part.handle}`}
+            to={
+              picked
+                ? partOptionUrl(part.handle, part.label, picked.name)
+                : `/products/${part.handle}`
+            }
             className="text-holo-500 hover:underline"
           >
             Product page

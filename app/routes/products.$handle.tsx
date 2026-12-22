@@ -47,6 +47,7 @@ import {offerPolicies, offerSku} from '~/lib/structured-data';
 import {brandName} from '~/lib/brand';
 import {Breadcrumbs} from '~/components/Breadcrumbs';
 import {redirectIfHandleIsLocalized} from '~/lib/redirect';
+import {bestPartForTerm, partOptionUrl} from '~/lib/part-filter';
 import {sisterProductRedirect} from '~/lib/sister-store';
 import {MONEY_FRAGMENT, PRODUCT_ITEM_FRAGMENT} from '~/lib/fragments';
 import {SITE_URL} from '~/lib/constants';
@@ -311,6 +312,29 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
 
   // The API handle might be localized, so redirect to the localized handle
   redirectIfHandleIsLocalized(request, {handle, data: product});
+
+  // Parts products (119–131 choices): a search result link carries ?q=. When
+  // no part is chosen yet, open the page with the best matching part chosen
+  // (in stock first), e.g. q=3-60 → ?Ratchet=3-60 [UX-15] (2026-12-23 parts item 1).
+  const partDef = PARTS_BUILDER.parts.find((p) => p.handle === product.handle);
+  const searchParams = new URL(request.url).searchParams;
+  const term = searchParams.get('q');
+  if (partDef && term && !searchParams.has(partDef.label)) {
+    const option = product.options.find((o) => o.name === partDef.label);
+    const best = option
+      ? bestPartForTerm(
+          option.optionValues.map((v) => ({
+            name: v.name,
+            available: v.firstSelectableVariant?.availableForSale ?? false,
+          })),
+          term,
+          partDef.label,
+        )
+      : null;
+    if (best) {
+      throw redirect(partOptionUrl(product.handle, partDef.label, best.name), 302);
+    }
+  }
 
   // First shelf (allowlisted collection) this product belongs to.
   const shelf =

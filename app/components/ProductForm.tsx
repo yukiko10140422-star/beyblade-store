@@ -9,6 +9,10 @@ import {AddToCartButton} from './AddToCartButton';
 import {useAside} from './Aside';
 import type {ProductFragment} from 'storefrontapi.generated';
 import clsx from 'clsx';
+import {filterParts} from '~/lib/part-filter';
+
+/** Options with more values than this get a name filter (parts products). */
+const MANY_VALUES = 20;
 
 export function ProductForm({
   productOptions,
@@ -30,19 +34,52 @@ export function ProductForm({
   const navigate = useNavigate();
   const {open} = useAside();
   const [quantity, setQuantity] = useState(1);
+  const [optionFilter, setOptionFilter] = useState<Record<string, string>>({});
   const max = Math.max(1, Math.min(99, maxQuantity));
   return (
     <div className="space-y-6">
       {productOptions.map((option) => {
         if (option.optionValues.length === 1) return null;
+        // Long lists (the Blade / Ratchet / Bit parts, 119–131 choices): a name
+        // filter, in stock first (2026-12-23 parts item 2). Short lists as before.
+        const long = option.optionValues.length > MANY_VALUES;
+        const values = long
+          ? filterParts(option.optionValues, optionFilter[option.name] ?? '')
+          : option.optionValues;
 
         return (
           <div key={option.name}>
             <h5 className="font-heading text-xs text-vault-50 mb-3 font-semibold">
               {option.name}
+              {long && (
+                <span className="ml-2 font-normal text-chrome-400">
+                  ({option.optionValues.filter((v) => v.available).length} in
+                  stock)
+                </span>
+              )}
             </h5>
+            {long && (
+              <input
+                type="search"
+                value={optionFilter[option.name] ?? ''}
+                onChange={(e) =>
+                  setOptionFilter((prev) => ({
+                    ...prev,
+                    [option.name]: e.target.value,
+                  }))
+                }
+                placeholder={`Find a ${option.name.toLowerCase()} (e.g. name or BX-35)`}
+                aria-label={`Find a ${option.name.toLowerCase()}`}
+                className="mb-3 w-full max-w-xs rounded-[4px] border border-vault-700 bg-white px-2 py-1 text-sm"
+              />
+            )}
+            {long && values.length === 0 && (
+              <p className="mb-2 text-sm text-chrome-400">
+                No {option.name.toLowerCase()} matches.
+              </p>
+            )}
             <div className="flex flex-wrap gap-2">
-              {option.optionValues.map((value) => {
+              {values.map((value) => {
                 const {
                   name,
                   handle,

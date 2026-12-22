@@ -68,7 +68,8 @@ export function urlWithTrackingParams({
 }: UrlWithTrackingParams) {
   let search = new URLSearchParams({
     ...extraParams,
-    q: encodeURIComponent(term),
+    // URLSearchParams encodes; encoding first made Wizard%2520Rod (2026-12-23)
+    q: term,
   }).toString();
 
   if (trackingParams) {
