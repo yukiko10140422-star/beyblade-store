@@ -13,7 +13,7 @@ import {
  * only for a known country where the discount applies (2026-12-09).
  */
 export function AnnouncementBar() {
-  const {subtotalThreshold, maxShippingValue} = EXPRESS_UPGRADE;
+  const {subtotalThreshold} = EXPRESS_UPGRADE;
   // Only for a known country whose standard shipping is free at checkout
   // (the United Kingdom: on orders of £140+).
   const root = useRouteLoaderData('root') as
@@ -28,8 +28,7 @@ export function AnnouncementBar() {
       {EXPRESS_PROMO_LIVE && expressUpgradeFor(root?.buyerCountry) && (
         <span className="hidden md:inline">
           {' '}
-          · Free Express upgrade on US${subtotalThreshold}+ (shipping rates up
-          to US${maxShippingValue})
+          · Free Express (Japan Post EMS) on US${subtotalThreshold}+
         </span>
       )}
     </div>

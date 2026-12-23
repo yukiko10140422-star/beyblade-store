@@ -1,6 +1,7 @@
 import {useRouteLoaderData} from 'react-router';
 import {
   EXPRESS_PROMO_LIVE,
+  EXPRESS_FREE_SCOPE,
   EXPRESS_UPGRADE,
   expressUpgradeFor,
 } from '~/lib/shipping';
@@ -28,13 +29,13 @@ export function ExpressUpgradeBar({
   if (!EXPRESS_PROMO_LIVE || !expressUpgradeFor(root?.buyerCountry)) {
     return null;
   }
-  const {subtotalThreshold, maxShippingValue} = EXPRESS_UPGRADE;
+  const {subtotalThreshold} = EXPRESS_UPGRADE;
   const isUsd = currencyCode === EXPRESS_UPGRADE.currency;
   if (!isUsd || quantity < 1) {
     return (
       <div className="border-t border-vault-700 px-1 py-4">
         <p className="mb-0 text-center text-[13px] text-chrome-300">
-          {`Free Express upgrade on orders of US$${subtotalThreshold}+ (on shipping rates up to US$${maxShippingValue}).`}
+          {`Free Express shipping on orders of US$${subtotalThreshold}+ (${EXPRESS_FREE_SCOPE}).`}
         </p>
       </div>
     );
@@ -47,8 +48,8 @@ export function ExpressUpgradeBar({
     <div className="border-t border-vault-700 px-1 py-4" aria-live="polite">
       <p className="mb-2 text-center text-[13px] text-chrome-300">
         {qualified
-          ? 'Your order qualifies for a free Express upgrade. It is applied at checkout.'
-          : `Add US$${amountLeft.toFixed(2)} more for a free Express upgrade (on shipping rates up to US$${maxShippingValue}).`}
+          ? 'Your order qualifies for free Express shipping (Japan Post EMS). It is applied at checkout.'
+          : `Add US$${amountLeft.toFixed(2)} more for free Express shipping (${EXPRESS_FREE_SCOPE}).`}
       </p>
       {!qualified && (
         <div

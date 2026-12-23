@@ -569,8 +569,11 @@ export const EXPRESS_PROMO_LIVE = true;
 export const EXPRESS_UPGRADE = {
   /** Order subtotal in USD (owner 2026-12-09: was US$300+ or 3+ items). */
   subtotalThreshold: 150,
-  /** The discount applies only to shipping rates at or below this. */
-  maxShippingValue: 55,
+  /**
+   * 2026-12-23 (owner): the discounts free Japan Post EMS only. Their caps
+   * are the EMS rate of each region (US $35, AU/NZ/CH $27, HK/KR/SG/TW $18,
+   * LI $36 = up to 1 kg), so Express + priority handling and DHL are paid.
+   */
   currency: 'USD',
 } as const;
 
@@ -603,11 +606,15 @@ const EXPRESS_FREE_NAMES = [...EXPRESS_FREE_COUNTRIES].map(
 /** Where the upgrade applies, in words ("the United States, … and Liechtenstein"). */
 export const EXPRESS_FREE_WHERE = `${EXPRESS_FREE_NAMES.slice(0, -1).join(', ')} and ${EXPRESS_FREE_NAMES[EXPRESS_FREE_NAMES.length - 1]}`;
 
+/** What the free upgrade covers (EMS only), shared by the lines below. */
+export const EXPRESS_FREE_SCOPE =
+  'Japan Post EMS only; priority handling and DHL are not included';
+
 /** For a buyer whose country qualifies (product page, banner, cart). */
-export const EXPRESS_UPGRADE_LINE = `Free Express upgrade on orders of US$${EXPRESS_UPGRADE.subtotalThreshold}+, when the shipping rate is US$${EXPRESS_UPGRADE.maxShippingValue} or less.`;
+export const EXPRESS_UPGRADE_LINE = `Free Express shipping on orders of US$${EXPRESS_UPGRADE.subtotalThreshold}+ (${EXPRESS_FREE_SCOPE}).`;
 
 /** For pages that don't know the country (FAQ, Shipping): names the countries. */
-export const EXPRESS_UPGRADE_LINE_ALL = `Free Express upgrade on orders of US$${EXPRESS_UPGRADE.subtotalThreshold}+, when the shipping rate is US$${EXPRESS_UPGRADE.maxShippingValue} or less — for orders to ${EXPRESS_FREE_WHERE} only.`;
+export const EXPRESS_UPGRADE_LINE_ALL = `Free Express shipping on orders of US$${EXPRESS_UPGRADE.subtotalThreshold}+ (${EXPRESS_FREE_SCOPE}) — for orders to ${EXPRESS_FREE_WHERE} only (Liechtenstein: parcels up to 1 kg).`;
 
 /**
  * The Shopify policies (/policies/*) are store-wide. The shared wording for
