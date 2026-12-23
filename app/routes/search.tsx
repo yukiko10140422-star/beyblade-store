@@ -19,6 +19,8 @@ import {
   isOwnPage,
   isOwnProduct,
   scopedSearchQuery,
+  searchProductQueries,
+  PART_SEARCH_LIMIT,
 } from '~/lib/site';
 
 export const meta: Route.MetaFunction = () => {
@@ -93,9 +95,10 @@ export default function SearchPage() {
         </div>
       ) : (
         <SearchResults result={result} term={term}>
-          {({articles, pages, products, term}) => (
+          {({articles, pages, products, parts, term}) => (
             <div className="space-y-12">
               <SearchResults.Products products={products} term={term} />
+              <SearchResults.Parts parts={parts} term={term} />
               <SearchResults.Pages pages={pages} term={term} />
               <SearchResults.Articles articles={articles} term={term} />
             </div>
@@ -195,6 +198,8 @@ export const SEARCH_QUERY = `#graphql
     $last: Int
     $term: String!
     $productQuery: String!
+    $partsQuery: String!
+    $partsLimit: Int!
     $startCursor: String
   ) @inContext(country: $country, language: $language) {
     articles: search(
@@ -236,6 +241,17 @@ export const SEARCH_QUERY = `#graphql
         ...PageInfoFragment
       }
     }
+    parts: products(
+      first: $partsLimit,
+      query: $partsQuery,
+      sortKey: RELEVANCE,
+    ) {
+      nodes {
+        ...on Product {
+          ...SearchProduct
+        }
+      }
+    }
   }
   ${SEARCH_PRODUCT_FRAGMENT}
   ${SEARCH_PAGE_FRAGMENT}
@@ -265,8 +281,9 @@ async function regularSearch({
   }: {errors?: Array<{message: string}>} & RegularSearchQuery =
     await storefront.query(SEARCH_QUERY, {
       // Products: Spin's scope is part of the query (not filtered afterwards),
-      // so paging and counts are Spin-only.
-      variables: {...variables, term, productQuery: `${scopedSearchQuery(term)} available_for_sale:true`},
+      // so paging and counts are Spin-only. Single parts are a separate,
+      // capped list shown under the complete products (2026-12-23).
+      variables: {...variables, term, ...searchProductQueries(term), partsLimit: PART_SEARCH_LIMIT},
     });
 
   // Shared Shopify store: drop sister-store products (Card / Character),
@@ -277,6 +294,10 @@ async function regularSearch({
         products: {
           ...rawItems.products,
           nodes: rawItems.products.nodes.filter(isOwnProduct),
+        },
+        parts: {
+          ...rawItems.parts,
+          nodes: rawItems.parts.nodes.filter(isOwnProduct),
         },
         pages: {
           ...rawItems.pages,

@@ -371,6 +371,29 @@ export const CONTACT_PHONE = {
  * each. Products are read by handle, one at a time, and must pass
  * isOwnProduct (they carry SCOPE_TAG).
  */
+/**
+ * Single-part products (one Blade / Ratchet / Bit per product, split from the
+ * three "pick your part" products on 2026-12-23, owner-approved). Search shows
+ * complete products first and groups these under "Parts matching" (max
+ * PART_SEARCH_LIMIT) with links to the part shelves.
+ */
+export const PART_SINGLE_TAG = 'beyblade-x-part-single';
+export const PART_SEARCH_LIMIT = 4;
+export const PART_SHELF_LINKS = [
+  {label: 'Blades', handle: 'beyblade-x-blades'},
+  {label: 'Ratchets', handle: 'beyblade-x-ratchets'},
+  {label: 'Bits', handle: 'beyblade-x-bits'},
+] as const;
+
+/** Search query parts: complete products (no single parts) / single parts only. */
+export function searchProductQueries(term: string): {productQuery: string; partsQuery: string} {
+  const base = `${scopedSearchQuery(term)} available_for_sale:true`;
+  return {
+    productQuery: `${base} -tag:"${PART_SINGLE_TAG}"`,
+    partsQuery: `${base} tag:"${PART_SINGLE_TAG}"`,
+  };
+}
+
 export const PARTS_BUILDER = {
   path: '/build-your-beyblade',
   title: 'Build Your Beyblade X',

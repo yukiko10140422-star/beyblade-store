@@ -2,6 +2,7 @@ import {Link} from 'react-router';
 import {Image, Money, Pagination} from '@shopify/hydrogen';
 import {urlWithTrackingParams, type RegularSearchReturn} from '~/lib/search';
 import {SearchIcon24} from '~/components/icons';
+import {PART_SHELF_LINKS, PARTS_BUILDER} from '~/lib/site';
 
 type SearchItems = RegularSearchReturn['result']['items'];
 type PartialSearchResult<ItemType extends keyof SearchItems> = Pick<
@@ -29,6 +30,7 @@ export function SearchResults({
 SearchResults.Articles = SearchResultsArticles;
 SearchResults.Pages = SearchResultsPages;
 SearchResults.Products = SearchResultsProducts;
+SearchResults.Parts = SearchResultsParts;
 SearchResults.Empty = SearchResultsEmpty;
 
 function SearchResultsArticles({
@@ -193,6 +195,93 @@ function SearchResultsProducts({
         }}
       </Pagination>
     </div>
+  );
+}
+
+/**
+ * Single Beyblade X parts that match the term, after the complete products
+ * (max PART_SEARCH_LIMIT, set in the query), with links to the part shelves.
+ */
+function SearchResultsParts({term, parts}: PartialSearchResult<'parts'>) {
+  if (!parts?.nodes.length) {
+    return null;
+  }
+
+  return (
+    <section className="mb-8" aria-labelledby="search-parts-heading">
+      <h2
+        id="search-parts-heading"
+        className="font-heading text-lg text-silver-metallic mb-4"
+      >
+        Parts matching &ldquo;{term}&rdquo;
+      </h2>
+      <div className="grid gap-2">
+        {parts.nodes.map((product) => {
+          const productUrl = urlWithTrackingParams({
+            baseUrl: `/products/${product.handle}`,
+            trackingParams: product.trackingParameters,
+            term,
+          });
+          const price = product?.selectedOrFirstAvailableVariant?.price;
+          const image = product?.selectedOrFirstAvailableVariant?.image;
+          return (
+            <div
+              className="group bg-vault-800 border border-vault-700 rounded-[4px] overflow-hidden transition-all duration-200 hover:border-silver-400/30"
+              key={product.id}
+            >
+              <Link
+                prefetch="intent"
+                to={productUrl}
+                className="flex items-center gap-4 p-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-silver-400/50 rounded-[4px]"
+              >
+                {image && (
+                  <div className="w-16 h-16 flex-shrink-0 rounded-md overflow-hidden bg-vault-900">
+                    <Image
+                      data={image}
+                      alt={product.title}
+                      width={64}
+                      height={64}
+                      className="object-cover w-full h-full"
+                    />
+                  </div>
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className="text-chrome-200 text-sm font-medium truncate group-hover:text-silver-400 transition-colors">
+                    {product.title}
+                  </p>
+                  <small className="text-silver-400 font-heading text-xs">
+                    {price && <Money data={price} />}
+                  </small>
+                </div>
+              </Link>
+            </div>
+          );
+        })}
+      </div>
+      <p className="mt-4 text-sm text-chrome-400">
+        All single parts:{' '}
+        {PART_SHELF_LINKS.map((s, i) => (
+          <span key={s.handle}>
+            {i > 0 && ' · '}
+            <Link
+              prefetch="intent"
+              to={`/collections/${s.handle}`}
+              className="text-silver-500 hover:text-silver-400 underline-offset-2 hover:underline"
+            >
+              {s.label}
+            </Link>
+          </span>
+        ))}
+        {' · '}
+        <Link
+          prefetch="intent"
+          to={PARTS_BUILDER.path}
+          className="text-silver-500 hover:text-silver-400 underline-offset-2 hover:underline"
+        >
+          {PARTS_BUILDER.navTitle}
+        </Link>
+      </p>
+    </section>
   );
 }
 
