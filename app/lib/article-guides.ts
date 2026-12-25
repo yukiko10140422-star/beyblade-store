@@ -1,0 +1,168 @@
+import {SCOPE_QUERY} from '~/lib/site';
+
+/**
+ * Which products, shelf links and related guides each article shows
+ * (2026-12-25 SEO plan A–E, P1-4). Products are queried with SCOPE_QUERY and
+ * filtered with isOwnProduct like every other list. Titles here are the
+ * articles' own titles (used only for links from shelves and product pages).
+ */
+export interface GuideLink {
+  label: string;
+  href: string;
+}
+
+export interface ArticleGuide {
+  title: string;
+  productsHeading: string;
+  /** Storefront search terms (SCOPE_QUERY is added by articleProductsQuery). */
+  productQuery: string;
+  cta: GuideLink[];
+  related: string[];
+}
+
+export const GUIDE_BLOG = 'ニュース';
+
+export function articleHref(handle: string): string {
+  return `/blogs/${encodeURIComponent(GUIDE_BLOG)}/${handle}`;
+}
+
+export const ARTICLE_GUIDES: Readonly<Record<string, ArticleGuide>> = {
+  'best-beyblade-x-combos-2026': {
+    title: 'Best Beyblade X Combos 2026: What Tournaments Used in November',
+    productsHeading: 'Single Beyblades in stock',
+    productQuery: 'tag:"single-bey"',
+    cta: [
+      {label: 'Shop single Beyblades', href: '/collections/single-beys'},
+      {label: 'Blades', href: '/collections/beyblade-x-blades'},
+      {label: 'Ratchets', href: '/collections/beyblade-x-ratchets'},
+      {label: 'Bits', href: '/collections/beyblade-x-bits'},
+    ],
+    related: [
+      'beyblade-x-parts-compatibility-chart',
+      'beyblade-x-new-releases-nov-dec-2026',
+      'takara-tomy-vs-hasbro-beyblades-comparison',
+    ],
+  },
+  'beyblade-x-parts-compatibility-chart': {
+    title: 'Beyblade X Parts Guide: Blade, Ratchet and Bit',
+    productsHeading: 'Beyblade X parts in stock',
+    productQuery: 'tag:"beyblade-x-part-single"',
+    cta: [
+      {label: 'Shop Blades', href: '/collections/beyblade-x-blades'},
+      {label: 'Ratchets', href: '/collections/beyblade-x-ratchets'},
+      {label: 'Bits', href: '/collections/beyblade-x-bits'},
+    ],
+    related: [
+      'best-beyblade-x-combos-2026',
+      'takara-tomy-vs-hasbro-beyblades-comparison',
+      'beyblade-x-new-releases-nov-dec-2026',
+    ],
+  },
+  'takara-tomy-vs-hasbro-beyblades-comparison': {
+    title: 'Takara Tomy vs Hasbro Beyblade X: Differences and How to Tell Them Apart',
+    productsHeading: 'Takara Tomy starters in stock',
+    productQuery: 'tag:"starter"',
+    cta: [
+      {label: 'Shop Takara Tomy starters', href: '/collections/starters'},
+      {label: 'All Beyblade X', href: '/collections/beyblade-x'},
+    ],
+    related: [
+      'how-to-tell-authentic-beyblade-spotting-fakes',
+      'best-beyblade-x-combos-2026',
+      'beyblade-x-parts-compatibility-chart',
+    ],
+  },
+  'how-to-tell-authentic-beyblade-spotting-fakes': {
+    title: 'How to Tell If a Beyblade X Is Fake: 6 Checks Before You Buy',
+    productsHeading: 'Takara Tomy starters in stock',
+    productQuery: 'tag:"starter"',
+    cta: [
+      {label: 'Shop Takara Tomy starters', href: '/collections/starters'},
+      {label: 'All Beyblade X', href: '/collections/beyblade-x'},
+    ],
+    related: [
+      'takara-tomy-vs-hasbro-beyblades-comparison',
+      'beyblade-x-parts-compatibility-chart',
+      'best-beyblade-x-combos-2026',
+    ],
+  },
+  'wbba-exclusive-beyblade-collectors-guide': {
+    title: 'Beyblade X Tournament Prizes and Limited Versions',
+    productsHeading: 'Limited Beyblades in stock',
+    productQuery: 'tag:"limited"',
+    cta: [{label: 'Shop limited Beyblades', href: '/collections/rare-exclusive'}],
+    related: [
+      'beyblade-x-dmm-kuji-vol-2-prize-guide',
+      'beyblade-x-new-releases-nov-dec-2026',
+      'how-to-tell-authentic-beyblade-spotting-fakes',
+    ],
+  },
+  'beyblade-x-new-releases-nov-dec-2026': {
+    title: 'Beyblade X Releases for November and December 2026: BX-54, CX-20, BX-55 and UX-22',
+    productsHeading: 'Pre-orders',
+    productQuery: 'tag:"pre-order"',
+    cta: [
+      {label: 'Shop pre-orders', href: '/collections/pre-order'},
+      {label: 'All Beyblade X', href: '/collections/beyblade-x'},
+    ],
+    related: [
+      'best-beyblade-x-combos-2026',
+      'beyblade-x-dmm-kuji-vol-2-prize-guide',
+      'beyblade-x-parts-compatibility-chart',
+    ],
+  },
+  'beyblade-x-dmm-kuji-vol-2-prize-guide': {
+    title: 'Beyblade X DMM Kuji Vol.2: What Each Prize Is',
+    productsHeading: 'Limited Beyblades in stock',
+    productQuery: 'tag:"limited"',
+    cta: [{label: 'Shop limited Beyblades', href: '/collections/rare-exclusive'}],
+    related: [
+      'wbba-exclusive-beyblade-collectors-guide',
+      'beyblade-x-new-releases-nov-dec-2026',
+      'best-beyblade-x-combos-2026',
+    ],
+  },
+};
+
+export function articleProductsQuery(g: ArticleGuide): string {
+  return `${g.productQuery} ${SCOPE_QUERY} available_for_sale:true`;
+}
+
+function guide(handle: string) {
+  const g = ARTICLE_GUIDES[handle];
+  return g ? {handle, href: articleHref(handle), title: g.title} : null;
+}
+
+/** The guide linked from a product page (P1-4), by the product's shelf tags. */
+export function guideForProduct(p: {
+  tags?: readonly string[] | null;
+  title?: string | null;
+  vendor?: string | null;
+}) {
+  const tags = (p.tags ?? []).map((t) => t.toLowerCase());
+  if (tags.includes('beyblade-x-part-single') || tags.includes('parts-accessories'))
+    return guide('beyblade-x-parts-compatibility-chart');
+  if (tags.includes('pre-order')) return guide('beyblade-x-new-releases-nov-dec-2026');
+  if (tags.includes('single-bey')) return guide('best-beyblade-x-combos-2026');
+  return guide('takara-tomy-vs-hasbro-beyblades-comparison');
+}
+
+const SHELF_GUIDE: Readonly<Record<string, string>> = {
+  'beyblade-x': 'best-beyblade-x-combos-2026',
+  'single-beys': 'best-beyblade-x-combos-2026',
+  'pre-order': 'beyblade-x-new-releases-nov-dec-2026',
+  starters: 'takara-tomy-vs-hasbro-beyblades-comparison',
+  boosters: 'takara-tomy-vs-hasbro-beyblades-comparison',
+  'random-boosters': 'takara-tomy-vs-hasbro-beyblades-comparison',
+  'parts-accessories': 'beyblade-x-parts-compatibility-chart',
+  'beyblade-x-blades': 'beyblade-x-parts-compatibility-chart',
+  'beyblade-x-ratchets': 'beyblade-x-parts-compatibility-chart',
+  'beyblade-x-bits': 'beyblade-x-parts-compatibility-chart',
+  'rare-exclusive': 'wbba-exclusive-beyblade-collectors-guide',
+};
+
+/** The guide linked from a shelf page (P1-4). */
+export function guideForShelf(handle: string | null | undefined) {
+  const h = handle ? SHELF_GUIDE[handle] : undefined;
+  return h ? guide(h) : null;
+}

@@ -17,6 +17,8 @@ import {BEY_TYPES, isBeyType} from '~/lib/beyblade-types';
 import {SITE_URL} from '~/lib/constants';
 import {SHELVES, SITE, isOwnProduct} from '~/lib/site';
 import {PartsBuilderPromo} from '~/components/PartsBuilderPromo';
+import {GuideLinkLine} from '~/components/article/ArticleExtras';
+import {guideForShelf} from '~/lib/article-guides';
 
 /** Shelves that show the parts builder entry (new arrivals = all-beyblades). */
 const BUILDER_SHELVES = [
@@ -316,6 +318,11 @@ export default function Collection() {
             {collection.description || shelfInfo?.description}
           </p>
         )}
+        <GuideLinkLine
+          guide={guideForShelf(collection.handle)}
+          from="guide_from_shelf"
+          className="mt-2"
+        />
       </div>
 
       {showBuilder && <PartsBuilderPromo variant="strip" showcase={[]} />}

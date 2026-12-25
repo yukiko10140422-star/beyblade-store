@@ -42,6 +42,8 @@ import {
   ReturnsNote,
   StockNote,
 } from '~/components/PurchaseInfo';
+import {GuideLinkLine} from '~/components/article/ArticleExtras';
+import {guideForProduct} from '~/lib/article-guides';
 import {getDeliveryEstimate, parseHandlingDays} from '~/lib/delivery-estimate';
 import {offerPolicies, offerSku} from '~/lib/structured-data';
 import {brandName} from '~/lib/brand';
@@ -541,6 +543,7 @@ export default function Product() {
               />
             </section>
           )}
+          <GuideLinkLine guide={guideForProduct(product)} from="guide_from_product" />
         </div>
       </div>
 
