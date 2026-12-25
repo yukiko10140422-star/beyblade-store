@@ -13,7 +13,12 @@ interface ProductCardProps {
     handle: string;
     priceRange: {
       minVariantPrice: MoneyV2;
+      maxVariantPrice?: MoneyV2;
     };
+    compareAtPriceRange?: {
+      minVariantPrice: MoneyV2;
+      maxVariantPrice: MoneyV2;
+    } | null;
     featuredImage?: {
       id?: string | null;
       altText?: string | null;
@@ -30,6 +35,24 @@ interface ProductCardProps {
 }
 
 /**
+ * The price before the sale, or null. Only when the product has one price and
+ * one higher compare-at price: with several, the lowest of each can belong to
+ * different choices and the pair would be wrong.
+ */
+function wasPrice({
+  priceRange,
+  compareAtPriceRange: was,
+}: ProductCardProps['product']): MoneyV2 | null {
+  if (!was) return null;
+  const now = Number(priceRange.minVariantPrice.amount);
+  const before = Number(was.minVariantPrice.amount);
+  const one =
+    before === Number(was.maxVariantPrice.amount) &&
+    now === Number(priceRange.maxVariantPrice?.amount ?? now);
+  return one && before > now ? was.minVariantPrice : null;
+}
+
+/**
  * Product tile: white surface, thin rule, no shadow.
  * Square photo → model number (mono, accent) · series → name → price →
  * dispatch time when known (or "Pre-order").
@@ -39,6 +62,7 @@ export function ProductCard({product, loading}: ProductCardProps) {
   const model = product.modelNumber?.value?.trim();
   const series = product.series?.value?.trim();
   const handling = parseHandlingDays(product.handlingDays?.value);
+  const was = wasPrice(product);
 
   return (
     <Link
@@ -77,10 +101,23 @@ export function ProductCard({product, loading}: ProductCardProps) {
         <span className="line-clamp-2 text-[12.5px] font-semibold leading-snug text-chrome-200 md:text-sm">
           {product.title}
         </span>
-        <Money
-          data={product.priceRange.minVariantPrice}
-          className="mt-1.5 text-sm font-bold text-chrome-200 md:text-base"
-        />
+        {was ? (
+          <div className="mt-1.5 flex flex-wrap items-baseline gap-x-[7px] gap-y-0.5 text-sm font-bold text-chrome-200 md:text-base">
+            <Money as="span" data={product.priceRange.minVariantPrice} />
+            <s className="text-[0.86em] font-normal text-chrome-600">
+              <span className="sr-only">Was </span>
+              <Money as="span" data={was} />
+            </s>
+            <span className="self-center rounded-[4px] border border-[#E9BDB8] bg-[#F8E3E0] px-1.5 py-[3px] text-[11px] font-semibold leading-none text-danger-500">
+              Sale
+            </span>
+          </div>
+        ) : (
+          <Money
+            data={product.priceRange.minVariantPrice}
+            className="mt-1.5 text-sm font-bold text-chrome-200 md:text-base"
+          />
+        )}
         {isPreOrder ? (
           <span className="text-xs text-chrome-400">
             Pre-order · release date on page

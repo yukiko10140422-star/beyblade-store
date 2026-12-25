@@ -16,6 +16,7 @@ import {Breadcrumbs} from '~/components/Breadcrumbs';
 import {BEY_TYPES, isBeyType} from '~/lib/beyblade-types';
 import {SITE_URL} from '~/lib/constants';
 import {SHELVES, SITE, isOwnProduct} from '~/lib/site';
+import {isCampaignShelf} from '~/lib/campaign';
 import {PartsBuilderPromo} from '~/components/PartsBuilderPromo';
 import {GuideLinkLine} from '~/components/article/ArticleExtras';
 import {guideForShelf} from '~/lib/article-guides';
@@ -166,7 +167,8 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
   }
 
   // Shared storefront (3 Vault sites): only Spin's own shelves are served.
-  if (!SHELVES.some((s) => s.handle === handle)) {
+  // Plus the two campaign shelves (~/lib/campaign), which are not in the menu.
+  if (!SHELVES.some((s) => s.handle === handle) && !isCampaignShelf(handle)) {
     throw new Response(`Collection ${handle} not found`, {status: 404});
   }
 

@@ -21,6 +21,9 @@ import {FOOTER_QUERY, HEADER_QUERY} from '~/lib/fragments';
 import {localizeMenu} from '~/lib/menu-urls';
 import {SITE_URL} from '~/lib/constants';
 import appStyles from '~/styles/app.css?url';
+import campaignStyles from '~/styles/campaign.css?url';
+import {campaignMsLeft} from '~/lib/campaign';
+import {useCampaignActive} from '~/components/Campaign';
 import {PageLayout} from './components/PageLayout';
 import {GoogleTagManager} from './components/GoogleTagManager';
 import {MetaPixel} from './components/MetaPixel';
@@ -102,6 +105,8 @@ export async function loader(args: Route.LoaderArgs) {
     }),
     // The buyer's country only when actually known (cookie / Oxygen geo).
     buyerCountry: detectedCountry(args.request),
+    // Christmas & New Year campaign: 0 once it is over (checked per request).
+    campaignMsLeft: campaignMsLeft(args.request),
     consent: {
       checkoutDomain: env.PUBLIC_CHECKOUT_DOMAIN || CHECKOUT_DOMAIN_FALLBACK,
       storefrontAccessToken: env.PUBLIC_STOREFRONT_API_TOKEN,
@@ -185,6 +190,7 @@ function pagingQuery(search: string): string {
 export function Layout({children}: {children?: React.ReactNode}) {
   const nonce = useNonce();
   const location = useLocation();
+  const campaign = useCampaignActive();
   // Strip trailing slash for consistency with og:url (except for root "/").
   // Root becomes SITE_URL with no slash, matching og:url exactly.
   const pathname =
@@ -212,6 +218,7 @@ export function Layout({children}: {children?: React.ReactNode}) {
         <meta name="msvalidate.01" content="E97753D3F97C661E3363E96380EEACDA" />
         <link rel="canonical" href={canonicalUrl} />
         <link rel="stylesheet" href={appStyles}></link>
+        {campaign && <link rel="stylesheet" href={campaignStyles} />}
         {/* Non-blocking font load (Filament-Group "preload + media swap" pattern).
             Written directly in JSX rather than via links() because React Router's
             <Links> strips data-* attributes, which the swap script below depends on.

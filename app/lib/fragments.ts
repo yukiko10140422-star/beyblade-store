@@ -59,6 +59,14 @@ export const PRODUCT_ITEM_FRAGMENT = `#graphql
         ...Money
       }
     }
+    compareAtPriceRange {
+      minVariantPrice {
+        ...Money
+      }
+      maxVariantPrice {
+        ...Money
+      }
+    }
     beybladeType: metafield(namespace: "beyblade", key: "type") { value }
     modelNumber: metafield(namespace: "beyblade", key: "model_number") { value }
     series: metafield(namespace: "beyblade", key: "series") { value }

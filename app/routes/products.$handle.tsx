@@ -1,3 +1,5 @@
+import {campaignMsLeft, isCodeProduct} from '~/lib/campaign';
+import {CampaignCodeNote} from '~/components/Campaign';
 import {detectedCountry} from '~/lib/buyer-country';
 import {
   NO_COUNTRY_BUTTON_NOTE,
@@ -344,9 +346,15 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
       product.collections.nodes.some((c) => c.handle === sh.handle),
     ) ?? null;
 
+  // Christmas & New Year code: only on the products it works on, only while it runs.
+  const campaignCode =
+    campaignMsLeft(request) > 0 &&
+    (await isCodeProduct(storefront, product.handle));
+
   return {
     product,
     shelf,
+    campaignCode,
     // Delivery dates for the buyer's country (Oxygen geo / country cookie).
     deliveryEstimate: {
       // The buyer chose a country with the picker (cookie), not only the geo header (2026-12-23 A4).
@@ -372,6 +380,7 @@ export default function Product() {
     stockQuantity,
     deliveryEstimate,
     partsReady,
+    campaignCode,
   } = useLoaderData<typeof loader>();
   const rootData = useRouteLoaderData<RootLoader>('root');
   const isPreOrder = isPreOrderProduct(product);
@@ -477,6 +486,8 @@ export default function Product() {
               inHand={product.inHand?.value === 'true'}
             />
           </div>
+
+          {campaignCode && <CampaignCodeNote />}
 
           <Suspense fallback={null}>
             <Await resolve={partsReady} errorElement={null}>
