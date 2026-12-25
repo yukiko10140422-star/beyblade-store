@@ -122,6 +122,34 @@ export const ARTICLE_GUIDES: Readonly<Record<string, ArticleGuide>> = {
       'best-beyblade-x-combos-2026',
     ],
   },
+  'ux-22-vanish-lucifer-ww': {
+    title: 'Beyblade X Vanish Lucifer WW (UX-22): How the Barrier Works and Which Bits to Try',
+    productsHeading: 'Pre-orders',
+    productQuery: 'tag:"pre-order"',
+    cta: [
+      {label: 'Shop pre-orders', href: '/collections/pre-order'},
+      {label: 'Bits', href: '/collections/beyblade-x-bits'},
+    ],
+    related: [
+      'beyblade-x-random-booster-vol-12-bx-55',
+      'beyblade-x-new-releases-nov-dec-2026',
+      'best-beyblade-x-combos-2026',
+    ],
+  },
+  'beyblade-x-random-booster-vol-12-bx-55': {
+    title: 'Beyblade X Random Booster Vol. 12 (BX-55): All 6 Beys, the Rare and What Each One Gives You',
+    productsHeading: 'Pre-orders',
+    productQuery: 'tag:"pre-order"',
+    cta: [
+      {label: 'Shop pre-orders', href: '/collections/pre-order'},
+      {label: 'Random Boosters', href: '/collections/random-boosters'},
+    ],
+    related: [
+      'ux-22-vanish-lucifer-ww',
+      'beyblade-x-new-releases-nov-dec-2026',
+      'beyblade-x-parts-compatibility-chart',
+    ],
+  },
 };
 
 export function articleProductsQuery(g: ArticleGuide): string {

@@ -6,7 +6,8 @@
  *  - A leading <figure class="gd-media"> becomes the hero picture.
  *  - The first plain paragraph becomes the hero lead.
  *  - Every <h2> gets an id; the contents list uses data-toc or its text.
- *  - Tables get a wrapper that scrolls sideways on narrow screens.
+ *  - Tables get a wrapper that scrolls sideways on narrow screens (bar charts
+ *    already sit in one, .bx-chart).
  *  - Reading time from the words left in the body.
  */
 
@@ -162,7 +163,10 @@ export function splitArticle(contentHtml: string): ArticleParts {
 
   bodyHtml = bodyHtml.replace(
     TABLE,
-    (table) => `<div class="gd-table">${table}</div>`,
+    (table) =>
+      /^<table\b[^>]*\bbx-bars\b/i.test(table)
+        ? table
+        : `<div class="gd-table">${table}</div>`,
   );
 
   const words = textOf([leadHtml ?? '', bodyHtml].join(' '))
