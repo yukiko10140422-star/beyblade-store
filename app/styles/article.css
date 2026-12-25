@@ -69,6 +69,10 @@
       than 3 headings (no contents list), and old articles (ol, h4, figure, img, blockquote).
    3. Small reading fixes from LEARNED.md (notes under tables, phone tables, quick answer
       rows, links that do not break, focus rings). */
+/* Inter arrives late (the site loads it without blocking). Until then, use Arial resized to
+   Inter's metrics, so the swap does not re-wrap the big hero and push the page (CLS). */
+@font-face{font-family:'Inter Fallback';src:local('Arial'),local('ArialMT');ascent-override:90.44%;descent-override:22.52%;line-gap-override:0%;size-adjust:107.12%}
+.gd{font-family:Inter,'Inter Fallback',system-ui,-apple-system,'Segoe UI',sans-serif}
 .gd-crumb{margin:13px 0}
 .gd-crumb a:hover{text-decoration:underline;text-underline-offset:3px}
 @media(prefers-reduced-motion:no-preference){html:has(.gd){scroll-behavior:smooth}}
