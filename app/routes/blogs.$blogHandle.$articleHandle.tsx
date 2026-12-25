@@ -280,8 +280,10 @@ function useGuideMotion(
       // below 25% (at its scroll-margin): count that position as "here" too.
       const stop =
         parseFloat(getComputedStyle(heads[0] ?? body).scrollMarginTop) || 0;
+      // The observer's line and the marking line must be the same line, or a
+      // heading can settle between them without being reported.
+      const line = Math.round(Math.max(window.innerHeight * 0.25, stop + 8));
       const pick = () => {
-        const line = Math.max(window.innerHeight * 0.25, stop + 8);
         let id = toc[0].id;
         for (const h of heads) {
           if (h.getBoundingClientRect().top > line) break;
@@ -290,7 +292,7 @@ function useGuideMotion(
         setCurrent(id);
       };
       const sections = new IntersectionObserver(pick, {
-        rootMargin: '100000px 0px -75% 0px',
+        rootMargin: `100000px 0px ${line - window.innerHeight}px 0px`,
       });
       heads.forEach((h) => sections.observe(h));
       observers.push(sections);
