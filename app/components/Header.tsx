@@ -111,7 +111,10 @@ export function HeaderMenu({
     <nav
       aria-label="Categories"
       className={clsx(
-        isMobile ? 'flex flex-col py-2' : 'hidden items-center gap-5 xl:flex',
+        // 16px gaps until the row fits with 20px (it was 14px too wide at 1280)
+        isMobile
+          ? 'flex flex-col py-2'
+          : 'hidden items-center gap-4 min-[1360px]:gap-5 xl:flex',
       )}
     >
       {isMobile && (

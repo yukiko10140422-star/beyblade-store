@@ -27,6 +27,7 @@ export function ProductImage({
   media,
   alt,
   note,
+  square = false,
 }: {
   image: ProductVariantFragment['image'];
   media?: MediaImage[];
@@ -34,6 +35,8 @@ export function ProductImage({
   alt: string;
   /** e.g. "Photos show the actual card you will receive." */
   note?: string | null;
+  /** Square photo filling the box (part photos: square, on their own ground). */
+  square?: boolean;
 }) {
   const images: MediaImage[] =
     media && media.length > 0
@@ -78,7 +81,11 @@ export function ProductImage({
               height={current.image.height || 1400}
               loading={selected === 0 ? 'eager' : 'lazy'}
               fetchPriority={selected === 0 ? 'high' : undefined}
-              className="mx-auto block aspect-[3/4] max-h-[60vh] w-full object-contain lg:max-h-[620px]"
+              className={
+                square
+                  ? 'block aspect-square w-full rounded-[3px] object-cover'
+                  : 'mx-auto block aspect-[3/4] max-h-[60vh] w-full object-contain lg:max-h-[620px]'
+              }
             />
           </a>
         ) : (
