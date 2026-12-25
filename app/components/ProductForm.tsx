@@ -21,6 +21,7 @@ export function ProductForm({
   expectedShipDate,
   maxQuantity = 99,
   blockedReason,
+  showOptions = true,
 }: {
   productOptions: MappedProductOptions[];
   selectedVariant: ProductFragment['selectedOrFirstAvailableVariant'];
@@ -30,6 +31,8 @@ export function ProductForm({
   maxQuantity?: number;
   /** Set when the buyer's country is one the shop does not ship to. */
   blockedReason?: string;
+  /** false: the page has its own option picker (part pages). */
+  showOptions?: boolean;
 }) {
   const navigate = useNavigate();
   const {open} = useAside();
@@ -38,7 +41,7 @@ export function ProductForm({
   const max = Math.max(1, Math.min(99, maxQuantity));
   return (
     <div className="space-y-6">
-      {productOptions.map((option) => {
+      {(showOptions ? productOptions : []).map((option) => {
         if (option.optionValues.length === 1) return null;
         // Long lists (the Blade / Ratchet / Bit parts, 119–131 choices): a name
         // filter, in stock first (2026-12-23 parts item 2). Short lists as before.

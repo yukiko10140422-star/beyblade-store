@@ -33,6 +33,13 @@ import type {
 import {ProductPrice} from '~/components/ProductPrice';
 import {ProductImage} from '~/components/ProductImage';
 import {ProductForm} from '~/components/ProductForm';
+import {
+  PartColors,
+  PartGrid,
+  PartTabs,
+  usePartGroups,
+} from '~/components/PartPicker';
+import {splitPartName} from '~/lib/part-groups';
 import {StickyAtcBar} from '~/components/StickyAtcBar';
 import {ProductCard} from '~/components/ProductCard';
 import {ProductCardSkeleton} from '~/components/home/ProductCardSkeleton';
@@ -417,6 +424,15 @@ export default function Product() {
 
   const {title, descriptionHtml} = product;
 
+  // Part pages (Blade / Ratchet / Bit): choose the part and its colour by photo.
+  const isParts = isPartsHandle(product.handle);
+  const partGroups = usePartGroups(productOptions);
+  const partValue = selectedVariant.selectedOptions[0]?.value ?? '';
+  const partName = splitPartName(partValue).name;
+  const partGroup = isParts
+    ? partGroups.find((g) => g.name === partName)
+    : undefined;
+
   // Extract media images for gallery
   const mediaImages = (product.media?.nodes ?? []).filter(
     (
@@ -453,17 +469,22 @@ export default function Product() {
         ]}
       />
 
+      {isParts && <PartTabs handle={product.handle} />}
+
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-10">
-        <div className="lg:col-span-7">
+        <div className={isParts ? 'lg:col-span-6' : 'lg:col-span-7'}>
           <ProductImage
             key={product.id}
             image={selectedVariant?.image}
-            media={mediaImages}
-            alt={altText}
+            media={isParts ? undefined : mediaImages}
+            alt={isParts ? partValue : altText}
+            square={isParts}
           />
         </div>
 
-        <div className="flex flex-col gap-4 lg:col-span-5">
+        <div
+          className={`flex flex-col gap-4 ${isParts ? 'lg:col-span-6' : 'lg:col-span-5'}`}
+        >
           {(model || series) && (
             <span className="text-[13px] text-chrome-400">
               {model && <span className="font-mono">{model}</span>}
@@ -472,7 +493,16 @@ export default function Product() {
             </span>
           )}
           <h1 className="m-0 text-[22px] font-bold leading-tight text-chrome-200 md:text-[28px]">
-            {title}
+            {isParts ? (
+              <>
+                <span className="mb-1 block text-[13px] font-normal text-chrome-400">
+                  {title}
+                </span>{' '}
+                {partName}
+              </>
+            ) : (
+              title
+            )}
           </h1>
           <div className="flex flex-wrap items-baseline gap-3">
             <ProductPrice
@@ -486,6 +516,10 @@ export default function Product() {
               inHand={product.inHand?.value === 'true'}
             />
           </div>
+
+          {partGroup && (
+            <PartColors group={partGroup} selected={partValue} />
+          )}
 
           {campaignCode && <CampaignCodeNote />}
 
@@ -505,6 +539,9 @@ export default function Product() {
             <Suspense
               fallback={
                 <ProductForm
+                  // a new colour starts at quantity 1 (its stock can be lower)
+                  key={isParts ? selectedVariant.id : product.id}
+                  showOptions={!isParts}
                   productOptions={productOptions}
                   selectedVariant={selectedVariant}
                   isPreOrder={isPreOrder}
@@ -519,6 +556,9 @@ export default function Product() {
               <Await resolve={stockQuantity} errorElement={null}>
                 {(q) => (
                   <ProductForm
+                    // a new colour starts at quantity 1 (its stock can be lower)
+                    key={isParts ? selectedVariant.id : product.id}
+                    showOptions={!isParts}
                     productOptions={productOptions}
                     selectedVariant={selectedVariant}
                     isPreOrder={isPreOrder}
@@ -539,6 +579,8 @@ export default function Product() {
           <ReturnsNote />
         </div>
       </div>
+
+      {isParts && <PartGrid groups={partGroups} current={partName} />}
 
       <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10">
         <div className="flex flex-col gap-8 lg:col-span-8">
@@ -588,7 +630,7 @@ export default function Product() {
         isPreOrder={isPreOrder}
         blocked={Boolean(blockedReason)}
         selectedVariant={selectedVariant}
-        productTitle={title}
+        productTitle={isParts ? partValue : title}
         productImage={selectedVariant?.image}
       />
     </div>
