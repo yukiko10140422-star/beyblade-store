@@ -101,8 +101,9 @@ export function ProductCard({product, loading}: ProductCardProps) {
         <span className="line-clamp-2 text-[12.5px] font-semibold leading-snug text-chrome-200 md:text-sm">
           {product.title}
         </span>
+        {/* relative: the hidden "Was" (absolute) must stay inside rows that scroll sideways. */}
         {was ? (
-          <div className="mt-1.5 flex flex-wrap items-baseline gap-x-[7px] gap-y-0.5 text-sm font-bold text-chrome-200 md:text-base">
+          <div className="relative mt-1.5 flex flex-wrap items-baseline gap-x-[7px] gap-y-0.5 text-sm font-bold text-chrome-200 md:text-base">
             <Money as="span" data={product.priceRange.minVariantPrice} />
             <s className="text-[0.86em] font-normal text-chrome-600">
               <span className="sr-only">Was </span>
