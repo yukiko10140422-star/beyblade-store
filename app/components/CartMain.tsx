@@ -5,7 +5,7 @@ import {Link} from 'react-router';
 import type {CartApiQueryFragment} from 'storefrontapi.generated';
 import {useAside} from '~/components/Aside';
 import {CartLineItem, type CartLine} from '~/components/CartLineItem';
-import {CartSummary} from './CartSummary';
+import {CartCheckoutActions, CartSummary} from './CartSummary';
 import {ExpressUpgradeBar} from './ExpressUpgradeBar';
 
 import {LockIcon} from '~/components/icons';
@@ -50,7 +50,8 @@ export function CartMain({layout, cart: originalCart}: CartMainProps) {
       className="flex flex-col h-full"
     >
       <CartEmpty hidden={linesCount} layout={layout} />
-      <div className="flex-1 overflow-y-auto">
+      {/* One scrolling column; in the drawer the checkout button stays below it. */}
+      <div className={layout === 'aside' ? 'min-h-0 flex-1 overflow-y-auto' : ''}>
         <ul className="divide-y divide-vault-700">
           {lines.map((line) => {
             if ('parentRelationship' in line && line.parentRelationship?.parent)
@@ -65,16 +66,21 @@ export function CartMain({layout, cart: originalCart}: CartMainProps) {
             );
           })}
         </ul>
+        {cartHasItems && (
+          <>
+            <ExpressUpgradeBar
+              subtotal={parseFloat(cart?.cost?.subtotalAmount?.amount ?? '0')}
+              currencyCode={cart?.cost?.subtotalAmount?.currencyCode}
+              quantity={cart?.totalQuantity ?? 0}
+            />
+            <CartSummary cart={cart} layout={layout} />
+          </>
+        )}
       </div>
-      {cartHasItems && (
-        <>
-          <ExpressUpgradeBar
-            subtotal={parseFloat(cart?.cost?.subtotalAmount?.amount ?? '0')}
-            currencyCode={cart?.cost?.subtotalAmount?.currencyCode}
-            quantity={cart?.totalQuantity ?? 0}
-          />
-          <CartSummary cart={cart} layout={layout} />
-        </>
+      {cartHasItems && layout === 'aside' && (
+        <div className="border-t border-vault-700 pt-3">
+          <CartCheckoutActions checkoutUrl={cart?.checkoutUrl} />
+        </div>
       )}
     </section>
   );

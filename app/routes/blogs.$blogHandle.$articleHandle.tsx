@@ -1,5 +1,5 @@
 import {useEffect, useMemo, useRef, useState} from 'react';
-import {Link, useLoaderData} from 'react-router';
+import {Link, useFetcher, useLoaderData} from 'react-router';
 import type {Route} from './+types/blogs.$blogHandle.$articleHandle';
 import {Image} from '@shopify/hydrogen';
 import {SITE_URL} from '~/lib/constants';
@@ -20,6 +20,8 @@ import {
   shareImageMeta,
 } from '~/lib/article-ld';
 import {withLivePrices} from '~/lib/article-live';
+import {withTopProducts} from '~/lib/article-shop';
+import {useAside} from '~/components/Aside';
 import {
   ARTICLE_GUIDES,
   ARTICLE_UPDATED,
@@ -142,7 +144,11 @@ async function loadCriticalData({context, request, params}: Route.LoaderArgs) {
     // JSON-LD image: the article's own picture only (12-25 audit).
     ldImage: article.image?.url ?? firstBodyImage(contentHtml) ?? null,
     shareImage: articleShareImage(article.image?.url, contentHtml),
-    parts: splitArticle(html),
+    parts: splitArticle(
+      guide?.shopAtTop
+        ? withTopProducts(html, guide.productsHeading, products)
+        : html,
+    ),
     blogHandle,
     blogTitle: blogLabel(blogHandle, blog.title),
     guide: guide
@@ -233,6 +239,20 @@ function GuideArticle({
   const mediaHtmlProp = useMemo(() => ({__html: mediaHtml ?? ''}), [mediaHtml]);
   const bodyHtmlProp = useMemo(() => ({__html: bodyHtml}), [bodyHtml]);
 
+  // "Add these 3 parts": the form is part of the article's HTML. Sent in the
+  // background, then the cart opens.
+  const adder = useFetcher();
+  const {open} = useAside();
+  const onSubmit = (e: React.FormEvent<HTMLDivElement>) => {
+    const form = e.target as HTMLFormElement;
+    if (!form.matches('form[data-add-combo]')) return;
+    e.preventDefault();
+    const data = new FormData(form);
+    data.delete('redirectTo'); // stay on the article
+    void adder.submit(data, {method: 'post', action: '/cart'});
+    open('cart');
+  };
+
   useGuideMotion(bodyRef, showToc ? toc : NO_TOC, setCurrent);
 
   return (
@@ -303,6 +323,7 @@ function GuideArticle({
         <div
           ref={bodyRef}
           className="gd-body"
+          onSubmit={onSubmit}
           dangerouslySetInnerHTML={bodyHtmlProp}
         />
       </div>

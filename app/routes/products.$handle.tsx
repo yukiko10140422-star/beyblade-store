@@ -45,6 +45,7 @@ import {StickyAtcBar} from '~/components/StickyAtcBar';
 import {ProductCard} from '~/components/ProductCard';
 import {ProductCardSkeleton} from '~/components/home/ProductCardSkeleton';
 import {PaymentMethods} from '~/components/PaymentMethods';
+import {SimilarInStock} from '~/components/SimilarInStock';
 import {
   DeliveryBox,
   EbayTrustLine,
@@ -408,6 +409,12 @@ export default function Product() {
   } = useLoaderData<typeof loader>();
   const rootData = useRouteLoaderData<RootLoader>('root');
   const isPreOrder = isPreOrderProduct(product);
+  // Days after dispatch, for a buyer in a country we ship to (US by default).
+  const transit = deliveryEstimate.standard?.transitDays;
+  const afterShip =
+    deliveryEstimate.shipsHere && transit != null
+      ? `about ${transit} days to ${deliveryEstimate.countryCode === 'US' ? 'the US' : deliveryEstimate.destination} (estimate)`
+      : null;
   const isRandom =
     product.tags?.some((t) => t.toLowerCase() === 'random-assortment') ?? false;
   const blockedReason = deliveryEstimate.shipsHere
@@ -505,7 +512,7 @@ export default function Product() {
         </div>
 
         <div
-          className={`flex flex-col gap-4 ${isParts ? 'lg:col-span-6' : 'lg:col-span-5'}`}
+          className={`flex flex-col gap-4 ${isParts ? 'lg:col-span-6' : 'lg:sticky lg:top-24 lg:col-span-5 lg:self-start'}`}
         >
           {isParts && (
             <span className="text-[13px] text-chrome-400">{title}</span>
@@ -548,17 +555,6 @@ export default function Product() {
             <PartColors group={partGroup} selected={partValue} />
           )}
 
-          {campaignCode && <CampaignCodeNote />}
-
-          <Suspense fallback={null}>
-            <Await resolve={partsReady} errorElement={null}>
-              {(ready) => (ready ? <BuilderLink /> : null)}
-            </Await>
-          </Suspense>
-
-          {/* Key facts before Add to cart: model number and version. */}
-          <KeyFacts product={product} />
-
           {/* Add to cart (observed by StickyAtcBar) */}
           {isRandom && <RandomNote />}
 
@@ -575,6 +571,7 @@ export default function Product() {
                   expectedShipDate={
                     product.expectedShipDate?.value ?? undefined
                   }
+                  afterShip={afterShip}
                   maxQuantity={defaultMax}
                   blockedReason={blockedReason}
                 />
@@ -592,6 +589,7 @@ export default function Product() {
                     expectedShipDate={
                       product.expectedShipDate?.value ?? undefined
                     }
+                    afterShip={afterShip}
                     maxQuantity={q ?? defaultMax}
                     blockedReason={blockedReason}
                   />
@@ -599,8 +597,18 @@ export default function Product() {
               </Await>
             </Suspense>
           </div>
+          {campaignCode && <CampaignCodeNote />}
+          <Suspense fallback={null}>
+            <Await resolve={partsReady} errorElement={null}>
+              {(ready) => (ready ? <BuilderLink /> : null)}
+            </Await>
+          </Suspense>
+          {!isParts && !isPreOrder && selectedVariant?.availableForSale === false && (
+            <SimilarInStock related={relatedProducts} shelf={shelfProducts} />
+          )}
           <PaymentMethods settings={rootData?.header?.shop.paymentSettings} />
           <EbayTrustLine />
+          <KeyFacts product={product} />
 
           <DeliveryBox estimate={deliveryEstimate} preOrder={isPreOrder} />
           <ReturnsNote />

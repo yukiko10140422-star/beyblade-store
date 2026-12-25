@@ -23,6 +23,8 @@ export interface ArticleGuide {
   titleExclude?: RegExp;
   cta: GuideLink[];
   related: string[];
+  /** Also show three of the products right under the first answer (2026-12-26). */
+  shopAtTop?: boolean;
 }
 
 export const GUIDE_BLOG = 'ニュース';
@@ -51,6 +53,7 @@ export const ARTICLE_GUIDES: Readonly<Record<string, ArticleGuide>> = {
     title: 'Best Beyblade X Combos 2026: Stock and Tournament Builds',
     productsHeading: 'Single Beyblades in stock',
     productQuery: 'tag:"single-bey"',
+    shopAtTop: true,
     cta: [
       {label: 'Shop single Beyblades', href: '/collections/single-beys'},
       {label: 'Blades', href: '/collections/beyblade-x-blades'},
@@ -61,6 +64,7 @@ export const ARTICLE_GUIDES: Readonly<Record<string, ArticleGuide>> = {
       'beyblade-x-parts-compatibility-chart',
       'beyblade-x-new-releases-nov-dec-2026',
       'takara-tomy-vs-hasbro-beyblades-comparison',
+      'best-beyblade-x-bits-by-type',
     ],
   },
   'beyblade-x-parts-compatibility-chart': {
@@ -76,6 +80,7 @@ export const ARTICLE_GUIDES: Readonly<Record<string, ArticleGuide>> = {
       'best-beyblade-x-combos-2026',
       'takara-tomy-vs-hasbro-beyblades-comparison',
       'beyblade-x-new-releases-nov-dec-2026',
+      'best-beyblade-x-bits-by-type',
     ],
   },
   'takara-tomy-vs-hasbro-beyblades-comparison': {
@@ -90,6 +95,7 @@ export const ARTICLE_GUIDES: Readonly<Record<string, ArticleGuide>> = {
       'how-to-tell-authentic-beyblade-spotting-fakes',
       'best-beyblade-x-combos-2026',
       'beyblade-x-parts-compatibility-chart',
+      'how-to-buy-beyblade-x-from-japan',
     ],
   },
   'how-to-tell-authentic-beyblade-spotting-fakes': {
@@ -140,6 +146,51 @@ export const ARTICLE_GUIDES: Readonly<Record<string, ArticleGuide>> = {
       'wbba-exclusive-beyblade-collectors-guide',
       'beyblade-x-new-releases-nov-dec-2026',
       'best-beyblade-x-combos-2026',
+    ],
+  },
+  // The three guides below may not be published yet: nothing links to them
+  // until Shopify returns them (loadRelated in the article route).
+  'how-to-buy-beyblade-x-from-japan': {
+    title: 'How to Buy Beyblade X From Japan: Duties, Delivery and Returns',
+    productsHeading: 'Takara Tomy starters in stock',
+    productQuery: 'tag:"starter"',
+    cta: [
+      {label: 'Shop Takara Tomy starters', href: '/collections/starters'},
+      {label: 'All Beyblade X', href: '/collections/beyblade-x'},
+    ],
+    related: [
+      'takara-tomy-vs-hasbro-beyblades-comparison',
+      'beyblade-x-stadiums-compared',
+      'how-to-tell-authentic-beyblade-spotting-fakes',
+    ],
+  },
+  'beyblade-x-stadiums-compared': {
+    title: 'Takara Tomy Beyblade X Stadiums Compared',
+    productsHeading: 'Stadiums in stock',
+    productQuery: 'tag:"stadium"',
+    cta: [
+      {label: 'Shop stadiums', href: '/collections/stadiums'},
+      {label: 'Launchers', href: '/collections/launchers-accessories'},
+    ],
+    related: [
+      'how-to-buy-beyblade-x-from-japan',
+      'best-beyblade-x-combos-2026',
+      'takara-tomy-vs-hasbro-beyblades-comparison',
+    ],
+  },
+  'best-beyblade-x-bits-by-type': {
+    title: 'Best Beyblade X Bits by Type',
+    productsHeading: 'Beyblade X parts in stock',
+    productQuery: 'tag:"beyblade-x-part-single"',
+    cta: [
+      {label: 'Shop Bits', href: '/collections/beyblade-x-bits'},
+      {label: 'Ratchets', href: '/collections/beyblade-x-ratchets'},
+      {label: 'Blades', href: '/collections/beyblade-x-blades'},
+    ],
+    related: [
+      'beyblade-x-parts-compatibility-chart',
+      'best-beyblade-x-combos-2026',
+      'beyblade-x-stadiums-compared',
     ],
   },
   'ux-22-vanish-lucifer-ww': {

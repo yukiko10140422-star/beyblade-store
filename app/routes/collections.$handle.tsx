@@ -441,12 +441,12 @@ function FilterBar({
           role="group"
           aria-label="Filter by type"
         >
-          <span className="text-chrome-500 text-xs font-heading mr-1">Type</span>
+          <span className="text-chrome-400 text-sm font-heading mr-1">Type</span>
           <button
             aria-pressed={!activeType}
             onClick={() => setParam('type', null)}
             className={clsx(
-              'text-[10px] font-heading px-3 py-1.5 rounded-[4px] border transition-all',
+              'min-h-[44px] text-sm font-heading px-3 rounded-[4px] border transition-all',
               !activeType
                 ? 'border-silver-400/40 bg-silver-400/10 text-silver-400'
                 : 'border-vault-600 text-chrome-500 hover:border-vault-500 hover:text-chrome-300',
@@ -462,7 +462,7 @@ function FilterBar({
                 aria-pressed={isActive}
                 onClick={() => setParam('type', isActive ? null : type)}
                 className={clsx(
-                  'text-[10px] font-heading px-3 py-1.5 rounded-[4px] border transition-all',
+                  'min-h-[44px] text-sm font-heading px-3 rounded-[4px] border transition-all',
                   isActive
                     ? 'border-holo-500 bg-holo-50 text-holo-600'
                     : 'border-vault-600 text-chrome-500 hover:border-vault-500 hover:text-chrome-300',
@@ -479,7 +479,7 @@ function FilterBar({
       <div className="flex items-center gap-2 sm:ml-auto">
         <label
           htmlFor="collection-sort"
-          className="text-chrome-500 text-xs font-heading"
+          className="text-chrome-400 text-sm font-heading"
         >
           Sort
         </label>
@@ -490,7 +490,7 @@ function FilterBar({
             const val = e.target.value;
             setParam('sort', val === sortToParam(SORT_OPTIONS[0]) ? null : val);
           }}
-          className="bg-vault-800 border border-vault-600 rounded-[4px] px-3 py-1.5 text-xs text-chrome-300 font-heading focus:outline-none focus:border-silver-400/50 transition-colors cursor-pointer"
+          className="bg-vault-800 border border-vault-600 rounded-[4px] h-11 px-3 text-base text-chrome-300 font-heading focus:outline-none focus:border-silver-400/50 transition-colors cursor-pointer"
         >
           {SORT_OPTIONS.map((option) => (
             <option key={sortToParam(option)} value={sortToParam(option)}>

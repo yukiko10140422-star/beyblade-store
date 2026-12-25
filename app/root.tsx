@@ -293,36 +293,74 @@ export default function App() {
 
 export function ErrorBoundary() {
   const error = useRouteError();
-  let errorMessage = 'Unknown error';
-  let errorStatus = 500;
+  // Header, menu, search and footer around a "not found" page (owner
+  // 2026-12-26), when the root data was read. Other errors stay plain: they may
+  // come from the layout itself.
+  const data = useRouteLoaderData<RootLoader>('root');
+  const response = isRouteErrorResponse(error) ? error : null;
+  const errorStatus = response?.status ?? 500;
+  const notFound = errorStatus === 404;
+  const errorMessage = response
+    ? (response.data?.message ?? response.data)
+    : error instanceof Error
+      ? error.message
+      : 'Unknown error';
 
-  if (isRouteErrorResponse(error)) {
-    errorMessage = error?.data?.message ?? error.data;
-    errorStatus = error.status;
-  } else if (error instanceof Error) {
-    errorMessage = error.message;
-  }
-
-  return (
-    <div className="min-h-screen bg-vault-900 flex items-center justify-center px-4">
-      <div className="text-center max-w-md">
-        <h1 className="mb-2 text-4xl font-bold text-chrome-200">
-          {errorStatus}
-        </h1>
-        <title>{`${errorStatus === 404 ? 'Page not found' : 'Something went wrong'} | Tokyo Spin Vault`}</title>
-        <h2 className="font-heading text-xl text-chrome-200 mb-6">
-          {errorStatus === 404 ? 'Page not found' : 'Something went wrong'}
-        </h2>
-        {errorMessage && (
-          <p className="text-chrome-500 text-sm mb-8">{errorMessage}</p>
-        )}
-        <a
-          href="/"
-          className="inline-flex items-center gap-2 bg-silver-500 hover:bg-silver-400 text-white font-heading text-sm px-6 py-3 rounded-[4px] transition-all"
+  const page = (
+    <div className="mx-auto flex max-w-xl flex-col items-center px-4 py-14 text-center md:py-20">
+      <title>{`${notFound ? 'Page not found' : 'Something went wrong'} | Tokyo Spin Vault`}</title>
+      <p className="m-0 text-sm text-chrome-400">{errorStatus}</p>
+      <h1 className="mb-3 mt-1 text-[26px] font-bold text-chrome-200 md:text-[32px]">
+        {notFound ? 'Page not found' : 'Something went wrong'}
+      </h1>
+      {notFound ? (
+        <p className="mb-6 mt-0 text-[15px]">
+          The address may have changed, or the item is no longer listed. Try a
+          search or the menu.
+        </p>
+      ) : (
+        errorMessage && (
+          <p className="mb-6 mt-0 text-sm text-chrome-500">{errorMessage}</p>
+        )
+      )}
+      {notFound && (
+        <form
+          method="get"
+          action="/search"
+          role="search"
+          className="mb-6 flex w-full gap-2"
         >
-          Back to the home page
-        </a>
-      </div>
+          <input
+            type="search"
+            name="q"
+            aria-label="Search"
+            placeholder="Search"
+            className="h-11 min-w-0 flex-1 rounded-[4px] border border-[#8F897D] bg-white px-3 text-base text-chrome-200"
+          />
+          <button
+            type="submit"
+            className="h-11 rounded-[4px] bg-holo-500 px-5 text-[15px] font-semibold text-white hover:bg-holo-600"
+          >
+            Search
+          </button>
+        </form>
+      )}
+      <a
+        href="/"
+        className="inline-flex items-center gap-2 bg-silver-500 hover:bg-silver-400 text-white font-heading text-sm px-6 py-3 rounded-[4px] transition-all"
+      >
+        Back to the home page
+      </a>
     </div>
+  );
+  if (!data || !response) return page;
+  return (
+    <Analytics.Provider
+      cart={data.cart}
+      shop={data.shop}
+      consent={data.consent}
+    >
+      <PageLayout {...data}>{page}</PageLayout>
+    </Analytics.Provider>
   );
 }

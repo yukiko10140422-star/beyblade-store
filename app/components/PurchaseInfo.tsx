@@ -130,82 +130,114 @@ export function DeliveryBox({
           from Japan, with tracking.
         </Row>
       )}
-      {estimate.standardLine && (
-        <Row icon={<TruckIcon />}>
-          <b className="font-semibold text-chrome-200">
-            {estimate.standardLine.headline}
-          </b>{' '}
-          {estimate.standardLine.detail}
-        </Row>
-      )}
-      <Row icon={<TruckIcon />}>
-        <ShipToPicker />
-      </Row>
-      {s && (
+      {/* One line for the standard way; the rest opens below (2026-12-26). */}
+      {(estimate.standardLine || s) && (
         <Row icon={<CalendarIcon />}>
-          <span>
-            Standard: {s.methodLabel}
-            {s.transitDays != null && (
-              <>
-                {' '}
-                — about {s.transitDays} days to {estimate.destination} after
-                dispatch (Japan Post standard)
-              </>
-            )}
+          <b className="font-semibold text-chrome-200">
+            {estimate.standardLine?.headline ??
+              `Standard shipping to ${estimate.destination}`}
             .
-            {!preOrder && s.around && (
-              <>
-                {' '}
-                Estimated delivery:{' '}
-                <b className="font-semibold text-chrome-200">{s.around}</b>.
-              </>
-            )}
-          </span>
+          </b>
+          {preOrder
+            ? s?.transitDays != null &&
+              ` About ${s.transitDays} days after it ships (estimate).`
+            : s?.around && ` Estimated delivery: ${s.around}.`}
         </Row>
-      )}
-      {EXPRESS_OPTIONS.length > 0 && (
-        <ul className="m-0 flex list-none flex-col gap-1 p-0 pl-[30px]">
-          {EXPRESS_OPTIONS.map((o) => {
-            const days = preOrder
-              ? null
-              : optionHandlingDays(o, estimate.handlingDays);
-            const around = preOrder
-              ? null
-              : arrivalAround(days, estimate.emsTransitDays);
-            const carrier =
-              estimate.express?.carrierLabel ?? SHIPPING_METHODS.ems.label;
-            return (
-              <li key={o.label}>
-                <b className="font-semibold text-chrome-200">{o.label}</b> (
-                {carrier}):{' '}
-                {expressFromText(
-                  o,
-                  estimate.express ? estimate.countryCode : null,
-                )}
-                {estimate.express
-                  ? ` to ${estimate.destination}`
-                  : ', depending on destination'}
-                {days != null && `, ships within ${days} business days`}
-                {around ? `, estimated delivery ${around}` : ''}.
-              </li>
-            );
-          })}
-          <li className="text-chrome-400">
-            Exact price at checkout (depends on destination and parcel weight).
-          </li>
-          <ExpressUpgradeNote />
-        </ul>
       )}
       <DutiesRow />
-      <Row icon={<ReturnIcon />}>
-        <span>
-          Shipping options and costs for your country are shown at checkout,
-          before you pay.{' '}
-          <Link to="/shipping" className="text-holo-500 hover:underline">
-            Shipping
-          </Link>
-        </span>
-      </Row>
+      <details className="group rounded-[4px] border border-vault-700 bg-white">
+        <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3 px-3 text-sm font-semibold text-holo-500 [&::-webkit-details-marker]:hidden">
+          Express, other countries and shipping details
+          <span aria-hidden="true" className="transition-transform group-open:rotate-180">
+            &#9662;
+          </span>
+        </summary>
+        <div className="flex flex-col gap-2 px-3 pb-3 pt-1">
+          {estimate.standardLine && (
+            <Row icon={<TruckIcon />}>
+              {estimate.standardLine.headline} {estimate.standardLine.detail}
+            </Row>
+          )}
+          <Row icon={<TruckIcon />}>
+            <ShipToPicker />
+          </Row>
+          {s && (
+            <Row icon={<CalendarIcon />}>
+              <span>
+                Standard: {s.methodLabel}
+                {s.transitDays != null && (
+                  <>
+                    {' '}
+                    — about {s.transitDays} days to {estimate.destination} after
+                    dispatch (Japan Post standard)
+                  </>
+                )}
+                .
+                {!preOrder && s.around && (
+                  <>
+                    {' '}
+                    Estimated delivery:{' '}
+                    <b className="font-semibold text-chrome-200">{s.around}</b>.
+                  </>
+                )}
+              </span>
+            </Row>
+          )}
+          {EXPRESS_OPTIONS.length > 0 && (
+            <ul className="m-0 flex list-none flex-col gap-1 p-0 pl-[30px]">
+              {EXPRESS_OPTIONS.filter(
+                // Priority handling is packed within its own days: named only when
+                // that is sooner than this item ships anyway.
+                (o) =>
+                  o.handling === 'item' ||
+                  (!preOrder &&
+                    estimate.handlingDays != null &&
+                    estimate.handlingDays > o.handling),
+              ).map((o) => {
+                const days = preOrder
+                  ? null
+                  : optionHandlingDays(o, estimate.handlingDays);
+                const around = preOrder
+                  ? null
+                  : arrivalAround(days, estimate.emsTransitDays);
+                const carrier =
+                  estimate.express?.carrierLabel ?? SHIPPING_METHODS.ems.label;
+                return (
+                  <li key={o.label}>
+                    <b className="font-semibold text-chrome-200">{o.label}</b> (
+                    {carrier}):{' '}
+                    {expressFromText(
+                      o,
+                      estimate.express ? estimate.countryCode : null,
+                    )}
+                    {estimate.express
+                      ? ` to ${estimate.destination}`
+                      : ', depending on destination'}
+                    {days != null &&
+                      (o.handling === 'item'
+                        ? `, ships within ${days} business days`
+                        : `, ships within ${days} business days instead of ${estimate.handlingDays}`)}
+                    {around ? `, estimated delivery ${around}` : ''}.
+                  </li>
+                );
+              })}
+              <li className="text-chrome-400">
+                Exact price at checkout (depends on destination and parcel weight).
+              </li>
+              <ExpressUpgradeNote />
+            </ul>
+          )}
+          <Row icon={<ReturnIcon />}>
+            <span>
+              Shipping options and costs for your country are shown at checkout,
+              before you pay.{' '}
+              <Link to="/shipping" className="text-holo-500 hover:underline">
+                Shipping
+              </Link>
+            </span>
+          </Row>
+        </div>
+      </details>
     </div>
   );
 }

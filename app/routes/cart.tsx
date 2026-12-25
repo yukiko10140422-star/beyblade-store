@@ -3,6 +3,7 @@ import type {Route} from './+types/cart';
 import type {CartQueryDataReturn} from '@shopify/hydrogen';
 import {CartForm} from '@shopify/hydrogen';
 import {CartMain} from '~/components/CartMain';
+import {addLinesOrNewCart} from '~/lib/cart-add';
 import {keepOwnLines} from '~/lib/own-lines';
 
 export const meta: Route.MetaFunction = () => {
@@ -28,7 +29,8 @@ export async function action({request, context}: Route.ActionArgs) {
   switch (action) {
     case CartForm.ACTIONS.LinesAdd:
       // Only this site's products (shared storefront).
-      result = await cart.addLines(
+      result = await addLinesOrNewCart(
+        cart,
         await keepOwnLines(context.storefront, inputs.lines),
       );
       break;

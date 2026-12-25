@@ -131,7 +131,7 @@ export function Aside({
             {heading}
           </h3>
           <button
-            className="flex items-center justify-center w-8 h-8 rounded-[4px] text-chrome-400 hover:text-holo-500 hover:bg-vault-800 transition-colors"
+            className="flex items-center justify-center w-11 h-11 -mr-2 rounded-[4px] text-chrome-400 hover:text-holo-500 hover:bg-vault-800 transition-colors"
             onClick={close}
             aria-label="Close"
           >

@@ -155,3 +155,8 @@
 .gd-body .bx-next{margin:0}
 /* phones: charts with few columns give the name column more room (names touched the first number) */
 @media(max-width:767px){.bx-bars:not(:has(thead th:nth-child(5))) thead th:first-child{width:34%}}
+/* shop blocks (2026-12-26): three products under the first answer, one button per combo */
+.gd-body .bx-shop{margin:0 0 20px}.gd-body .bx-shop>p{margin:0 0 10px;font-size:15px;font-weight:700;color:var(--ink)}.bx-shop>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.gd-body .bx-shop a{display:flex;flex-direction:column;gap:6px;background:var(--white);border:1px solid var(--rule);border-radius:4px;padding:10px;text-decoration:none;color:var(--ink);font-size:14px;line-height:1.35}.gd-body .bx-shop a:hover{border-color:var(--acc)}.gd-body .bx-shop img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:contain;margin:0}.bx-shop span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-weight:600}.bx-shop b{margin-top:auto;font-variant-numeric:tabular-nums}
+.bx-add{grid-column:1/-1;margin:4px 0 0}.bx-add button{min-height:44px;padding:0 22px;border:0;border-radius:4px;background:var(--acc);color:#fff;font:inherit;font-weight:600;cursor:pointer}.bx-add button:hover{background:#5E460B}
+@media(max-width:767px){.bx-shop>div{gap:8px}.gd-body .bx-shop a{padding:8px;font-size:13px}.bx-add button{width:100%}}

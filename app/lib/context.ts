@@ -1,4 +1,4 @@
-import {createHydrogenContext} from '@shopify/hydrogen';
+import {cartSetIdDefault, createHydrogenContext} from '@shopify/hydrogen';
 import type {
   CountryCode,
   LanguageCode,
@@ -39,6 +39,9 @@ function getLocaleFromRequest(request: Request): {
 
   return {language, country: 'US' as CountryCode};
 }
+
+/** Two weeks. */
+const CART_COOKIE_SECONDS = 60 * 60 * 24 * 14;
 
 // Define the additional context object
 const additionalContext = {
@@ -98,6 +101,13 @@ export async function createHydrogenRouterContext(
       i18n: getLocaleFromRequest(request),
       cart: {
         queryFragment: `${MONEY_FRAGMENT}\n${CART_QUERY_FRAGMENT}`,
+        // Keep the cart after the browser is closed (owner 2026-12-26). The
+        // cookie holds only Shopify's cart id; no other data is added.
+        setId: cartSetIdDefault({
+          maxage: CART_COOKIE_SECONDS,
+          secure: true,
+          samesite: 'Lax',
+        }),
       },
     },
     additionalContext,

@@ -2,6 +2,7 @@ import {Link} from 'react-router';
 import {Image, Money} from '@shopify/hydrogen';
 import type {MoneyV2} from '@shopify/hydrogen/storefront-api-types';
 import {parseHandlingDays} from '~/lib/delivery-estimate';
+import {cardLabels, hasPriceRange} from '~/lib/card-labels';
 import {handlingLabel} from '~/lib/shipping';
 
 type MetaValue = {value: string} | null | undefined;
@@ -70,7 +71,7 @@ export function ProductCard({product, loading}: ProductCardProps) {
       prefetch="intent"
       className="group flex flex-col overflow-hidden rounded-[4px] border border-vault-700 bg-white hover:border-holo-500"
     >
-      <div className="aspect-square border-b border-vault-700 bg-white">
+      <div className="relative aspect-square border-b border-vault-700 bg-white">
         {product.featuredImage ? (
           <Image
             data={product.featuredImage}
@@ -85,6 +86,7 @@ export function ProductCard({product, loading}: ProductCardProps) {
             No photo yet
           </div>
         )}
+        <PhotoLabels labels={cardLabels(product)} />
       </div>
       <div className="flex flex-col gap-1 px-2.5 pb-3 pt-2 md:px-3.5 md:pb-3.5 md:pt-3">
         {(model || series) && (
@@ -114,10 +116,10 @@ export function ProductCard({product, loading}: ProductCardProps) {
             </span>
           </div>
         ) : (
-          <Money
-            data={product.priceRange.minVariantPrice}
-            className="mt-1.5 text-sm font-bold text-chrome-200 md:text-base"
-          />
+          <span className="mt-1.5 text-sm font-bold text-chrome-200 md:text-base">
+            {hasPriceRange(product.priceRange) && 'From '}
+            <Money as="span" data={product.priceRange.minVariantPrice} />
+          </span>
         )}
         {isPreOrder ? (
           <span className="text-xs text-chrome-400">
@@ -132,5 +134,22 @@ export function ProductCard({product, loading}: ProductCardProps) {
         )}
       </div>
     </Link>
+  );
+}
+
+/** On the photo's corner; the photo keeps its size. */
+function PhotoLabels({labels}: {labels: string[]}) {
+  if (!labels.length) return null;
+  return (
+    <span className="absolute left-1.5 top-1.5 flex flex-col items-start gap-1">
+      {labels.map((l) => (
+        <span
+          key={l}
+          className="rounded-[3px] bg-[#1B2230] px-1.5 py-0.5 text-[12px] font-semibold leading-tight text-white"
+        >
+          {l}
+        </span>
+      ))}
+    </span>
   );
 }

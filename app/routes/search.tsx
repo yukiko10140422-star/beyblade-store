@@ -1,4 +1,4 @@
-import {useLoaderData} from 'react-router';
+import {Link, useLoaderData} from 'react-router';
 import type {Route} from './+types/search';
 import {getPaginationVariables, Analytics} from '@shopify/hydrogen';
 import {SearchForm} from '~/components/SearchForm';
@@ -8,11 +8,18 @@ import {
   type PredictiveSearchReturn,
   getEmptyPredictiveSearchResult,
 } from '~/lib/search';
+import {
+  HASBRO_NAMES,
+  correctSearch,
+  hasbroSearch,
+  vocabulary,
+} from '~/lib/search-help';
 import type {
   RegularSearchQuery,
   PredictiveSearchQuery,
 } from 'storefrontapi.generated';
 import {
+  PARTS_BUILDER,
   SHELVES,
   SITE,
   isOwnBlog,
@@ -56,8 +63,9 @@ export async function loader({request, context}: Route.LoaderArgs) {
  * Renders the /search route
  */
 export default function SearchPage() {
-  const {type, term, result, error} = useLoaderData<typeof loader>();
-  if (type === 'predictive') return null;
+  const data = useLoaderData<typeof loader>();
+  if (data.type === 'predictive') return null;
+  const {term, result, error, help} = data;
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-8 md:py-16">
@@ -85,6 +93,28 @@ export default function SearchPage() {
         )}
       </SearchForm>
       {error && <p className="text-danger-500 text-sm mb-4">{error}</p>}
+      {help && (
+        <p role="status" className="mb-6 text-[15px] text-chrome-300">
+          {help.kind === 'hasbro' ? (
+            <>
+              {help.from} is Hasbro’s name for{' '}
+              <b className="font-semibold text-chrome-200">{help.to}</b>. These
+              are the Takara Tomy versions.
+            </>
+          ) : (
+            <>
+              Nothing matches &ldquo;{term}&rdquo;. Did you mean{' '}
+              <Link
+                to={`/search?q=${encodeURIComponent(help.to)}`}
+                className="font-semibold text-holo-500 underline underline-offset-2"
+              >
+                {help.to}
+              </Link>
+              ? Showing those results.
+            </>
+          )}
+        </p>
+      )}
       {!term || !result?.total ? (
         <div className="text-chrome-500 text-sm">
           {term ? (
@@ -262,17 +292,79 @@ export const SEARCH_QUERY = `#graphql
 /**
  * Regular search fetcher
  */
-async function regularSearch({
-  request,
-  context,
-}: Pick<
-  Route.LoaderArgs,
-  'request' | 'context'
->): Promise<RegularSearchReturn> {
+async function regularSearch(
+  args: Pick<Route.LoaderArgs, 'request' | 'context'>,
+): Promise<RegularSearchReturn> {
+  const term = String(new URL(args.request.url).searchParams.get('q') || '');
+  // Hasbro's name for a Bey: search the Takara Tomy name (2026-12-26).
+  const hasbro = hasbroSearch(term);
+  if (hasbro) {
+    return {
+      ...(await searchFor(args, hasbro.term)),
+      term,
+      help: {kind: 'hasbro', from: hasbro.from, to: hasbro.to},
+    };
+  }
+  const found = await searchFor(args, term);
+  const {products, parts} = found.result.items;
+  if (!term.trim() || products.nodes.length || parts.nodes.length) return found;
+  // No product: try the closest known names, and say so.
+  const to = correctSearch(term, await knownWords(args.context.storefront));
+  if (!to) return found;
+  const again = await searchFor(args, to);
+  const some =
+    again.result.items.products.nodes.length ||
+    again.result.items.parts.nodes.length;
+  return some ? {...again, term, help: {kind: 'spelling', to}} : found;
+}
+
+/** Names of the parts on sale, plus words of the catalog. */
+async function knownWords(
+  storefront: Route.LoaderArgs['context']['storefront'],
+): Promise<string[]> {
+  try {
+    const parts = await Promise.all(
+      PARTS_BUILDER.parts.map((p) =>
+        storefront.query(PART_NAMES_QUERY, {
+          variables: {handle: p.handle},
+          cache: storefront.CacheLong(),
+        }),
+      ),
+    );
+    return vocabulary([
+      ...parts.flatMap(({product}) =>
+        (product?.options ?? []).flatMap((o) =>
+          o.optionValues.map((v) => v.name),
+        ),
+      ),
+      ...Object.values(HASBRO_NAMES),
+      ...SHELVES.map((s) => s.title),
+      'beyblade stadium launcher starter booster string winder grip takara tomy',
+    ]);
+  } catch (error) {
+    console.error(error);
+    return [];
+  }
+}
+
+const PART_NAMES_QUERY = `#graphql
+  query SearchPartNames($handle: String!) {
+    product(handle: $handle) {
+      options {
+        optionValues {
+          name
+        }
+      }
+    }
+  }
+` as const;
+
+async function searchFor(
+  {request, context}: Pick<Route.LoaderArgs, 'request' | 'context'>,
+  term: string,
+): Promise<RegularSearchReturn> {
   const {storefront} = context;
-  const url = new URL(request.url);
   const variables = getPaginationVariables(request, {pageBy: 8});
-  const term = String(url.searchParams.get('q') || '');
 
   // Search articles, pages, and products for the `q` term
   const {
@@ -470,7 +562,8 @@ async function predictiveSearch({
 >): Promise<PredictiveSearchReturn> {
   const {storefront} = context;
   const url = new URL(request.url);
-  const term = String(url.searchParams.get('q') || '').trim();
+  const asked = String(url.searchParams.get('q') || '').trim();
+  const term = hasbroSearch(asked)?.term ?? asked;
   const limit = Number(url.searchParams.get('limit') || 10);
   const type = 'predictive';
 

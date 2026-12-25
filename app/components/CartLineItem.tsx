@@ -5,6 +5,7 @@ import {useVariantUrl} from '~/lib/variants';
 import {Link} from 'react-router';
 import {ProductPrice} from './ProductPrice';
 import {useAside} from './Aside';
+import {isPreOrderLine} from '~/lib/cart-facts';
 import type {CartApiQueryFragment} from 'storefrontapi.generated';
 
 export type CartLine = OptimisticCartLine<CartApiQueryFragment>;
@@ -55,6 +56,12 @@ export function CartLineItem({
             {product.title}
           </Link>
 
+          {isPreOrderLine({tags: product.tags}) && (
+            <span className="mt-1 inline-block rounded-[3px] border border-holo-200 bg-holo-50 px-2 py-0.5 text-[13px] font-semibold text-holo-600">
+              Pre-order
+            </span>
+          )}
+
           {selectedOptions.some((o) => o.value !== 'Default Title') && (
             <div className="flex flex-wrap gap-1 mt-1">
               {selectedOptions
@@ -62,7 +69,7 @@ export function CartLineItem({
                 .map((option) => (
                   <span
                     key={option.name}
-                    className="text-[10px] text-chrome-500"
+                    className="text-[13px] text-chrome-400"
                   >
                     {option.name}: {option.value}
                   </span>
@@ -109,7 +116,7 @@ function CartLineQuantity({line}: {line: CartLine}) {
             disabled={quantity <= 1 || !!isOptimistic}
             name="decrease-quantity"
             value={prevQuantity}
-            className="w-8 h-8 flex items-center justify-center text-vault-50 hover:text-holo-500 disabled:opacity-30 transition-colors"
+            className="w-11 h-11 flex items-center justify-center text-vault-50 hover:text-holo-500 disabled:opacity-30 transition-colors"
           >
             &#8722;
           </button>
@@ -123,7 +130,7 @@ function CartLineQuantity({line}: {line: CartLine}) {
             name="increase-quantity"
             value={nextQuantity}
             disabled={!!isOptimistic}
-            className="w-8 h-8 flex items-center justify-center text-vault-50 hover:text-holo-500 disabled:opacity-30 transition-colors"
+            className="w-11 h-11 flex items-center justify-center text-vault-50 hover:text-holo-500 disabled:opacity-30 transition-colors"
           >
             &#43;
           </button>
@@ -151,7 +158,7 @@ function CartLineRemoveButton({
       <button
         disabled={disabled}
         type="submit"
-        className="text-[10px] text-chrome-600 hover:text-danger-500 transition-colors disabled:opacity-30"
+        className="flex h-11 items-center px-2 text-sm text-chrome-400 underline underline-offset-2 hover:text-danger-500 transition-colors disabled:opacity-30"
       >
         Remove
       </button>

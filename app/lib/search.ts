@@ -13,7 +13,12 @@ type ResultWithItems<Type extends 'predictive' | 'regular', Items> = {
 export type RegularSearchReturn = ResultWithItems<
   'regular',
   RegularSearchQuery
->;
+> & {
+  /** Why the results are for other words than the ones typed. */
+  help?:
+    | {kind: 'hasbro'; from: string; to: string}
+    | {kind: 'spelling'; to: string};
+};
 export type PredictiveSearchReturn = ResultWithItems<
   'predictive',
   NonNullable<PredictiveSearchQuery['predictiveSearch']>

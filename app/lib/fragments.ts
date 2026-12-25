@@ -44,6 +44,7 @@ export const PRODUCT_ITEM_FRAGMENT = `#graphql
     title
     vendor
     tags
+    availableForSale
     featuredImage {
       id
       altText
@@ -77,6 +78,20 @@ export const PRODUCT_ITEM_FRAGMENT = `#graphql
 // NOTE: https://shopify.dev/docs/api/storefront/latest/queries/cart
 // Uses MONEY_FRAGMENT (defined above). Prepend ${MONEY_FRAGMENT} when composing the full query.
 export const CART_QUERY_FRAGMENT = `#graphql
+  fragment CartDiscount on CartDiscountAllocation {
+    discountedAmount {
+      ...Money
+    }
+    ... on CartAutomaticDiscountAllocation {
+      title
+    }
+    ... on CartCustomDiscountAllocation {
+      title
+    }
+    ... on CartCodeDiscountAllocation {
+      code
+    }
+  }
   fragment CartLine on CartLine {
     id
     quantity
@@ -94,6 +109,9 @@ export const CART_QUERY_FRAGMENT = `#graphql
       compareAtAmountPerQuantity {
         ...Money
       }
+    }
+    discountAllocations {
+      ...CartDiscount
     }
     merchandise {
       ... on ProductVariant {
@@ -120,6 +138,10 @@ export const CART_QUERY_FRAGMENT = `#graphql
           title
           id
           vendor
+          tags
+          handlingDays: metafield(namespace: "shipping", key: "handling_days") {
+            value
+          }
         }
         selectedOptions {
           name
@@ -151,6 +173,9 @@ export const CART_QUERY_FRAGMENT = `#graphql
         ...Money
       }
     }
+    discountAllocations {
+      ...CartDiscount
+    }
     merchandise {
       ... on ProductVariant {
         id
@@ -175,6 +200,10 @@ export const CART_QUERY_FRAGMENT = `#graphql
           title
           id
           vendor
+          tags
+          handlingDays: metafield(namespace: "shipping", key: "handling_days") {
+            value
+          }
         }
         selectedOptions {
           name
@@ -240,6 +269,9 @@ export const CART_QUERY_FRAGMENT = `#graphql
     discountCodes {
       code
       applicable
+    }
+    discountAllocations {
+      ...CartDiscount
     }
   }
 ` as const;

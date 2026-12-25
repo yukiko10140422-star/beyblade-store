@@ -1,13 +1,26 @@
 import {
+  CART_CHECKOUT_NOTE,
+  CART_RETURNS_LINE,
+  cartDelivery,
+  cartShipping,
+  discountRows,
+  type CartFactLine,
+} from '~/lib/cart-facts';
+import {parseHandlingDays} from '~/lib/delivery-estimate';
+import {
   dutiesLineFor,
-  freeStandardTo,
+  expressRegionFor,
+  PARTS_DISCOUNT,
+  orderTotalAfterDiscounts,
   ukCartNotice,
 } from '~/lib/shipping';
+import type {CurrencyCode} from '@shopify/hydrogen/storefront-api-types';
 import type {CartApiQueryFragment} from 'storefrontapi.generated';
+import {useAside} from '~/components/Aside';
 import type {CartLayout} from '~/components/CartMain';
 import {CartForm, Money, type OptimisticCart} from '@shopify/hydrogen';
 import {useEffect, useId, useRef, useState} from 'react';
-import {useFetcher, useRouteLoaderData} from 'react-router';
+import {Link, useFetcher, useRouteLoaderData} from 'react-router';
 
 type CartSummaryProps = {
   cart: OptimisticCart<CartApiQueryFragment | null>;
@@ -25,43 +38,84 @@ export function CartSummary({cart, layout}: CartSummaryProps) {
   const buyerCountry = root?.buyerCountry ?? null;
   // UK: checkout offers shipping only from £140 after discounts (2026-12-09).
   const ukNotice = ukCartNotice(buyerCountry, cart?.cost);
+  const lines: CartFactLine[] = (cart?.lines?.nodes ?? [])
+    .filter((l) => l.quantity > 0)
+    .map(({merchandise: {product}}) => ({
+      tags: product.tags,
+      // Missing for a moment on a line that is still being added.
+      handlingDays: parseHandlingDays(
+        'handlingDays' in product ? product.handlingDays?.value : null,
+      ),
+    }));
+  const shipping = cartShipping(
+    buyerCountry,
+    lines,
+    expressRegionFor(buyerCountry)?.fromUsd ?? null,
+  );
+  const {close} = useAside();
+  const delivery = cartDelivery(buyerCountry, lines);
+  const discounts = discountRows(cart ?? null);
+  // After every discount shown above it (order-level ones are not part of
+  // Shopify's subtotalAmount).
+  const subtotal = cart?.discountAllocations?.length
+    ? orderTotalAfterDiscounts(cart.cost)
+    : cart?.cost?.subtotalAmount;
 
   return (
     <div
       aria-labelledby={summaryId}
       className="border-t border-vault-700 pt-4 mt-4 space-y-4"
     >
+      {discounts.map((d) => (
+        <div
+          key={d.name}
+          className="flex items-start justify-between gap-4 text-sm font-semibold text-holo-500"
+        >
+          <span>{discountName(d.name)}</span>
+          <span className="shrink-0">
+            &#8722;
+            <Money
+              as="span"
+              data={d as {amount: string; currencyCode: CurrencyCode}}
+            />
+          </span>
+        </div>
+      ))}
+
       <div className="flex items-center justify-between">
         <span className="text-chrome-400 text-sm">Subtotal</span>
         <span className="text-vault-50 font-display text-2xl font-semibold">
-          {cart?.cost?.subtotalAmount?.amount ? (
-            <Money data={cart.cost.subtotalAmount} />
+          {subtotal?.amount ? (
+            <Money
+              data={subtotal as {amount: string; currencyCode: CurrencyCode}}
+            />
           ) : (
             '-'
           )}
         </span>
       </div>
 
-      <div className="flex items-center justify-between text-xs">
-        <span className="text-chrome-400">Shipping</span>
-        <span className="text-chrome-300">
-          {/* Free-standard countries (US etc.): say so here, not only at
-              checkout (#2569 item 5, 2026-12-09). Others: weight-based. */}
-          {freeStandardTo(buyerCountry)
-            ? 'Free (tracked)'
-            : 'Calculated at checkout'}
-        </span>
-      </div>
-      <div className="flex items-start justify-between gap-4 text-xs">
-        <span className="text-chrome-400">Duties</span>
-        <span className="text-chrome-300 text-right">
-          {dutiesLineFor(buyerCountry)}
-        </span>
-      </div>
+      <Fact label={shipping.label}>{shipping.value}</Fact>
+      {delivery && (
+        <Fact label={delivery.label}>
+          {/* The date can turn over between the server and the browser. */}
+          <span suppressHydrationWarning>{delivery.value}</span>
+        </Fact>
+      )}
+      <Fact label="Duties">{dutiesLineFor(buyerCountry)}</Fact>
+      <Fact label="Returns">
+        <Link
+          to="/returns"
+          onClick={() => layout === 'aside' && close()}
+          className="underline underline-offset-2"
+        >
+          {CART_RETURNS_LINE}
+        </Link>
+      </Fact>
       {ukNotice && (
         <p
           role="note"
-          className="rounded-[4px] border border-vault-700 px-3 py-2 text-xs font-semibold text-chrome-200"
+          className="rounded-[4px] border border-vault-700 px-3 py-2 text-sm font-semibold text-chrome-200"
         >
           {ukNotice}
         </p>
@@ -77,30 +131,53 @@ export function CartSummary({cart, layout}: CartSummaryProps) {
         giftCardHeadingId={giftCardHeadingId}
         giftCardInputId={giftCardInputId}
       />
-      <CartCheckoutActions checkoutUrl={cart?.checkoutUrl} />
+      {layout === 'page' && (
+        <CartCheckoutActions checkoutUrl={cart?.checkoutUrl} />
+      )}
     </div>
   );
 }
 
-function CartCheckoutActions({checkoutUrl}: {checkoutUrl?: string}) {
+/** Shopify's long title of the parts offer, in the words used on the site. */
+function discountName(name: string): string {
+  return /^Beyblade X parts:/i.test(name)
+    ? `${PARTS_DISCOUNT.percent}% set discount`
+    : name;
+}
+
+function Fact({label, children}: {label: string; children: React.ReactNode}) {
+  return (
+    <div className="flex items-start justify-between gap-4 text-[13px]">
+      <span className="shrink-0 text-chrome-400">{label}</span>
+      <span className="text-right text-chrome-300">{children}</span>
+    </div>
+  );
+}
+
+export function CartCheckoutActions({checkoutUrl}: {checkoutUrl?: string}) {
   if (!checkoutUrl) return null;
   return (
-    <a
-      href={checkoutUrl}
-      target="_self"
-      className="block w-full py-4 text-center rounded-[4px] font-heading font-semibold text-sm bg-holo-500 hover:bg-holo-600 text-white transition-all duration-200"
-    >
-      Secure Checkout &rarr;
-    </a>
+    <div>
+      <a
+        href={checkoutUrl}
+        target="_self"
+        className="block w-full py-4 text-center rounded-[4px] font-heading font-semibold text-base bg-holo-500 hover:bg-holo-600 text-white transition-all duration-200"
+      >
+        Secure Checkout &rarr;
+      </a>
+      <p className="mb-0 mt-2 text-center text-[13px] text-chrome-400">
+        {CART_CHECKOUT_NOTE}
+      </p>
+    </div>
   );
 }
 
 const inputClass =
-  'flex-1 bg-vault-900 border border-[#8F897D] rounded-[4px] px-3 py-2 text-xs text-vault-50 placeholder:text-chrome-500 focus:border-holo-500 focus:outline-none focus:ring-2 focus:ring-holo-500/30 transition-all';
+  'flex-1 bg-vault-900 border border-[#8F897D] rounded-[4px] h-11 min-w-0 px-3 text-base text-vault-50 placeholder:text-chrome-500 focus:border-holo-500 focus:outline-none focus:ring-2 focus:ring-holo-500/30 transition-all';
 const applyBtnClass =
-  'text-[10px] font-heading font-semibold text-holo-500 hover:text-holo-600 px-3 py-2 border border-vault-700 hover:border-holo-300 rounded-[4px] transition-all';
+  'h-11 text-sm font-heading font-semibold text-holo-500 hover:text-holo-600 px-4 border border-vault-700 hover:border-holo-300 rounded-[4px] transition-all';
 const removeBtnClass =
-  'text-[10px] text-chrome-500 hover:text-danger-500 transition-colors';
+  'flex h-11 items-center px-2 text-sm text-chrome-400 underline underline-offset-2 hover:text-danger-500 transition-colors';
 
 function CartDiscounts({
   discountCodes,

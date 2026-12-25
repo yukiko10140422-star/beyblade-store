@@ -15,6 +15,7 @@ import {
 import type {HeaderQuery, CartApiQueryFragment} from 'storefrontapi.generated';
 import {useAside} from '~/components/Aside';
 import {AnnouncementBar} from '~/components/AnnouncementBar';
+import {SALE_URL, useCampaignActive} from '~/components/Campaign';
 import {MenuIcon, SearchIcon, UserIcon, CartIcon} from '~/components/icons';
 import clsx from 'clsx';
 import {Wordmark} from '~/components/Wordmark';
@@ -45,7 +46,7 @@ export function Header({
     <>
       <AnnouncementBar />
       <header className="sticky top-0 z-50 bg-white border-b border-vault-700">
-        <div className="mx-auto flex h-14 max-w-[1200px] items-center gap-3 px-4 md:h-[72px] md:gap-8 md:px-10">
+        <div className="mx-auto flex h-14 max-w-[1200px] items-center gap-3 px-4 md:h-[72px] md:gap-6 md:px-10 min-[1720px]:max-w-[1560px]">
           <HeaderMenuMobileToggle />
           <NavLink prefetch="intent" to="/" end className="shrink-0">
             <Wordmark />
@@ -65,13 +66,17 @@ export function Header({
   );
 }
 
+/**
+ * The search box, only where it fits next to the menu (it made the page scroll
+ * sideways at 1536px, found 2026-12-26). Narrower screens have the icon.
+ */
 function DesktopSearch() {
   return (
     <Form
       method="get"
       action="/search"
       role="search"
-      className="hidden h-10 w-56 shrink-0 items-center gap-2 rounded-[4px] border border-[#8F897D] bg-white px-3 focus-within:border-holo-500 focus-within:ring-2 focus-within:ring-holo-500/30 2xl:flex"
+      className="hidden h-10 w-56 shrink-0 items-center gap-2 rounded-[4px] border border-[#8F897D] bg-white px-3 focus-within:border-holo-500 focus-within:ring-2 focus-within:ring-holo-500/30 min-[1720px]:flex"
     >
       <SearchIcon className="h-4 w-4 text-chrome-400" />
       <input
@@ -102,6 +107,7 @@ export function HeaderMenu({
   const root = useRouteLoaderData('root') as
     | {shelfCounts?: ShelfCounts | null; partsReady?: boolean}
     | undefined;
+  const onSale = useCampaignActive();
   const navMenu = shelfMenu(
     visibleShelves(root?.shelfCounts),
     root?.partsReady === true,
@@ -111,10 +117,10 @@ export function HeaderMenu({
     <nav
       aria-label="Categories"
       className={clsx(
-        // 16px gaps until the row fits with 20px (it was 14px too wide at 1280)
+        // 12px gaps: the row (with "Sale") just fits the 1200px column
         isMobile
           ? 'flex flex-col py-2'
-          : 'hidden items-center gap-4 min-[1360px]:gap-5 xl:flex',
+          : 'hidden items-center gap-3 min-[1720px]:gap-5 xl:flex',
       )}
     >
       {isMobile && (
@@ -126,6 +132,21 @@ export function HeaderMenu({
           className="border-b border-vault-700 px-4 py-3 text-[15px] font-medium text-chrome-200"
         >
           Home
+        </NavLink>
+      )}
+      {/* First while the sale runs; gone by itself when it ends. */}
+      {onSale && (
+        <NavLink
+          onClick={close}
+          prefetch="intent"
+          to={SALE_URL}
+          className={
+            isMobile
+              ? 'border-b border-vault-700 px-4 py-3 text-[15px] font-semibold text-danger-500'
+              : 'whitespace-nowrap text-sm font-semibold text-danger-500 hover:underline'
+          }
+        >
+          Sale
         </NavLink>
       )}
       {navMenu.items.map((item) => {
@@ -223,7 +244,7 @@ function SearchToggle() {
   return (
     <button
       type="button"
-      className="flex h-11 w-11 items-center justify-center text-chrome-200 hover:text-holo-500 2xl:hidden"
+      className="flex h-11 w-11 items-center justify-center text-chrome-200 hover:text-holo-500 min-[1720px]:hidden"
       onClick={() => open('search')}
       aria-label="Search"
     >

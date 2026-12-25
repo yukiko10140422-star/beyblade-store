@@ -1,4 +1,4 @@
-import {useEffect, useMemo, useState} from 'react';
+import {useEffect, useMemo, useRef, useState} from 'react';
 import {data, Link, useFetcher, useLoaderData} from 'react-router';
 import {Image} from '@shopify/hydrogen';
 import type {Route} from './+types/build-your-beyblade';
@@ -6,6 +6,7 @@ import {useAside} from '~/components/Aside';
 import {Breadcrumbs} from '~/components/Breadcrumbs';
 import {detectedCountry} from '~/lib/buyer-country';
 import {SITE_URL} from '~/lib/constants';
+import {addLinesOrNewCart} from '~/lib/cart-add';
 import {keepOwnLines} from '~/lib/own-lines';
 import {
   PARTS_DISCOUNT,
@@ -13,6 +14,7 @@ import {
   freeStandardTo,
 } from '~/lib/shipping';
 import {PARTS_BUILDER, SITE, isOwnProduct, type PartKey} from '~/lib/site';
+import {nextStep} from '~/lib/builder-steps';
 import {filterParts, partOptionUrl} from '~/lib/part-filter';
 import {settleSet, type SetPart} from '~/lib/set-cart';
 
@@ -25,6 +27,9 @@ import {settleSet, type SetPart} from '~/lib/set-cart';
  */
 
 const MAX_SETS = 10;
+/** Parts shown per step before "Show all" (the list has up to 131). */
+const FIRST_PARTS = 24;
+const FORM_ID = 'builder-form';
 /** Lines read back after an add (the Storefront limit for one page). */
 const MAX_CART_LINES = 250;
 
@@ -166,7 +171,7 @@ export async function action({context, request}: Route.ActionArgs) {
   }
   // ONE cartLinesAdd for the three parts. Its answer has no lines in it, so
   // the cart is read back: what is in the cart decides the message.
-  const added = await cart.addLines(lines);
+  const added = await addLinesOrNewCart(cart, lines);
   const cartId = added.cart?.id;
   const headers = cartId ? cart.setCartId(cartId) : new Headers();
   const now = cartId ? await cart.get({numCartLines: MAX_CART_LINES}) : null;
@@ -221,6 +226,11 @@ export default function BuildYourBeyblade() {
   const {open} = useAside();
   const [picked, setPicked] = useState<Partial<Record<PartKey, string>>>({});
   const [sets, setSets] = useState(1);
+  // One step at a time (owner 2026-12-26): choosing a part opens the next one.
+  const [step, setStep] = useState(0);
+  const [moved, setMoved] = useState(0);
+  const stepsRef = useRef<HTMLDivElement>(null);
+  const setRef = useRef<HTMLElement>(null);
 
   const chosen = parts.map((p) => ({
     part: p,
@@ -233,6 +243,48 @@ export default function BuildYourBeyblade() {
     0,
   );
   const busy = fetcher.state !== 'idle';
+  const count = chosen.filter((c) => c.variant).length;
+  const next = chosen.find((c) => !c.variant)?.part ?? null;
+  // Where the last action leads: a step, or the finished set.
+  const [target, setTarget] = useState<'step' | 'set'>('step');
+
+  const goTo = (i: number) => {
+    setStep(i);
+    setTarget('step');
+    setMoved((n) => n + 1);
+  };
+  const pick = (i: number, id: string) => {
+    const now = {...picked, [parts[i].key]: id};
+    setPicked(now);
+    const to = nextStep(
+      parts.map((p) => Boolean(now[p.key])),
+      i,
+    );
+    if (to === null) {
+      setTarget('set');
+      setMoved((n) => n + 1);
+    } else {
+      goTo(to);
+    }
+  };
+
+  // After a step change (never on the first render): bring the new step, or
+  // the finished set, to the top and move the keyboard focus there.
+  useEffect(() => {
+    if (!moved) return;
+    const el =
+      target === 'set'
+        ? setRef.current
+        : stepsRef.current?.querySelector<HTMLElement>('section:not([hidden])');
+    if (!el) return;
+    el.scrollIntoView({
+      block: 'start',
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? 'auto'
+        : 'smooth',
+    });
+    el.focus({preventScroll: true});
+  }, [moved, target]);
 
   useEffect(() => {
     if (fetcher.state === 'idle' && fetcher.data?.ok) open('cart');
@@ -240,7 +292,7 @@ export default function BuildYourBeyblade() {
   }, [fetcher.state, fetcher.data]);
 
   return (
-    <div className="mx-auto max-w-[1200px] px-4 pb-16 md:px-10">
+    <div className="mx-auto max-w-[1200px] px-4 pb-28 md:px-10 lg:pb-16">
       <Breadcrumbs
         className="pb-4 pt-[18px] md:pb-5"
         items={[{label: 'Home', href: '/'}, {label: PARTS_BUILDER.title}]}
@@ -257,20 +309,54 @@ export default function BuildYourBeyblade() {
       <ShippingNote country={buyerCountry} />
 
       <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-12">
-        <div className="flex flex-col gap-10 lg:col-span-8">
+        <div ref={stepsRef} className="lg:col-span-8">
+          <ol
+            aria-label="Steps"
+            className="m-0 mb-5 grid list-none grid-cols-3 gap-2 p-0"
+          >
+            {chosen.map(({part, variant}, i) => (
+              <li key={part.key}>
+                <button
+                  type="button"
+                  aria-current={i === step ? 'step' : undefined}
+                  onClick={() => goTo(i)}
+                  data-step={part.key}
+                  className={
+                    'flex h-full min-h-[56px] w-full flex-col justify-center rounded-[4px] border bg-white px-2.5 py-1.5 text-left ' +
+                    (i === step
+                      ? 'border-holo-500 ring-2 ring-holo-500'
+                      : 'border-vault-700 hover:border-holo-500')
+                  }
+                >
+                  <span className="text-[14px] font-semibold text-chrome-200">
+                    {i + 1}. {part.label}
+                  </span>
+                  <span className="line-clamp-1 text-[13px] text-chrome-400">
+                    {variant ? variant.name : 'Not chosen'}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ol>
           {parts.map((part, i) => (
             <PartPicker
               key={part.key}
               step={i + 1}
+              active={i === step}
               part={part}
               selectedId={picked[part.key]}
-              onPick={(id) => setPicked((prev) => ({...prev, [part.key]: id}))}
+              onPick={(id) => pick(i, id)}
             />
           ))}
         </div>
 
-        <aside className="lg:col-span-4">
-          <div className="sticky top-4 flex flex-col gap-4 rounded-[4px] border border-vault-700 bg-white p-4">
+        <aside
+          ref={setRef}
+          tabIndex={-1}
+          aria-label="Your set"
+          className="scroll-mt-20 outline-none md:scroll-mt-24 lg:col-span-4"
+        >
+          <div className="flex flex-col gap-4 rounded-[4px] border border-vault-700 bg-white p-4 lg:sticky lg:top-24">
             <h2 className="m-0 text-lg font-bold text-chrome-200">Your set</h2>
             <ul className="m-0 flex list-none flex-col gap-2 p-0">
               {chosen.map(({part, variant}) => (
@@ -330,7 +416,11 @@ export default function BuildYourBeyblade() {
                 cart)
               </p>
             )}
-            <fetcher.Form method="post" action={PARTS_BUILDER.path}>
+            <fetcher.Form
+              id={FORM_ID}
+              method="post"
+              action={PARTS_BUILDER.path}
+            >
               {chosen.map(({part, variant}) => (
                 <input
                   key={part.key}
@@ -352,7 +442,7 @@ export default function BuildYourBeyblade() {
                     : 'Choose a Blade, Ratchet and Bit'}
               </button>
             </fetcher.Form>
-            {fetcher.data && (
+            {fetcher.data && !busy && (
               <p
                 role="status"
                 className={
@@ -369,6 +459,48 @@ export default function BuildYourBeyblade() {
             </p>
           </div>
         </aside>
+      </div>
+
+      {/* Phones: where you are and the next action, always in reach. */}
+      <div
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-vault-700 bg-white lg:hidden"
+        role="region"
+        aria-label="Your set so far"
+        data-builder-bar
+      >
+        <div className="flex items-center gap-3 px-4 pb-[max(10px,env(safe-area-inset-bottom))] pt-2.5">
+          <p className="m-0 min-w-0 flex-1 text-sm text-chrome-300">
+            <b className="font-semibold text-chrome-200">
+              {count}/{parts.length} chosen
+            </b>
+            <span className="block text-[13px]">
+              {next
+                ? `Next: ${next.label}`
+                : `Total ${formatMoney(setPrice * sets, currency)}`}
+            </span>
+          </p>
+          {next ? (
+            // Not while that step is already open.
+            parts[step] !== next && <button
+              type="button"
+              onClick={() => goTo(parts.indexOf(next))}
+              className="h-11 shrink-0 rounded-[4px] border border-holo-500 bg-white px-4 text-[15px] font-semibold text-holo-500"
+            >
+              Choose a {next.label}
+            </button>
+          ) : (
+            <button
+              type="submit"
+              form={FORM_ID}
+              disabled={busy}
+              className="h-11 shrink-0 rounded-[4px] bg-holo-500 px-4 text-[15px] font-semibold text-white disabled:opacity-50"
+            >
+              {busy
+                ? 'Adding…'
+                : `Add ${sets} set${sets > 1 ? 's' : ''} to cart`}
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -402,25 +534,37 @@ function ShippingNote({country}: {country: string | null}) {
 
 function PartPicker({
   step,
+  active,
   part,
   selectedId,
   onPick,
 }: {
   step: number;
+  /** The other steps stay in the page (hidden), so a search is not lost. */
+  active: boolean;
   part: Part;
   selectedId?: string;
   onPick: (id: string) => void;
 }) {
   const [filter, setFilter] = useState('');
+  const [all, setAll] = useState(false);
   // "bx35" / "BX 35" find "[BX-35]"; in stock first (2026-12-23 parts item 2).
   const sorted = useMemo(
     () => filterParts(part.variants, filter),
     [part.variants, filter],
   );
+  // Every match while searching; otherwise the first ones until "Show all".
+  const shown = all || filter.trim() ? sorted : sorted.slice(0, FIRST_PARTS);
   const picked = part.variants.find((v) => v.id === selectedId);
   const inStock = part.variants.filter((v) => v.available).length;
   return (
-    <section aria-labelledby={`step-${part.key}`} data-part={part.key}>
+    <section
+      aria-labelledby={`step-${part.key}`}
+      data-part={part.key}
+      hidden={!active}
+      tabIndex={-1}
+      className="scroll-mt-20 outline-none md:scroll-mt-24"
+    >
       <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
         <h2
           id={`step-${part.key}`}
@@ -438,7 +582,7 @@ function PartPicker({
             onChange={(e) => setFilter(e.target.value)}
             placeholder={`Find a ${part.label.toLowerCase()}`}
             aria-label={`Find a ${part.label.toLowerCase()}`}
-            className="w-44 rounded-[4px] border border-vault-700 bg-white px-2 py-1"
+            className="h-11 w-44 rounded-[4px] border border-[#8F897D] bg-white px-3 text-base"
           />
           {/* Opens the product page with the picked part chosen (2026-12-23 parts item 1). */}
           <Link
@@ -454,7 +598,7 @@ function PartPicker({
         </div>
       </div>
       <ul className="m-0 grid list-none grid-cols-2 gap-2 p-0 sm:grid-cols-3 md:grid-cols-4">
-        {sorted.map((v) => {
+        {shown.map((v) => {
           const selected = v.id === selectedId;
           return (
             <li key={v.id}>
@@ -495,6 +639,15 @@ function PartPicker({
           );
         })}
       </ul>
+      {shown.length < sorted.length && (
+        <button
+          type="button"
+          onClick={() => setAll(true)}
+          className="mt-4 h-11 w-full rounded-[4px] border border-[#8F897D] bg-white text-[15px] font-semibold text-chrome-200 hover:border-holo-500"
+        >
+          Show all {sorted.length} {part.label}s
+        </button>
+      )}
       {!sorted.length && (
         <p className="text-sm text-chrome-400">
           No {part.label.toLowerCase()} matches.

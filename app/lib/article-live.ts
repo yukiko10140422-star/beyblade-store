@@ -21,9 +21,13 @@ import {MONEY_FRAGMENT} from '~/lib/fragments';
 import {PARTS_BUILDER, isOwnProduct} from '~/lib/site';
 
 export interface LiveItem {
+  /** Variant id, for the "Add these parts" button. */
+  id?: string;
   amount: string;
   currencyCode: string;
   available: boolean;
+  /** A single part (not a whole Bey). */
+  part?: boolean;
 }
 /** null: not found, not ours, or not readable now. */
 export type LiveLookup = (ref: string) => LiveItem | null;
@@ -40,6 +44,22 @@ const PART_TAG = new RegExp(`<a\\b${ATTRS}\\sdata-part="([^"]*)"${ATTRS}>`, 'gi'
 const SUM_ROW =
   /<p\b[^>]*\bbx-combo__sum\b[^>]*>[\s\S]*?<b\b[^>]*\bdata-sum\b[^>]*>[^<]*<\/b>[\s\S]*?<\/p>/gi;
 const COMBO_START = /(?=<div\b[^>]*\bclass="(?:[^"]*\s)?bx-combo(?:\s[^"]*)?")/i;
+
+/**
+ * "Add these 3 parts" for one combo (owner 2026-12-26): a plain form that the
+ * page submits in the background; without script it posts to the cart page.
+ * "" when an item has no id. Only called when every item is for sale.
+ */
+export function addComboForm(refs: string[], lookup: LiveLookup): string {
+  const ids = refs.map((r) => lookup(r)?.id);
+  if (refs.length < 2 || ids.some((id) => !id)) return '';
+  const input = JSON.stringify({
+    action: 'LinesAdd',
+    inputs: {lines: ids.map((merchandiseId) => ({merchandiseId, quantity: 1}))},
+  }).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+  const parts = refs.every((r) => lookup(r)?.part);
+  return `<form class="bx-add" method="post" action="/cart" data-add-combo><input type="hidden" name="cartFormInput" value="${input}"><input type="hidden" name="redirectTo" value="/cart"><button type="submit">Add these ${refs.length} ${parts ? 'parts' : 'items'}</button></form>`;
+}
 
 const unescape = (s: string) => s.replace(/&amp;/g, '&');
 
@@ -104,7 +124,8 @@ export function applyLive(html: string, lookup: LiveLookup): string {
         const refs = [...chunk.slice(0, at).matchAll(PRICE)].map((m) => m[2]);
         const total = comboTotal(refs, lookup);
         return total
-          ? row.replace(/(<b\b[^>]*\bdata-sum\b[^>]*>)[^<]*/i, (_, tag: string) => tag + total)
+          ? row.replace(/(<b\b[^>]*\bdata-sum\b[^>]*>)[^<]*/i, (_, tag: string) => tag + total) +
+              addComboForm(refs, lookup)
           : '';
       }),
     )
@@ -165,7 +186,13 @@ export async function withLivePrices(
             v.selectedOptions.some((o) => o.value === at.option),
           );
     return variant
-      ? {...variant.price, available: variant.availableForSale}
+      ? {
+          id: variant.id,
+          ...variant.price,
+          available: variant.availableForSale,
+          part:
+            at.option !== null || /\bPart\b|\bBlade Only\b/i.test(product.title),
+        }
       : null;
   });
 }
@@ -181,8 +208,10 @@ export const ARTICLE_LIVE_PRODUCT_QUERY = `#graphql
   ) @inContext(country: $country, language: $language) {
     product(handle: $handle) {
       id
+      title
       tags
       selectedOrFirstAvailableVariant {
+        id
         availableForSale
         price {
           ...Money
@@ -190,6 +219,7 @@ export const ARTICLE_LIVE_PRODUCT_QUERY = `#graphql
       }
       variants(first: 250) {
         nodes {
+          id
           availableForSale
           price {
             ...Money

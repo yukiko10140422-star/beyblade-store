@@ -9,6 +9,13 @@ const WALLET_LABEL: Record<string, string> = {
   AMAZON_PAY: 'Amazon Pay',
 };
 
+/**
+ * Offered at checkout but not in the Storefront payment settings: PayPal
+ * (seen on the live checkout as an express button, 2026-12-26). Remove it
+ * here if PayPal is turned off in Shopify.
+ */
+const CHECKOUT_ONLY = ['PayPal'];
+
 const CARD_LABEL: Record<string, string> = {
   VISA: 'Visa',
   MASTERCARD: 'Mastercard',
@@ -25,7 +32,7 @@ export interface PaymentSettingsLike {
 
 /**
  * Payment methods as plain text chips, read from the store's live Shopify
- * payment settings (never typed by hand). Brand logos are not used.
+ * payment settings, plus CHECKOUT_ONLY. Brand logos are not used.
  */
 export function PaymentMethods({
   settings,
@@ -40,8 +47,8 @@ export function PaymentMethods({
   const cards = (settings?.acceptedCardBrands ?? [])
     .map((c) => CARD_LABEL[c])
     .filter((x): x is string => Boolean(x));
-  const labels = [...new Set([...wallets, ...cards])];
-  if (labels.length === 0) return null;
+  if (wallets.length + cards.length === 0) return null;
+  const labels = [...new Set([...wallets, ...CHECKOUT_ONLY, ...cards])];
   return (
     <ul
       className={clsx('flex flex-wrap gap-1.5', className)}

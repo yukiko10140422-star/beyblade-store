@@ -1,13 +1,17 @@
-import {useEffect, useState} from 'react';
-import {Link, useLocation, useRouteLoaderData} from 'react-router';
-import type {ProductItemFragment} from 'storefrontapi.generated';
+import {Suspense, useEffect, useState} from 'react';
+import {Await, Link, useLocation, useRouteLoaderData} from 'react-router';
+import {CartForm} from '@shopify/hydrogen';
+import type {
+  CartApiQueryFragment,
+  ProductItemFragment,
+} from 'storefrontapi.generated';
 import {ProductCard} from '~/components/ProductCard';
 import {CAMPAIGN} from '~/lib/campaign';
 import meteor from '~/assets/xmas/meteor.webp';
 
 /** Christmas & New Year campaign blocks. Styles: ~/styles/campaign.css. */
 
-const SALE_URL = `/collections/${CAMPAIGN.saleShelf}`;
+export const SALE_URL = `/collections/${CAMPAIGN.saleShelf}`;
 const CODE_URL = `/collections/${CAMPAIGN.codeShelf}`;
 
 /** True while the campaign runs: decided on the server, ended by a timer in an open tab. */
@@ -90,7 +94,9 @@ export function CampaignHome({
           <div>
             <p className="xm-eye">Christmas &amp; New Year</p>
             <h2 id="campaign-title">
-              3 to 15% off {CAMPAIGN.itemCount} items
+              Japanese Beyblade X:{' '}
+              <span className="xm-nw">3 to 15% off</span> {CAMPAIGN.itemCount}{' '}
+              items
             </h2>
             <p className="xm-until">
               Sale ends <Ends />.
@@ -151,16 +157,10 @@ export function CampaignHome({
 /** Product page, only for the products the code works on. */
 export function CampaignCodeNote() {
   const active = useCampaignActive();
-  const [label, setLabel] = useState('Copy');
+  const root = useRouteLoaderData('root') as
+    | {cart?: Promise<CartApiQueryFragment | null>}
+    | undefined;
   if (!active) return null;
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(CAMPAIGN.code);
-      setLabel('Copied');
-    } catch {
-      setLabel(CAMPAIGN.code);
-    }
-  };
   return (
     <section className="xm-note" aria-label={`Discount code ${CAMPAIGN.code}`}>
       <div className="xm-bow" aria-hidden="true" />
@@ -169,15 +169,52 @@ export function CampaignCodeNote() {
           Extra 5% off with <code>{CAMPAIGN.code}</code>
         </p>
         <p>
-          Enter the code at checkout. One use per customer. Ends <Ends />.
+          One use per customer. Ends <Ends />.
         </p>
       </div>
-      <button type="button" className="xm-copy" onClick={() => void copy()}>
-        <span aria-live="polite">{label}</span>
-        {label === 'Copy' ? (
-          <span className="sr-only"> code {CAMPAIGN.code}</span>
-        ) : null}
-      </button>
+      <Suspense fallback={<ApplyCode codes={[]} />}>
+        <Await resolve={root?.cart} errorElement={<ApplyCode codes={[]} />}>
+          {(cart) => (
+            <ApplyCode codes={(cart?.discountCodes ?? []).map((d) => d.code)} />
+          )}
+        </Await>
+      </Suspense>
     </section>
+  );
+}
+
+/**
+ * Puts the code on the cart, so it is already there at checkout (owner
+ * 2026-12-26). Shopify takes the 5% off once the pre-order is in the cart.
+ * Codes already on the cart are kept.
+ */
+function ApplyCode({codes}: {codes: string[]}) {
+  const applied = codes.some(
+    (c) => c.toUpperCase() === CAMPAIGN.code.toUpperCase(),
+  );
+  if (applied) {
+    return (
+      <p className="xm-applied" role="status">
+        Code added. The 5% comes off in your cart.
+      </p>
+    );
+  }
+  return (
+    <CartForm
+      route="/cart"
+      action={CartForm.ACTIONS.DiscountCodesUpdate}
+      inputs={{discountCodes: [CAMPAIGN.code, ...codes]}}
+    >
+      {(fetcher) => (
+        <button
+          type="submit"
+          className="xm-copy"
+          disabled={fetcher.state !== 'idle'}
+        >
+          {fetcher.state === 'idle' ? 'Apply at checkout' : 'Adding…'}
+          <span className="sr-only"> code {CAMPAIGN.code}</span>
+        </button>
+      )}
+    </CartForm>
   );
 }
