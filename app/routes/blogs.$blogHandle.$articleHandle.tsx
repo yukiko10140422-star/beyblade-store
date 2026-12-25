@@ -267,19 +267,35 @@ function useGuideMotion(
     if (!body) return;
     const observers: IntersectionObserver[] = [];
 
+    let offHash = () => {};
     if (toc.length) {
-      const sections = new IntersectionObserver(
-        (entries) => {
-          for (const e of entries)
-            if (e.isIntersecting) setCurrent(e.target.id);
-        },
-        {rootMargin: '-15% 0px -75% 0px'},
-      );
-      for (const {id} of toc) {
-        const h = document.getElementById(id);
-        if (h && body.contains(h)) sections.observe(h);
-      }
+      const heads = toc
+        .map(({id}) => document.getElementById(id))
+        .filter((h): h is HTMLElement => !!h && body.contains(h));
+      // When a heading crosses the band, mark the last heading above its
+      // bottom edge (also right after a jump that skipped headings).
+      const pick = () => {
+        const line = window.innerHeight * 0.25;
+        let id = toc[0].id;
+        for (const h of heads) {
+          if (h.getBoundingClientRect().top > line) break;
+          id = h.id;
+        }
+        setCurrent(id);
+      };
+      const sections = new IntersectionObserver(pick, {
+        rootMargin: '-15% 0px -75% 0px',
+      });
+      heads.forEach((h) => sections.observe(h));
       observers.push(sections);
+      // A contents link or a #link: mark that section straight away.
+      const onHash = () => {
+        const id = decodeURIComponent(window.location.hash.slice(1));
+        if (toc.some((t) => t.id === id)) setCurrent(id);
+      };
+      onHash();
+      window.addEventListener('hashchange', onHash);
+      offHash = () => window.removeEventListener('hashchange', onHash);
     }
 
     const waiting: Element[] = [];
@@ -319,6 +335,7 @@ function useGuideMotion(
 
     return () => {
       observers.forEach((o) => o.disconnect());
+      offHash();
       waiting.forEach((k) => k.classList.remove('is-wait'));
     };
   }, [bodyRef, toc, setCurrent]);
