@@ -37,7 +37,7 @@ export function AnnouncementBar() {
   );
   if (campaign) {
     return (
-      <div className="flex flex-col gap-0.5 bg-[#1B2230] px-4 py-2 text-center text-[13px] text-white md:flex-row md:flex-wrap md:justify-center md:gap-x-7">
+      <div className="xm-bar flex flex-col gap-0.5 bg-[#1B2230] px-4 py-2 text-center text-[13px] text-white md:flex-row md:flex-wrap md:justify-center md:gap-x-7">
         <span>{facts}</span>
         <CampaignBarLink />
       </div>
