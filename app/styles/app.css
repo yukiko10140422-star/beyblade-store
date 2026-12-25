@@ -1,5 +1,16 @@
 @import 'tailwindcss';
 
+/* Inter loads without blocking. Until it arrives, use Arial resized to Inter's metrics, so
+   text and buttons wrap the same way before and after and the page does not jump (CLS). */
+@font-face {
+  font-family: 'Inter Fallback';
+  src: local('Arial'), local('ArialMT');
+  ascent-override: 90.44%;
+  descent-override: 22.52%;
+  line-gap-override: 0%;
+  size-adjust: 107.12%;
+}
+
 /* ============================================
    TOKYO SPIN VAULT — Vault series design (2026-11-17 brief)
    Paper ground #FBFAF7, white surfaces, one accent colour (gold-brown
@@ -75,9 +86,9 @@
   --color-ink: #1B2230;
   --color-announce: #1B2230;
 
-  --font-display: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-heading: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Inter', 'Inter Fallback', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-heading: 'Inter', 'Inter Fallback', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-body: 'Inter', 'Inter Fallback', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-tech: 'JetBrains Mono', ui-monospace, monospace;
 

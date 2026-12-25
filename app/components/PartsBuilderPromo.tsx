@@ -1,4 +1,4 @@
-import {Suspense} from 'react';
+import {Fragment, Suspense} from 'react';
 import {Await, Link, useRouteLoaderData} from 'react-router';
 import {Image} from '@shopify/hydrogen';
 import clsx from 'clsx';
@@ -79,20 +79,21 @@ function HeroBand({parts}: {parts: PartShowcase[]}) {
     >
       <div className="grid grid-cols-1 items-center gap-6 rounded-[6px] border-2 border-holo-500 bg-white p-5 shadow-sm md:grid-cols-2 md:gap-10 md:p-8">
         <figure
-          className="m-0 flex items-center justify-center gap-1.5 md:order-last md:gap-3"
+          // The photos share the column: never wider than it (they covered the text at 768–1100px).
+          className="m-0 mx-auto grid w-full max-w-[520px] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1.5 md:order-last lg:gap-3"
           aria-label="A Blade, a Ratchet and a Bit"
         >
           {parts.map((p, i) => (
-            <div key={p.key} className="flex items-center gap-1.5 md:gap-3">
+            <Fragment key={p.key}>
               {i > 0 && (
                 <span
                   aria-hidden="true"
-                  className="text-[26px] font-bold text-holo-500 md:text-[40px]"
+                  className="text-[26px] font-bold text-holo-500 lg:text-[40px]"
                 >
                   +
                 </span>
               )}
-              <div className="flex w-[84px] flex-col items-center gap-1 md:w-[140px]">
+              <div className="flex min-w-0 flex-col items-center gap-1">
                 {p.image ? (
                   <Image
                     data={p.image}
@@ -109,7 +110,7 @@ function HeroBand({parts}: {parts: PartShowcase[]}) {
                   {p.label}
                 </span>
               </div>
-            </div>
+            </Fragment>
           ))}
         </figure>
         <div className="flex flex-col gap-3">
