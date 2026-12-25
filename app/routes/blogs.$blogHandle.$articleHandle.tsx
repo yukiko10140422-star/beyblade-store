@@ -14,6 +14,7 @@ import {
 import {MONEY_FRAGMENT, PRODUCT_ITEM_FRAGMENT} from '~/lib/fragments';
 import {splitArticle, type TocItem} from '~/lib/article-body';
 import {articleJsonLd} from '~/lib/article-ld';
+import {withLivePrices} from '~/lib/article-live';
 import {
   ARTICLE_GUIDES,
   articleHref,
@@ -108,7 +109,8 @@ async function loadCriticalData({context, request, params}: Route.LoaderArgs) {
 
   // Products, shelf links and related guides (2026-12-25 SEO plan A–D).
   const guide = ARTICLE_GUIDES[articleHandle];
-  const [products, related] = await Promise.all([
+  const [html, products, related] = await Promise.all([
+    withLivePrices(contentHtml, context.storefront),
     guide ? loadGuideProducts(context, articleProductsQuery(guide)) : [],
     guide
       ? loadRelated(context, blogHandle, guide.related)
@@ -117,7 +119,7 @@ async function loadCriticalData({context, request, params}: Route.LoaderArgs) {
 
   return {
     article,
-    parts: splitArticle(contentHtml),
+    parts: splitArticle(html),
     blogHandle,
     blogTitle: blogLabel(blogHandle, blog.title),
     guide: guide
