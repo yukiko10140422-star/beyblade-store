@@ -3,17 +3,23 @@
  * BlogPosting with description, author and publisher (the store, an
  * Organization — no person's name is made up) and a BreadcrumbList that
  * matches the crumbs on the page.
- * dateModified: the Storefront API has no updated date for articles, so it is
- * the date in ARTICLE_UPDATED when the text was replaced, else the published
- * date — the same date the page shows.
+ * dateModified only when the article has a real updated date that the page
+ * also shows ("Updated …", ARTICLE_UPDATED); never the published date again
+ * (12-25 audit H3). image only when the article has its own picture (its
+ * image or the first picture in the body), not the site's default banner.
  */
+export function firstBodyImage(html: string | null | undefined): string | undefined {
+  const src = /<img\b[^>]*\ssrc="(https:\/\/[^"]+)"/i.exec(html ?? '')?.[1];
+  return src?.replace(/&amp;/g, '&');
+}
+
 export function articleJsonLd(a: {
   url: string;
   headline: string;
   description: string;
   publishedAt: string;
   updatedAt?: string | null;
-  image: string;
+  image?: string | null;
   siteName: string;
   siteUrl: string;
   blogTitle: string;
@@ -28,10 +34,10 @@ export function articleJsonLd(a: {
         headline: a.headline,
         ...(a.description ? {description: a.description} : {}),
         datePublished: a.publishedAt,
-        dateModified: a.updatedAt ?? a.publishedAt,
+        ...(a.updatedAt ? {dateModified: a.updatedAt} : {}),
         mainEntityOfPage: a.url,
         url: a.url,
-        image: a.image,
+        ...(a.image ? {image: a.image} : {}),
         author: org,
         publisher: org,
       },

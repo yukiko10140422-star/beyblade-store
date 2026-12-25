@@ -16,6 +16,11 @@ export interface ArticleGuide {
   productsHeading: string;
   /** Storefront search terms (SCOPE_QUERY is added by articleProductsQuery). */
   productQuery: string;
+  /** Extra Storefront terms to leave products out (e.g. -tag:"era-old-back"). */
+  exclude?: string;
+  /** Only products whose title matches / does not match (12-25 audit). */
+  titleInclude?: RegExp;
+  titleExclude?: RegExp;
   cta: GuideLink[];
   related: string[];
 }
@@ -30,6 +35,8 @@ export const GUIDE_BLOG = 'ニュース';
 export const ARTICLE_UPDATED: Readonly<Record<string, string>> = {
   'best-beyblade-x-combos-2026': '2026-12-25',
   'beyblade-x-parts-compatibility-chart': '2026-12-25',
+  // Opening answer paragraph added (vault-seo-1225).
+  'takara-tomy-vs-hasbro-beyblades-comparison': '2026-12-25',
 };
 
 export function articleHref(handle: string): string {
@@ -162,8 +169,33 @@ export const ARTICLE_GUIDES: Readonly<Record<string, ArticleGuide>> = {
   },
 };
 
+/**
+ * Pre-orders are left out unless the block is about pre-orders: the headings
+ * say "in stock" (12-25 audit H1).
+ */
 export function articleProductsQuery(g: ArticleGuide): string {
-  return `${g.productQuery} ${SCOPE_QUERY} available_for_sale:true`;
+  const preorder = /pre-?order/i.test(g.productQuery);
+  return [
+    g.productQuery,
+    preorder ? '' : '-tag:"pre-order" -tag:"preorder"',
+    g.exclude ?? '',
+    SCOPE_QUERY,
+    'available_for_sale:true',
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
+/** Title checks after the query (Storefront search cannot match on words reliably). */
+export function keepForGuide(
+  g: ArticleGuide,
+  p: {title: string; tags?: readonly string[] | null},
+): boolean {
+  const preorder = /pre-?order/i.test(g.productQuery);
+  if (!preorder && (p.tags ?? []).some((t) => /^pre-?order$/i.test(t))) return false;
+  if (g.titleInclude && !g.titleInclude.test(p.title)) return false;
+  if (g.titleExclude && g.titleExclude.test(p.title)) return false;
+  return true;
 }
 
 function guide(handle: string) {

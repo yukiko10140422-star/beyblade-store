@@ -13,13 +13,14 @@ import {
 } from '~/lib/site';
 import {MONEY_FRAGMENT, PRODUCT_ITEM_FRAGMENT} from '~/lib/fragments';
 import {modelPieces, splitArticle, type TocItem} from '~/lib/article-body';
-import {articleJsonLd} from '~/lib/article-ld';
+import {articleJsonLd, firstBodyImage} from '~/lib/article-ld';
 import {withLivePrices} from '~/lib/article-live';
 import {
   ARTICLE_GUIDES,
   ARTICLE_UPDATED,
   articleHref,
   articleProductsQuery,
+  keepForGuide,
 } from '~/lib/article-guides';
 import {
   ArticleCta,
@@ -69,7 +70,7 @@ export const meta: Route.MetaFunction = ({data}) => {
       description,
       publishedAt: article.publishedAt,
       updatedAt: data.updatedAt,
-      image,
+      image: data.ldImage,
       siteName: SITE.name,
       siteUrl: SITE_URL,
       blogTitle: data.blogTitle,
@@ -116,7 +117,11 @@ async function loadCriticalData({context, request, params}: Route.LoaderArgs) {
   const guide = ARTICLE_GUIDES[articleHandle];
   const [html, products, related] = await Promise.all([
     withLivePrices(contentHtml, context.storefront),
-    guide ? loadGuideProducts(context, articleProductsQuery(guide)) : [],
+    guide
+      ? loadGuideProducts(context, articleProductsQuery(guide), (p) =>
+          keepForGuide(guide, p),
+        )
+      : [],
     guide
       ? loadRelated(context, blogHandle, guide.related)
       : Promise.resolve([] as Array<{href: string; title: string}>),
@@ -125,6 +130,8 @@ async function loadCriticalData({context, request, params}: Route.LoaderArgs) {
   return {
     article,
     updatedAt: ARTICLE_UPDATED[articleHandle] ?? null,
+    // JSON-LD image: the article's own picture only (12-25 audit).
+    ldImage: article.image?.url ?? firstBodyImage(contentHtml) ?? null,
     parts: splitArticle(html),
     blogHandle,
     blogTitle: blogLabel(blogHandle, blog.title),
@@ -140,13 +147,14 @@ async function loadCriticalData({context, request, params}: Route.LoaderArgs) {
 async function loadGuideProducts(
   context: Route.LoaderArgs['context'],
   query: string,
+  keep: (p: {title: string; tags?: readonly string[] | null}) => boolean,
 ) {
   try {
     const {products} = await context.storefront.query(ARTICLE_PRODUCTS_QUERY, {
       variables: {query, first: 24},
       cache: context.storefront.CacheShort(),
     });
-    return products.nodes.filter(isOwnProduct).slice(0, 4);
+    return products.nodes.filter((p) => isOwnProduct(p) && keep(p)).slice(0, 4);
   } catch {
     return []; // the article still renders without the block
   }

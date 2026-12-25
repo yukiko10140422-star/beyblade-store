@@ -174,6 +174,10 @@ function loadDeferredData({context}: Route.LoaderArgs) {
 /** Only the paging part of a query string: ?page=N (N >= 2) or Hydrogen's cursor + direction. */
 function pagingQuery(search: string): string {
   const params = new URLSearchParams(search);
+  // A filtered list (?game=…&page=3) is not the same list as ?page=3: its
+  // canonical is the unfiltered first page (12-25 audit).
+  const PAGING = new Set(['page', 'cursor', 'direction']);
+  if ([...params.keys()].some((k) => !PAGING.has(k))) return '';
   const out = new URLSearchParams();
   const page = Number(params.get('page'));
   if (Number.isInteger(page) && page >= 2) out.set('page', String(page));

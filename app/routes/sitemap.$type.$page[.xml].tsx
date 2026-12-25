@@ -151,7 +151,8 @@ async function fetchBlogUrls(
       articles.push(
         ...conn.nodes.map((a) => ({
           loc: `${base}/${encodeURIComponent(a.handle)}`,
-          lastmod: a.publishedAt,
+          // No lastmod (12-25 audit): publishedAt does not move when the text is
+          // rewritten, and Google says to leave lastmod out when it is not accurate.
         })),
       );
       if (!conn.pageInfo.hasNextPage) break;
