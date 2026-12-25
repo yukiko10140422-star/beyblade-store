@@ -4,7 +4,19 @@ import {Image} from '@shopify/hydrogen';
 import {Breadcrumbs} from '~/components/Breadcrumbs';
 import {SITE_URL} from '~/lib/constants';
 import {redirectIfHandleIsLocalized} from '~/lib/redirect';
-import {SITE, blogLabel, isOwnBlog, normalizeHandle} from '~/lib/site';
+import {SITE, blogLabel, isOwnBlog, isOwnProduct, normalizeHandle} from '~/lib/site';
+import {MONEY_FRAGMENT, PRODUCT_ITEM_FRAGMENT} from '~/lib/fragments';
+import {articleJsonLd} from '~/lib/article-ld';
+import {
+  ARTICLE_GUIDES,
+  articleHref,
+  articleProductsQuery,
+} from '~/lib/article-guides';
+import {
+  ArticleCta,
+  ArticleProducts,
+  RelatedArticles,
+} from '~/components/article/ArticleExtras';
 
 /** Same default share image as the home page (articles have no image). */
 const DEFAULT_OG_IMAGE = `${SITE_URL}/images/og-home.png`;
@@ -31,17 +43,17 @@ export const meta: Route.MetaFunction = ({data}) => {
     {name: 'twitter:card', content: 'summary_large_image'},
     {name: 'twitter:title', content: title},
     {name: 'twitter:image', content: image},
-    {
-      'script:ld+json': {
-        '@context': 'https://schema.org',
-        '@type': 'BlogPosting',
-        headline: article.title,
-        datePublished: article.publishedAt,
-        mainEntityOfPage: url,
-        image,
-        publisher: {'@type': 'Organization', name: SITE.name, url: SITE_URL},
-      },
-    },
+    ...articleJsonLd({
+      url,
+      headline: article.title,
+      description,
+      publishedAt: article.publishedAt,
+      image,
+      siteName: SITE.name,
+      siteUrl: SITE_URL,
+      blogTitle: data.blogTitle,
+      blogUrl: `${SITE_URL}/blogs/${encodeURIComponent(data.blogHandle)}`,
+    }),
   ];
 };
 
@@ -75,11 +87,61 @@ async function loadCriticalData({context, request, params}: Route.LoaderArgs) {
     {handle: blogHandle, data: {handle: normalizeHandle(blog.handle)}},
   );
 
+  // Products, shelf links and related guides (2026-12-25 SEO plan A–D).
+  const guide = ARTICLE_GUIDES[articleHandle];
+  const [products, related] = await Promise.all([
+    guide ? loadGuideProducts(context, articleProductsQuery(guide)) : [],
+    guide
+      ? loadRelated(context, blogHandle, guide.related)
+      : Promise.resolve([] as Array<{href: string; title: string}>),
+  ]);
+
   return {
     article: blog.articleByHandle,
     blogHandle,
     blogTitle: blogLabel(blogHandle, blog.title),
+    guide: guide ? {cta: guide.cta, productsHeading: guide.productsHeading} : null,
+    products,
+    related,
   };
+}
+
+/** Own products only (SCOPE_QUERY in the query + isOwnProduct), best sellers first. */
+async function loadGuideProducts(
+  context: Route.LoaderArgs['context'],
+  query: string,
+) {
+  try {
+    const {products} = await context.storefront.query(ARTICLE_PRODUCTS_QUERY, {
+      variables: {query, first: 24},
+      cache: context.storefront.CacheShort(),
+    });
+    return products.nodes.filter(isOwnProduct).slice(0, 4);
+  } catch {
+    return []; // the article still renders without the block
+  }
+}
+
+/** Related guides that exist and are published (titles from Shopify). */
+async function loadRelated(
+  context: Route.LoaderArgs['context'],
+  blogHandle: string,
+  handles: readonly string[],
+) {
+  try {
+    const {blog} = await context.storefront.query(RELATED_ARTICLES_QUERY, {
+      variables: {blogHandle},
+      cache: context.storefront.CacheLong(),
+    });
+    const byHandle = new Map(
+      (blog?.articles.nodes ?? []).map((a) => [normalizeHandle(a.handle), a.title]),
+    );
+    return handles
+      .filter((h) => byHandle.has(h))
+      .map((h) => ({href: articleHref(h), title: byHandle.get(h) as string}));
+  } catch {
+    return [];
+  }
 }
 
 /**
@@ -100,7 +162,8 @@ const ARTICLE_BODY =
   '[&_img]:my-6 [&_img]:rounded-[4px]';
 
 export default function Article() {
-  const {article, blogHandle, blogTitle} = useLoaderData<typeof loader>();
+  const {article, blogHandle, blogTitle, guide, products, related} =
+    useLoaderData<typeof loader>();
   const {title, image, contentHtml} = article;
 
   const publishedDate = new Intl.DateTimeFormat('en-US', {
@@ -136,6 +199,17 @@ export default function Article() {
         className={ARTICLE_BODY}
         dangerouslySetInnerHTML={{__html: contentHtml}}
       />
+      {guide && (
+        <>
+          <ArticleProducts
+            products={products}
+            heading={guide.productsHeading}
+            article={article.handle}
+          />
+          <ArticleCta links={guide.cta} article={article.handle} />
+        </>
+      )}
+      <RelatedArticles items={related} article={article.handle} />
     </article>
   );
 }
@@ -165,6 +239,40 @@ const ARTICLE_QUERY = `#graphql
         }
         seo {
           description
+          title
+        }
+      }
+    }
+  }
+` as const;
+
+const ARTICLE_PRODUCTS_QUERY = `#graphql
+  ${MONEY_FRAGMENT}
+  ${PRODUCT_ITEM_FRAGMENT}
+  query ArticleProducts(
+    $query: String!
+    $first: Int!
+    $country: CountryCode
+    $language: LanguageCode
+  ) @inContext(country: $country, language: $language) {
+    products(first: $first, query: $query, sortKey: BEST_SELLING) {
+      nodes {
+        ...ProductItem
+      }
+    }
+  }
+` as const;
+
+const RELATED_ARTICLES_QUERY = `#graphql
+  query RelatedArticles(
+    $blogHandle: String!
+    $country: CountryCode
+    $language: LanguageCode
+  ) @inContext(country: $country, language: $language) {
+    blog(handle: $blogHandle) {
+      articles(first: 50) {
+        nodes {
+          handle
           title
         }
       }
