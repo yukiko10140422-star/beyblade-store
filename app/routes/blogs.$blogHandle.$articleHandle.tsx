@@ -272,8 +272,10 @@ function useGuideMotion(
       const heads = toc
         .map(({id}) => document.getElementById(id))
         .filter((h): h is HTMLElement => !!h && body.contains(h));
-      // When a heading crosses the band, mark the last heading above its
-      // bottom edge (also right after a jump that skipped headings).
+      // The watched area is everything above the line at 25% of the screen
+      // (the mock's band, opened upward), so a heading that crosses the line
+      // in either direction is reported, even after a jump past several.
+      // Then mark the last heading above the line.
       const pick = () => {
         const line = window.innerHeight * 0.25;
         let id = toc[0].id;
@@ -284,7 +286,7 @@ function useGuideMotion(
         setCurrent(id);
       };
       const sections = new IntersectionObserver(pick, {
-        rootMargin: '-15% 0px -75% 0px',
+        rootMargin: '100000px 0px -75% 0px',
       });
       heads.forEach((h) => sections.observe(h));
       observers.push(sections);
