@@ -1,13 +1,22 @@
-import {useLoaderData} from 'react-router';
+import {useEffect, useRef, useState} from 'react';
+import {Link, useLoaderData} from 'react-router';
 import type {Route} from './+types/blogs.$blogHandle.$articleHandle';
 import {Image} from '@shopify/hydrogen';
-import {Breadcrumbs} from '~/components/Breadcrumbs';
 import {SITE_URL} from '~/lib/constants';
 import {redirectIfHandleIsLocalized} from '~/lib/redirect';
 import {SITE, blogLabel, isOwnBlog, normalizeHandle} from '~/lib/site';
+import {splitArticle, type TocItem} from '~/lib/article-body';
+import articleStyles from '~/styles/article.css?url';
 
 /** Same default share image as the home page (articles have no image). */
 const DEFAULT_OG_IMAGE = `${SITE_URL}/images/og-home.png`;
+
+/** The contents list only pays off with a few sections. */
+const MIN_TOC_ITEMS = 3;
+
+export const links: Route.LinksFunction = () => [
+  {rel: 'stylesheet', href: articleStyles},
+];
 
 export const meta: Route.MetaFunction = ({data}) => {
   const article = data?.article;
@@ -75,69 +84,234 @@ async function loadCriticalData({context, request, params}: Route.LoaderArgs) {
     {handle: blogHandle, data: {handle: normalizeHandle(blog.handle)}},
   );
 
+  // The body is split on the server (hero picture, lead, contents list), so
+  // the raw HTML is not sent twice in the page data.
+  const {contentHtml, ...article} = blog.articleByHandle;
+
   return {
-    article: blog.articleByHandle,
+    article,
+    parts: splitArticle(contentHtml),
     blogHandle,
     blogTitle: blogLabel(blogHandle, blog.title),
   };
 }
 
-/**
- * Article body from Shopify (h2–h4, p, ul/ol, table, a). Descendant
- * selectors because the body is raw HTML; tables scroll sideways on narrow
- * screens instead of widening the page.
- */
-const ARTICLE_BODY =
-  'mt-8 text-[15px] leading-relaxed text-chrome-300 ' +
-  '[&_h2]:mb-3 [&_h2]:mt-10 [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-chrome-200 ' +
-  '[&_h3]:mb-3 [&_h3]:mt-8 [&_h3]:text-lg [&_h3]:font-bold [&_h3]:text-chrome-200 ' +
-  '[&_h4]:mb-2 [&_h4]:mt-6 [&_h4]:text-base [&_h4]:font-semibold [&_h4]:text-chrome-200 ' +
-  '[&_p]:mb-4 [&_ul]:mb-4 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:mb-4 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:mb-1 ' +
-  '[&_strong]:font-semibold [&_strong]:text-chrome-200 [&_a]:text-holo-500 [&_a]:underline ' +
-  '[&_table]:mb-6 [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto [&_table]:border-collapse [&_table]:text-sm ' +
-  '[&_th]:border [&_th]:border-vault-700 [&_th]:bg-white [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:font-semibold [&_th]:text-chrome-200 ' +
-  '[&_td]:border [&_td]:border-vault-700 [&_td]:bg-white [&_td]:px-3 [&_td]:py-2 [&_td]:align-top ' +
-  '[&_img]:my-6 [&_img]:rounded-[4px]';
+const DATE = new Intl.DateTimeFormat('en-US', {
+  year: 'numeric',
+  month: 'short',
+  day: 'numeric',
+  timeZone: 'UTC',
+});
 
 export default function Article() {
-  const {article, blogHandle, blogTitle} = useLoaderData<typeof loader>();
-  const {title, image, contentHtml} = article;
+  const {article, parts, blogHandle, blogTitle} =
+    useLoaderData<typeof loader>();
+  // A new article (client navigation) starts with fresh contents state.
+  return (
+    <GuideArticle
+      key={article.handle}
+      article={article}
+      parts={parts}
+      blogHandle={blogHandle}
+      blogTitle={blogTitle}
+    />
+  );
+}
 
-  const publishedDate = new Intl.DateTimeFormat('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    timeZone: 'UTC',
-  }).format(new Date(article.publishedAt));
+type LoaderData = ReturnType<typeof useLoaderData<typeof loader>>;
+
+const NO_TOC: TocItem[] = [];
+
+function GuideArticle({article, parts, blogHandle, blogTitle}: LoaderData) {
+  const {title, image} = article;
+  const {mediaHtml, leadHtml, bodyHtml, toc, minutes} = parts;
+  const showToc = toc.length >= MIN_TOC_ITEMS;
+  const hasMedia = Boolean(mediaHtml || image);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const [current, setCurrent] = useState(toc[0]?.id);
+
+  useGuideMotion(bodyRef, showToc ? toc : NO_TOC, setCurrent);
 
   return (
-    <article className="mx-auto max-w-[820px] px-4 pb-14 pt-[18px] md:px-10">
-      <Breadcrumbs
-        className="mb-5"
-        truncateLast
-        items={[
-          {label: 'Home', href: '/'},
-          {label: blogTitle, href: `/blogs/${encodeURIComponent(blogHandle)}`},
-          {label: title},
-        ]}
-      />
-      <h1 className="m-0 text-[24px] font-bold leading-tight text-chrome-200 md:text-[30px]">
-        {title}
-      </h1>
-      <p className="mb-0 mt-3 text-[13px] text-chrome-400">
-        <time dateTime={article.publishedAt}>{publishedDate}</time>
-      </p>
-      {image && (
-        <div className="mt-6 overflow-hidden rounded-[4px]">
-          <Image data={image} sizes="90vw" loading="eager" className="w-full" />
+    <article className="gd">
+      <header className="gd-hero">
+        <div
+          className={hasMedia ? 'gd-hero__in' : 'gd-hero__in gd-hero__in--solo'}
+        >
+          <nav className="gd-crumb" aria-label="Breadcrumb">
+            <Link to="/" prefetch="intent">
+              Home
+            </Link>
+            {' / '}
+            <Link
+              to={`/blogs/${encodeURIComponent(blogHandle)}`}
+              prefetch="intent"
+            >
+              {blogTitle}
+            </Link>
+          </nav>
+          <div>
+            <h1>{title}</h1>
+            {leadHtml ? (
+              <p
+                className="gd-hero__lead"
+                dangerouslySetInnerHTML={{__html: leadHtml}}
+              />
+            ) : null}
+            <p className="gd-meta">
+              {/* The Storefront API has no updated date: show when it was published. */}
+              <span>
+                Published{' '}
+                <time dateTime={article.publishedAt}>
+                  {DATE.format(new Date(article.publishedAt))}
+                </time>
+              </span>
+              <span>{minutes} min read</span>
+              <span>{SITE.name}, Yokohama</span>
+            </p>
+          </div>
+          {mediaHtml ? (
+            <div
+              className="gd-hero__media"
+              dangerouslySetInnerHTML={{__html: mediaHtml}}
+            />
+          ) : image ? (
+            <div className="gd-hero__media">
+              <Image
+                data={image}
+                sizes="(min-width: 768px) 520px, 100vw"
+                loading="eager"
+              />
+            </div>
+          ) : null}
         </div>
-      )}
-      <div
-        className={ARTICLE_BODY}
-        dangerouslySetInnerHTML={{__html: contentHtml}}
-      />
+      </header>
+      <div className={showToc ? 'gd-frame' : 'gd-frame gd-frame--solo'}>
+        {showToc ? <Contents toc={toc} current={current} /> : null}
+        <div
+          ref={bodyRef}
+          className="gd-body"
+          dangerouslySetInnerHTML={{__html: bodyHtml}}
+        />
+      </div>
     </article>
   );
+}
+
+function Contents({toc, current}: {toc: TocItem[]; current?: string}) {
+  const listRef = useRef<HTMLOListElement>(null);
+
+  // Narrow screens: the contents bar scrolls sideways; keep the marked
+  // section inside it.
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list || list.scrollWidth <= list.clientWidth) return;
+    const link = list.querySelector<HTMLElement>('a[aria-current]');
+    if (!link) return;
+    const l = link.getBoundingClientRect();
+    const o = list.getBoundingClientRect();
+    if (l.left >= o.left + 16 && l.right <= o.right - 16) return;
+    list.scrollBy({
+      left: l.left - o.left - 16,
+      behavior: calm() ? 'auto' : 'smooth',
+    });
+  }, [current]);
+
+  return (
+    <nav className="gd-toc" aria-label="On this page">
+      <p>On this page</p>
+      <ol ref={listRef}>
+        {toc.map((item) => (
+          <li key={item.id}>
+            <a
+              href={`#${item.id}`}
+              aria-current={item.id === current ? 'location' : undefined}
+            >
+              {item.label}
+            </a>
+          </li>
+        ))}
+      </ol>
+    </nav>
+  );
+}
+
+function calm() {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+/**
+ * The page's only script work (same as the design mock): mark the section in
+ * view, and let each build sheet's parts come together once when it scrolls
+ * in. `.is-wait` is added here, so without script everything is visible.
+ * People who ask for less motion get no animation and paused videos with
+ * controls.
+ */
+function useGuideMotion(
+  bodyRef: React.RefObject<HTMLDivElement | null>,
+  toc: TocItem[],
+  setCurrent: (id: string) => void,
+) {
+  useEffect(() => {
+    const body = bodyRef.current;
+    if (!body) return;
+    const observers: IntersectionObserver[] = [];
+
+    if (toc.length) {
+      const sections = new IntersectionObserver(
+        (entries) => {
+          for (const e of entries)
+            if (e.isIntersecting) setCurrent(e.target.id);
+        },
+        {rootMargin: '-15% 0px -75% 0px'},
+      );
+      for (const {id} of toc) {
+        const h = document.getElementById(id);
+        if (h && body.contains(h)) sections.observe(h);
+      }
+      observers.push(sections);
+    }
+
+    const waiting: Element[] = [];
+    if (calm()) {
+      body
+        .closest('.gd')
+        ?.querySelectorAll('video')
+        .forEach((v) => {
+          v.autoplay = false;
+          v.removeAttribute('autoplay');
+          v.controls = true;
+          if (!v.paused || v.currentTime > 0) {
+            v.pause();
+            v.load(); // back to the first frame (poster)
+          }
+        });
+    } else {
+      const kits = new IntersectionObserver(
+        (entries) => {
+          for (const e of entries) {
+            if (!e.isIntersecting) continue;
+            e.target.classList.remove('is-wait');
+            kits.unobserve(e.target);
+          }
+        },
+        {threshold: 0.35},
+      );
+      body.querySelectorAll('.bx-kit').forEach((kit) => {
+        // Already on screen (or passed): leave it as it is, no flash.
+        if (kit.getBoundingClientRect().top < window.innerHeight) return;
+        kit.classList.add('is-wait');
+        waiting.push(kit);
+        kits.observe(kit);
+      });
+      observers.push(kits);
+    }
+
+    return () => {
+      observers.forEach((o) => o.disconnect());
+      waiting.forEach((k) => k.classList.remove('is-wait'));
+    };
+  }, [bodyRef, toc, setCurrent]);
 }
 
 // NOTE: https://shopify.dev/docs/api/storefront/latest/objects/blog#field-blog-articlebyhandle

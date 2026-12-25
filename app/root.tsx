@@ -59,9 +59,10 @@ export const shouldRevalidate: ShouldRevalidateFunction = ({
  * It's a temporary fix until the issue is resolved.
  * https://github.com/remix-run/remix/issues/9242
  */
-// Vault series type: Inter everywhere; JetBrains Mono for model numbers.
+// Vault series type: Inter everywhere; JetBrains Mono for model numbers
+// (600: part codes in guide articles, so they are not faux-bold).
 export const FONTS_HREF =
-  'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap';
+  'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap';
 
 export function links() {
   return [

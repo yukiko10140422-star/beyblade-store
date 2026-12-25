@@ -1,0 +1,106 @@
+/* Guide article page — Tokyo Spin Vault. Inside the Vault design: paper ground, white and ink surfaces,
+   one accent (#7A5C10), 4px corners, no gradient / glow / blur. Inter; JetBrains Mono only for part codes. */
+.gd{--paper:#FBFAF7;--white:#fff;--rule:#E3E0D8;--ink:#1B2230;--ink2:#2A3346;--body:#3A4252;--sub:#5F6675;--acc:#7A5C10;--acc-on-ink:#DCC995;--mono:'JetBrains Mono',ui-monospace,Menlo,monospace;color:var(--body);font-size:17px;line-height:1.65}
+/* hero */
+.gd-hero{background:var(--ink);color:#D8DCE4}
+.gd-hero__in{max-width:1200px;margin:auto;padding:20px 24px 0;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);column-gap:48px;align-items:center}
+.gd-crumb{grid-column:1/-1;font-size:13px;color:#A9B0BE}.gd-crumb a{color:inherit;text-decoration:none}
+.gd-hero h1{margin:0;color:#fff;font-size:clamp(32px,4.6vw,56px);line-height:1.06;letter-spacing:-.025em;font-weight:700;text-wrap:balance}
+.gd-hero__lead{margin:18px 0 0;font-size:18px;line-height:1.55;max-width:34em}
+.gd-meta{display:flex;flex-wrap:wrap;gap:6px 20px;margin:22px 0 40px;font-size:13px;color:#A9B0BE}
+.gd-hero__media{align-self:end;min-height:300px;display:flex;align-items:flex-end;justify-content:center}
+.gd-hero__media video{width:100%;height:auto;max-width:520px;display:block}
+.gd-trio{position:relative;width:100%;aspect-ratio:1.25}.gd-trio img{position:absolute;margin:0;height:auto}
+.gd-trio img:nth-child(1){width:56%;left:22%;top:14%;z-index:3}.gd-trio img:nth-child(2){width:42%;left:-2%;top:2%;z-index:1}.gd-trio img:nth-child(3){width:42%;right:-2%;top:44%;z-index:2}
+/* frame: contents rail + reading column + wide blocks */
+.gd-frame{max-width:1200px;margin:auto;padding:44px 24px 88px;display:grid;grid-template-columns:210px minmax(0,1fr);column-gap:56px}
+.gd-toc{position:sticky;top:96px;align-self:start;font-size:14px;line-height:1.4}
+.gd-toc p{margin:0 0 10px;font-weight:600;color:var(--ink)}.gd-toc ol{list-style:none;margin:0;padding:0;border-left:1px solid var(--rule)}
+.gd-toc a{display:block;padding:6px 0 6px 14px;margin-left:-1px;border-left:2px solid transparent;color:var(--sub);text-decoration:none}.gd-toc a:hover,.gd-toc a[aria-current]{color:var(--ink);border-left-color:var(--acc)}
+.gd-body>*{max-width:720px}.gd-body>.bx-wide,.gd-body>.bx-build,.gd-body>.bx-tiles{max-width:none}
+.gd-body h2{margin:72px 0 14px;font-size:32px;line-height:1.15;letter-spacing:-.02em;font-weight:700;color:var(--ink);scroll-margin-top:96px;text-wrap:balance}.gd-body>h2:first-child{margin-top:0}
+.gd-body h3{margin:32px 0 8px;font-size:20px;line-height:1.3;font-weight:700;color:var(--ink)}
+.gd-body p{margin:0 0 18px}.gd-body ul{margin:0 0 20px;padding-left:20px;list-style:disc}.gd-body li{margin:0 0 8px}.gd-body strong{font-weight:600;color:var(--ink)}
+.gd-body a{color:var(--acc);text-underline-offset:3px}.gd-body small,.gd-body .bx-note{font-size:14px;line-height:1.55;color:var(--sub)}
+.gd-body table{display:table;width:100%;max-width:720px;border-collapse:collapse;font-size:15px;margin:0 0 20px;font-variant-numeric:tabular-nums}.gd-body th,.gd-body td{border:0;border-bottom:1px solid var(--rule);background:none;padding:12px 12px 12px 0;text-align:left;vertical-align:top}.gd-body th{font-weight:600;color:var(--ink);border-bottom-color:var(--ink)}
+.bx-code{font-family:var(--mono);font-weight:600;letter-spacing:-.03em;font-size:.94em}
+/* quick answer */
+.bx-answer{background:var(--white);border:1px solid var(--rule);border-radius:4px;padding:22px 24px;margin:0 0 20px}.bx-answer p{margin:0 0 10px;font-weight:700;color:var(--ink)}.bx-answer dl{margin:0;display:grid;gap:12px}.bx-answer dt{font-size:14px;color:var(--sub)}.bx-answer dd{margin:0;font-size:19px;line-height:1.35;font-weight:600;color:var(--ink)}
+/* build sheet: one Bey per block */
+.bx-build{background:var(--white);border:1px solid var(--rule);border-radius:4px;overflow:hidden;margin:0 0 28px;display:grid;grid-template-columns:minmax(300px,42%) minmax(0,1fr)}
+.bx-kit{margin:0;position:relative;background:#F3F1EB;border-right:1px solid var(--rule);min-height:300px;aspect-ratio:1.08;overflow:hidden}.bx-kit img{position:absolute;margin:0;height:auto;border-radius:0;max-width:none}
+.bx-kit__blade{width:66%;left:5%;top:5%}.bx-kit__ratchet{width:37%;right:5%;bottom:6%}.bx-kit__bit{width:17.5%;left:29%;bottom:5%}.bx-kit--two .bx-kit__blade{width:72%;left:4%;top:5%}.bx-kit--two .bx-kit__bit{left:auto;right:9%;width:21%}
+.bx-build__no{position:absolute;right:16px;top:12px;font-weight:700;font-size:40px;line-height:1;letter-spacing:-.04em;color:var(--ink)}
+.bx-build__main{padding:26px 28px 22px}.gd-body .bx-build h3{margin:0;font-size:30px;line-height:1.12;letter-spacing:-.02em}.bx-build__tag{margin:6px 0 18px!important;color:var(--sub);font-size:16px}
+.bx-type{display:inline-block;margin:0 0 8px;font-size:14px;font-weight:600;color:var(--acc)}
+.bx-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 28px;margin:0 0 6px;max-width:460px}.bx-stats b{display:block;font-size:34px;line-height:1.05;letter-spacing:-.03em;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}.bx-stats span{font-size:14px;line-height:1.4;display:block;color:var(--sub)}
+.bx-parts{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));border-top:1px solid var(--rule)}
+.bx-part{display:flex;gap:14px;padding:18px 20px;font-size:15px;line-height:1.5}.bx-part+.bx-part{border-left:1px solid var(--rule)}.bx-part__pic{flex:0 0 76px;height:76px;border-radius:4px;background:#F3F1EB;padding:7px;display:flex;align-items:center;justify-content:center}.bx-part__pic img{margin:0;max-width:100%;max-height:100%;width:auto;height:auto;border-radius:0}.bx-part small{display:block;font-size:13px!important}.bx-part a{display:inline-block}
+.bx-next{grid-column:1/-1;border-top:1px solid var(--rule);background:var(--paper);padding:14px 20px;font-size:15px;line-height:1.55}
+/* part finder tiles */
+.bx-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px;margin:0 0 28px}.gd-body .bx-tile{display:block;background:var(--white);border:1px solid var(--rule);border-radius:4px;overflow:hidden;text-decoration:none;color:var(--sub)}.bx-tile:hover,.bx-tile:focus-visible{border-color:var(--acc)}.bx-tile__pic{display:block;aspect-ratio:1;overflow:hidden;background:#D5D2D1}.bx-tile__pic img{margin:0;width:100%;height:100%;object-fit:cover;border-radius:0}.bx-tile__t{display:block;padding:9px 10px 11px;font-size:13px;line-height:1.3}.bx-tile__t b{display:block;font-family:var(--mono);font-size:19px;letter-spacing:-.04em;color:var(--ink)}
+/* name anatomy */
+.bx-name{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin:0 0 24px;border:1px solid var(--rule);border-radius:4px;overflow:hidden;background:var(--white)}.bx-name>div+div{border-left:1px solid var(--rule)}.bx-name__pic{aspect-ratio:1.15;overflow:hidden;background:#D5D2D1}.bx-name__pic--ink{background:var(--ink);display:flex;align-items:center;justify-content:center}.bx-name__pic img{margin:0;width:100%;height:100%;object-fit:cover;border-radius:0}.bx-name__pic--ink img{width:78%;height:auto}.bx-name__t{padding:14px 16px 18px;font-size:14px;line-height:1.45}.bx-name__t b{display:block;font-size:27px;line-height:1.15;letter-spacing:-.02em;color:var(--ink)}.bx-name__t span{color:var(--acc);font-weight:600}
+.bx-video{margin:0 0 28px}.bx-video video{display:block;width:100%;height:auto;border-radius:4px;background:var(--ink)}.bx-video figcaption{margin-top:8px;font-size:14px;color:var(--sub)}
+.bx-set{display:grid;grid-template-columns:120px 1fr;gap:20px;align-items:center;border-block:1px solid var(--rule);padding:18px 0;margin:0 0 20px}.bx-set img{margin:0;width:100%;height:auto;border-radius:4px}
+.gd-body a.bx-btn{display:inline-block;background:var(--acc);color:#fff;text-decoration:none;font-weight:600;padding:14px 22px;border-radius:4px}.gd-body a.bx-btn:hover{background:#5E460B}
+.bx-ask{border-left:0;font-size:22px;line-height:1.35;font-weight:700;color:var(--ink);margin:64px 0 28px!important;text-wrap:balance}
+@media(max-width:1023px){.gd-frame{grid-template-columns:minmax(0,1fr);padding-top:0}.gd-toc{position:sticky;top:0;z-index:5;background:var(--paper);margin:0 -24px 28px;border-bottom:1px solid var(--rule)}.gd-toc p{display:none}.gd-toc ol{display:flex;overflow-x:auto;border:0;padding:0 16px;scrollbar-width:none}.gd-toc a{white-space:nowrap;padding:14px 8px 12px;margin:0;border-left:0;border-bottom:2px solid transparent}.gd-toc a[aria-current]{border-bottom-color:var(--acc)}}
+@media(max-width:767px){.gd{font-size:16px}.gd-hero__in{grid-template-columns:minmax(0,1fr);padding-inline:16px}.gd-hero__media{min-height:0}.gd-meta{margin-bottom:20px}.gd-frame{padding-inline:16px}.gd-toc{margin-inline:-16px}.gd-toc ol{padding-inline:8px}.gd-body h2{font-size:26px;margin-top:56px}.bx-build{grid-template-columns:minmax(0,1fr)}.bx-kit{border-right:0;border-bottom:1px solid var(--rule);aspect-ratio:1.15}.bx-build__main{padding:20px 18px 16px}.gd-body .bx-build h3{font-size:26px}.bx-parts{grid-template-columns:1fr}.bx-part+.bx-part{border-left:0;border-top:1px solid var(--rule)}.bx-part{padding:14px 18px}.bx-tiles{grid-template-columns:repeat(3,1fr);gap:8px}.bx-name__t{padding:10px 10px 14px;font-size:12px}.bx-name__t b{font-size:19px}}
+@media(prefers-reduced-motion:reduce){.gd *{scroll-behavior:auto}}
+
+/* motion */
+/* motion: only transform and opacity, plays once, off for people who ask for less motion.
+   .is-wait is added by script, so without script everything is simply visible. */
+@keyframes bx-launch{from{opacity:0;transform:translateY(40px) rotate(-420deg) scale(.82)}35%{opacity:1}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:no-preference){
+.gd-trio img{animation:bx-launch 1.5s cubic-bezier(.16,.9,.24,1) both}.gd-trio img:nth-child(2){animation-delay:.12s}.gd-trio img:nth-child(3){animation-delay:.24s}
+.bx-kit img{transition:transform .8s cubic-bezier(.16,.9,.24,1),opacity .35s ease-out}.bx-kit__ratchet{transition-delay:.1s!important}.bx-kit__bit{transition-delay:.2s!important}
+.bx-kit.is-wait img{opacity:0}.bx-kit.is-wait .bx-kit__blade{transform:rotate(-160deg) scale(.9)}.bx-kit.is-wait .bx-kit__ratchet{transform:translate(36%,30%) rotate(90deg)}.bx-kit.is-wait .bx-kit__bit{transform:translateY(46%)}
+.bx-tile__pic{transition:transform .35s cubic-bezier(.2,.8,.2,1)}.gd-toc a{transition:color .15s,border-color .15s}.gd-body a.bx-btn{transition:background-color .15s}
+}
+@media(prefers-reduced-motion:no-preference) and (hover:hover){.bx-build:hover .bx-kit:not(.is-wait) .bx-kit__blade{transform:rotate(360deg);transition-duration:1.4s}.bx-tile:hover .bx-tile__pic{transform:scale(1.07)}}
+.bx-kit__blade--side{--side:1}@media(prefers-reduced-motion:no-preference){.bx-kit.is-wait .bx-kit__blade--side{transform:translateY(-14%)}.bx-build:hover .bx-kit:not(.is-wait) .bx-kit__blade--side{transform:translateY(-4%);transition-duration:.5s}}
+
+/* ==== Live page additions (not in the mock; the mock above is copied unchanged) ====
+   1. Store chrome: the store header is sticky (57px, 73px from 768px), so the contents bar
+      and heading anchors sit below it.
+   2. Cases the mock does not show: no hero picture, a hero photo (article.image), fewer
+      than 3 headings (no contents list), and old articles (ol, h4, figure, img, blockquote).
+   3. Small reading fixes from LEARNED.md (notes under tables, phone tables, quick answer
+      rows, links that do not break, focus rings). */
+.gd-crumb{margin:13px 0}
+.gd-crumb a:hover{text-decoration:underline;text-underline-offset:3px}
+@media(prefers-reduced-motion:no-preference){html:has(.gd){scroll-behavior:smooth}}
+@media(max-width:1023px){.gd-toc{top:73px}.gd-body h2{scroll-margin-top:136px}.gd-toc ol{scroll-padding-inline:16px}}
+@media(max-width:767px){.gd-toc{top:57px}.gd-body h2{scroll-margin-top:120px}}
+/* hero without a picture, or with the article photo */
+.gd-hero__in--solo{grid-template-columns:minmax(0,1fr)}
+.gd-hero__in--solo h1{max-width:20em}
+.gd-hero__lead a{color:var(--acc-on-ink);text-underline-offset:3px}
+.gd-hero__media>img{width:100%;max-width:520px;height:auto;border-radius:4px;margin:0 0 40px}
+@media(max-width:767px){.gd-hero__media>img{margin-bottom:24px}}
+/* no contents list (fewer than 3 headings): one centred reading column */
+.gd-frame--solo{grid-template-columns:minmax(0,720px);justify-content:center}
+@media(max-width:1023px){.gd-frame--solo{grid-template-columns:minmax(0,1fr);padding-top:36px}}
+/* tables scroll sideways inside the column instead of widening the page */
+.gd-table{overflow-x:auto;margin:0 0 20px}.gd-table>table{margin:0}
+.gd-body .gd-table+.bx-note{margin-top:-8px}
+@media(max-width:767px){.gd-body table{font-size:14px}.gd-body th,.gd-body td{padding:10px 10px 10px 0}}
+.gd-body th:last-child,.gd-body td:last-child{padding-right:0}
+/* old article bodies: same type, nothing new */
+.gd-body ol{margin:0 0 20px;padding-left:22px;list-style:decimal}
+.gd-body li>ul,.gd-body li>ol{margin:8px 0 0}
+.gd-body h4{margin:24px 0 6px;font-size:17px;line-height:1.35;font-weight:700;color:var(--ink)}
+.gd-body figure:not([class]){margin:0 0 28px}.gd-body figure:not([class]) img{width:100%;height:auto;border-radius:4px}
+.gd-body figure:not([class]) figcaption{margin-top:8px;font-size:14px;line-height:1.5;color:var(--sub)}
+.gd-body>img,.gd-body>p>img{height:auto;border-radius:4px}
+.gd-body blockquote{margin:0 0 20px;padding-left:16px;border-left:2px solid var(--rule)}
+/* quick answer: one row per answer */
+.bx-answer dl>div+div{padding-top:12px;border-top:1px solid var(--rule)}
+/* two product links in a row: a clear gap between them (no nowrap: long names would be clipped) */
+.bx-next a+a{margin-left:14px}
+/* keyboard focus */
+.gd a:focus-visible,.gd video:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:2px}
+.gd-hero a:focus-visible,.gd-hero video:focus-visible{outline-color:var(--acc-on-ink)}
+.gd-toc a:focus-visible{outline-offset:-2px}
