@@ -13,7 +13,7 @@ import {PaginatedResourceSection} from '~/components/PaginatedResourceSection';
 import {redirectIfHandleIsLocalized} from '~/lib/redirect';
 import {ProductCard} from '~/components/ProductCard';
 import {Breadcrumbs} from '~/components/Breadcrumbs';
-import {BEY_TYPES, isBeyType} from '~/lib/beyblade-types';
+import {readType, shelfTypes, type ShelfType} from '~/lib/type-filter';
 import {SITE_URL} from '~/lib/constants';
 import {SHELVES, SITE, isOwnProduct} from '~/lib/site';
 import {campaignShelfRedirect, isCampaignShelf} from '~/lib/campaign';
@@ -184,7 +184,6 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
   // Search & Discovery filters are off, so `filters` on the collection query
   // would be ignored: the type is matched here on the server instead.
   const filters: Array<Record<string, unknown>> = [];
-  const typeFilter = typeParam && isBeyType(typeParam) ? typeParam : null;
 
   // Shared storefront: the shelf collection can also hold products of the
   // other Vault sites, and Shopify ignores product filters here (Search &
@@ -213,15 +212,7 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
     if (!res.collection) break;
     collection ??= res.collection;
     ownTotal += res.collection.products.nodes.filter(isOwnProduct).length;
-    all.push(
-      ...res.collection.products.nodes.filter(
-        (p) =>
-          isOwnProduct(p) &&
-          (!typeFilter ||
-            (p.beybladeType?.value ?? '').toLowerCase() ===
-              typeFilter.toLowerCase()),
-      ),
-    );
+    all.push(...res.collection.products.nodes.filter(isOwnProduct));
     if (!res.collection.products.pageInfo.hasNextPage) break;
     after = res.collection.products.pageInfo.endCursor ?? null;
   }
@@ -232,12 +223,21 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
 
   redirectIfHandleIsLocalized(request, {handle, data: collection});
 
-  const page = pageOf(all, paginationVariables);
+  // The type buttons, only on a shelf where enough products have a type; a
+  // ?type= on any other shelf is ignored instead of emptying it.
+  const types = shelfTypes(all.map((p) => p.beybladeType?.value));
+  const asked = readType(typeParam);
+  const typeFilter = asked && types.includes(asked) ? asked : null;
+  const list = typeFilter
+    ? all.filter((p) => readType(p.beybladeType?.value) === typeFilter)
+    : all;
+
+  const page = pageOf(list, paginationVariables);
   // A cursor past the end (e.g. ?cursor=o999) is a soft 404 for Google
   // (2026-12-02 audit): answer 404 like Card's ?page= does.
   if (
     page.nodes.length === 0 &&
-    all.length > 0 &&
+    list.length > 0 &&
     new URL(request.url).searchParams.has('cursor')
   ) {
     throw new Response('Not found', {status: 404});
@@ -249,6 +249,8 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
       products: page,
     },
     emptyShelf: ownTotal === 0,
+    types,
+    activeType: typeFilter,
   };
 }
 
@@ -299,10 +301,8 @@ function pageOf(
 }
 
 export default function Collection() {
-  const {collection} = useLoaderData<typeof loader>();
+  const {collection, types, activeType} = useLoaderData<typeof loader>();
   const shelfInfo = SHELVES.find((sh) => sh.handle === collection.handle);
-  const [searchParams] = useSearchParams();
-  const hasTypeFilter = Boolean(searchParams.get('type'));
   const root = useRouteLoaderData<{partsReady?: boolean}>('root');
   const showBuilder =
     root?.partsReady === true && BUILDER_SHELVES.includes(collection.handle);
@@ -336,10 +336,10 @@ export default function Collection() {
       {showBuilder && <PartsBuilderPromo variant="strip" showcase={[]} />}
 
       {/* Filter + Sort Bar */}
-      <FilterBar />
+      <FilterBar types={types} activeType={activeType} />
 
       {collection.products.nodes.length === 0 && (
-        <EmptyShelf current={collection.handle} filtered={hasTypeFilter} />
+        <EmptyShelf current={collection.handle} filtered={activeType !== null} />
       )}
 
       {/* Product Grid */}
@@ -409,10 +409,15 @@ function EmptyShelf({current, filtered}: {current: string; filtered: boolean}) {
   );
 }
 
-function FilterBar() {
+function FilterBar({
+  types,
+  activeType,
+}: {
+  types: ShelfType[];
+  activeType: ShelfType | null;
+}) {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const activeType = searchParams.get('type');
   const activeSort = searchParams.get('sort');
 
   function setParam(key: string, value: string | null) {
@@ -429,47 +434,49 @@ function FilterBar() {
 
   return (
     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8 pb-6 border-b border-vault-700">
-      {/* Type Filter Chips */}
-      <div
-        className="flex flex-wrap items-center gap-2"
-        role="group"
-        aria-label="Filter by type"
-      >
-        <span className="text-chrome-500 text-xs font-heading mr-1">Type</span>
-        <button
-          aria-pressed={!activeType}
-          onClick={() => setParam('type', null)}
-          className={clsx(
-            'text-[10px] font-heading px-3 py-1.5 rounded-[4px] border transition-all',
-            !activeType
-              ? 'border-silver-400/40 bg-silver-400/10 text-silver-400'
-              : 'border-vault-600 text-chrome-500 hover:border-vault-500 hover:text-chrome-300',
-          )}
+      {/* Type Filter Chips (~/lib/type-filter) */}
+      {types.length > 0 && (
+        <div
+          className="flex flex-wrap items-center gap-2"
+          role="group"
+          aria-label="Filter by type"
         >
-          All
-        </button>
-        {BEY_TYPES.map((type) => {
-          const isActive = activeType === type;
-          return (
-            <button
-              key={type}
-              aria-pressed={isActive}
-              onClick={() => setParam('type', isActive ? null : type)}
-              className={clsx(
-                'text-[10px] font-heading px-3 py-1.5 rounded-[4px] border transition-all',
-                isActive
-                  ? 'border-holo-500 bg-holo-50 text-holo-600'
-                  : 'border-vault-600 text-chrome-500 hover:border-vault-500 hover:text-chrome-300',
-              )}
-            >
-              {type}
-            </button>
-          );
-        })}
-      </div>
+          <span className="text-chrome-500 text-xs font-heading mr-1">Type</span>
+          <button
+            aria-pressed={!activeType}
+            onClick={() => setParam('type', null)}
+            className={clsx(
+              'text-[10px] font-heading px-3 py-1.5 rounded-[4px] border transition-all',
+              !activeType
+                ? 'border-silver-400/40 bg-silver-400/10 text-silver-400'
+                : 'border-vault-600 text-chrome-500 hover:border-vault-500 hover:text-chrome-300',
+            )}
+          >
+            All
+          </button>
+          {types.map((type) => {
+            const isActive = activeType === type;
+            return (
+              <button
+                key={type}
+                aria-pressed={isActive}
+                onClick={() => setParam('type', isActive ? null : type)}
+                className={clsx(
+                  'text-[10px] font-heading px-3 py-1.5 rounded-[4px] border transition-all',
+                  isActive
+                    ? 'border-holo-500 bg-holo-50 text-holo-600'
+                    : 'border-vault-600 text-chrome-500 hover:border-vault-500 hover:text-chrome-300',
+                )}
+              >
+                {type}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* Sort Dropdown */}
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 sm:ml-auto">
         <label
           htmlFor="collection-sort"
           className="text-chrome-500 text-xs font-heading"
