@@ -26,7 +26,6 @@ import {
   ArticleProducts,
   RelatedArticles,
 } from '~/components/article/ArticleExtras';
-import {guideDraft} from '~/lib/guide-draft.server'; // PREVIEW ONLY
 import articleStyles from '~/styles/article.css?url';
 
 /** Same default share image as the home page (articles have no image). */
@@ -97,9 +96,7 @@ async function loadCriticalData({context, request, params}: Route.LoaderArgs) {
     cache: context.storefront.CacheLong(),
   });
 
-  // PREVIEW ONLY (GUIDE-DESIGN-1225): remove with ~/lib/guide-draft.server.
-  const found = guideDraft(request, articleHandle, blog?.articleByHandle);
-  if (!blog || !found) {
+  if (!blog?.articleByHandle) {
     throw new Response('Not found', {status: 404});
   }
 
@@ -107,13 +104,13 @@ async function loadCriticalData({context, request, params}: Route.LoaderArgs) {
   // (percent-encoded) never triggers a redirect to itself.
   redirectIfHandleIsLocalized(
     request,
-    {handle: articleHandle, data: found},
+    {handle: articleHandle, data: blog.articleByHandle},
     {handle: blogHandle, data: {handle: normalizeHandle(blog.handle)}},
   );
 
   // The body is split on the server (hero picture, lead, contents list), so
   // the raw HTML is not sent twice in the page data.
-  const {contentHtml, ...article} = found;
+  const {contentHtml, ...article} = blog.articleByHandle;
 
   // Products, shelf links and related guides (2026-12-25 SEO plan A–D).
   const guide = ARTICLE_GUIDES[articleHandle];
