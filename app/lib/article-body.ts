@@ -104,6 +104,42 @@ export function slugify(text: string): string {
     .replace(/-+$/g, '');
 }
 
+/** Set codes and part names (UX-22, 3-85MO, T9-65HT): never broken at the hyphen. */
+const MODEL = /\b[A-Z0-9]{1,3}-\d{2,3}[A-Za-z]{0,3}\b/g;
+
+/** Text cut into plain and model pieces, for headings. */
+export function modelPieces(text: string): Array<{text: string; model: boolean}> {
+  const out: Array<{text: string; model: boolean}> = [];
+  let at = 0;
+  for (const m of text.matchAll(MODEL)) {
+    if (m.index > at) out.push({text: text.slice(at, m.index), model: false});
+    out.push({text: m[0], model: true});
+    at = m.index + m[0].length;
+  }
+  if (at < text.length) out.push({text: text.slice(at), model: false});
+  return out;
+}
+
+const HEADING = new RegExp(`(<h[23]\\b${ATTRS}>)([\\s\\S]*?)(<\\/h[23]>)`, 'gi');
+
+/** Same for h2 / h3 in the body: only the text, never inside a tag. */
+function keepModelsWhole(html: string): string {
+  return html.replace(
+    HEADING,
+    (_, open: string, _attrs: string, inner: string, close: string) =>
+      open +
+      inner
+        .split(/(<[^>]*>)/)
+        .map((part) =>
+          part.startsWith('<')
+            ? part
+            : part.replace(MODEL, '<span class="gd-nb">$&</span>'),
+        )
+        .join('') +
+      close,
+  );
+}
+
 /** Leading <figure class="… gd-media …">…</figure> (figures do not nest here). */
 const LEADING_MEDIA = new RegExp(
   `^\\s*<figure\\b${ATTRS}>([\\s\\S]*?)<\\/figure>`,
@@ -176,7 +212,7 @@ export function splitArticle(contentHtml: string): ArticleParts {
   return {
     mediaHtml,
     leadHtml,
-    bodyHtml: bodyHtml.trim(),
+    bodyHtml: keepModelsWhole(bodyHtml).trim(),
     toc,
     minutes: Math.max(1, Math.round(words / WORDS_PER_MINUTE)),
   };

@@ -148,6 +148,7 @@
 .gd-after{max-width:1200px;margin:auto;padding:0 24px 88px}.gd-frame:has(+.gd-after){padding-bottom:16px}
 @media(max-width:767px){.gd-after{padding-inline:16px;padding-bottom:64px}}
 /* found in QA (12-25) */
+.gd-nb{white-space:nowrap}
 /* the site's reset removes underlines: put them back on text links, as in the mock */
 .gd-body a{text-decoration:underline}
 /* a <p> as the last row of a build sheet must not leave a white strip under it */

@@ -4,13 +4,15 @@
  * Organization — no person's name is made up) and a BreadcrumbList that
  * matches the crumbs on the page.
  * dateModified: the Storefront API has no updated date for articles, so it is
- * the published date — the same date the page shows.
+ * the date in ARTICLE_UPDATED when the text was replaced, else the published
+ * date — the same date the page shows.
  */
 export function articleJsonLd(a: {
   url: string;
   headline: string;
   description: string;
   publishedAt: string;
+  updatedAt?: string | null;
   image: string;
   siteName: string;
   siteUrl: string;
@@ -26,7 +28,7 @@ export function articleJsonLd(a: {
         headline: a.headline,
         ...(a.description ? {description: a.description} : {}),
         datePublished: a.publishedAt,
-        dateModified: a.publishedAt,
+        dateModified: a.updatedAt ?? a.publishedAt,
         mainEntityOfPage: a.url,
         url: a.url,
         image: a.image,

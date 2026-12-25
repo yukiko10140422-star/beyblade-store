@@ -12,11 +12,12 @@ import {
   normalizeHandle,
 } from '~/lib/site';
 import {MONEY_FRAGMENT, PRODUCT_ITEM_FRAGMENT} from '~/lib/fragments';
-import {splitArticle, type TocItem} from '~/lib/article-body';
+import {modelPieces, splitArticle, type TocItem} from '~/lib/article-body';
 import {articleJsonLd} from '~/lib/article-ld';
 import {withLivePrices} from '~/lib/article-live';
 import {
   ARTICLE_GUIDES,
+  ARTICLE_UPDATED,
   articleHref,
   articleProductsQuery,
 } from '~/lib/article-guides';
@@ -57,6 +58,9 @@ export const meta: Route.MetaFunction = ({data}) => {
     {property: 'og:image', content: image},
     {property: 'og:site_name', content: SITE.name},
     {property: 'article:published_time', content: article.publishedAt},
+    ...(data.updatedAt
+      ? [{property: 'article:modified_time', content: data.updatedAt}]
+      : []),
     {name: 'twitter:card', content: 'summary_large_image'},
     {name: 'twitter:title', content: title},
     {name: 'twitter:image', content: image},
@@ -65,6 +69,7 @@ export const meta: Route.MetaFunction = ({data}) => {
       headline: article.title,
       description,
       publishedAt: article.publishedAt,
+      updatedAt: data.updatedAt,
       image,
       siteName: SITE.name,
       siteUrl: SITE_URL,
@@ -122,6 +127,7 @@ async function loadCriticalData({context, request, params}: Route.LoaderArgs) {
 
   return {
     article,
+    updatedAt: ARTICLE_UPDATED[articleHandle] ?? null,
     parts: splitArticle(html),
     blogHandle,
     blogTitle: blogLabel(blogHandle, blog.title),
@@ -191,6 +197,7 @@ const NO_TOC: TocItem[] = [];
 function GuideArticle({
   article,
   parts,
+  updatedAt,
   blogHandle,
   blogTitle,
   guide,
@@ -232,7 +239,17 @@ function GuideArticle({
             </Link>
           </nav>
           <div>
-            <h1>{title}</h1>
+            <h1>
+              {modelPieces(title).map((p) =>
+                p.model ? (
+                  <span key={p.text} className="gd-nb">
+                    {p.text}
+                  </span>
+                ) : (
+                  p.text
+                ),
+              )}
+            </h1>
             {leadHtml ? (
               <p
                 className="gd-hero__lead"
@@ -240,11 +257,10 @@ function GuideArticle({
               />
             ) : null}
             <p className="gd-meta">
-              {/* The Storefront API has no updated date: show when it was published. */}
               <span>
-                Published{' '}
-                <time dateTime={article.publishedAt}>
-                  {DATE.format(new Date(article.publishedAt))}
+                {updatedAt ? 'Updated' : 'Published'}{' '}
+                <time dateTime={updatedAt ?? article.publishedAt}>
+                  {DATE.format(new Date(updatedAt ?? article.publishedAt))}
                 </time>
               </span>
               <span>{minutes} min read</span>

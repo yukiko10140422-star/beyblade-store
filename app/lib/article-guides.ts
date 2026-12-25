@@ -22,6 +22,16 @@ export interface ArticleGuide {
 
 export const GUIDE_BLOG = 'ニュース';
 
+/**
+ * Day an article's text was replaced (Japan date). Shopify's Storefront API
+ * gives only the published date. Add a line when a published article is
+ * rewritten; the page shows "Updated …" and JSON-LD dateModified uses it.
+ */
+export const ARTICLE_UPDATED: Readonly<Record<string, string>> = {
+  'best-beyblade-x-combos-2026': '2026-12-25',
+  'beyblade-x-parts-compatibility-chart': '2026-12-25',
+};
+
 export function articleHref(handle: string): string {
   return `/blogs/${encodeURIComponent(GUIDE_BLOG)}/${handle}`;
 }
