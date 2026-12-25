@@ -14,6 +14,7 @@ import {
 } from '~/lib/shipping';
 import {PARTS_BUILDER, SITE, isOwnProduct, type PartKey} from '~/lib/site';
 import {filterParts, partOptionUrl} from '~/lib/part-filter';
+import {settleSet, type SetPart} from '~/lib/set-cart';
 
 /**
  * Build your Beyblade X (owner decision 2026-12-09, ops journal #2617):
@@ -24,6 +25,8 @@ import {filterParts, partOptionUrl} from '~/lib/part-filter';
  */
 
 const MAX_SETS = 10;
+/** Lines read back after an add (the Storefront limit for one page). */
+const MAX_CART_LINES = 250;
 
 export const meta: Route.MetaFunction = () => {
   const title = `${PARTS_BUILDER.title}: pick a Blade, Ratchet and Bit | ${SITE.name}`;
@@ -124,7 +127,7 @@ export async function action({context, request}: Route.ActionArgs) {
   }
   // Each chosen variant must be an available variant of ITS part product.
   const parts = await loadParts(storefront);
-  const chosen: string[] = [];
+  const picked: SetPart[] = [];
   for (const part of parts) {
     const id = String(form.get(part.key) ?? '');
     const v = part.variants.find((x) => x.id === id);
@@ -143,14 +146,14 @@ export async function action({context, request}: Route.ActionArgs) {
         {status: 409},
       );
     }
-    chosen.push(id);
+    picked.push({id, name: v.name, label: part.label});
   }
   const setId = crypto.randomUUID();
   const attributes = [{key: PARTS_BUILDER.setAttribute, value: setId}];
   const lines = await keepOwnLines(
     storefront,
-    chosen.map((merchandiseId) => ({
-      merchandiseId,
+    picked.map((p) => ({
+      merchandiseId: p.id,
       quantity: sets,
       attributes,
     })),
@@ -161,53 +164,44 @@ export async function action({context, request}: Route.ActionArgs) {
       {status: 400},
     );
   }
-  // ONE cartLinesAdd for the three parts.
+  // ONE cartLinesAdd for the three parts. Its answer has no lines in it, so
+  // the cart is read back: what is in the cart decides the message.
   const added = await cart.addLines(lines);
-  let result = added;
-  const setLines = (added.cart?.lines?.nodes ?? []).filter((l) =>
-    l.attributes?.some(
-      (a) => a.key === PARTS_BUILDER.setAttribute && a.value === setId,
-    ),
-  );
-  // Shopify lowers a line to the stock it has (warning, not error). A set
-  // must stay whole: same number of each part, or nothing.
-  const qtyOf = (id: string) =>
-    setLines
-      .filter((l) => l.merchandise.id === id)
-      .reduce((n, l) => n + l.quantity, 0);
-  const got = chosen.map(qtyOf);
-  const whole = Math.min(...got);
-  let response: ActionResult;
-  if (got.every((q) => q === sets)) {
-    response = {
-      ok: true,
-      sets,
-      message: `${sets} set${sets > 1 ? 's' : ''} added to your cart.`,
-    };
-  } else if (whole >= 1) {
-    result = await cart.updateLines(
-      setLines.map((l) => ({id: l.id, quantity: whole})),
-    );
-    response = {
-      ok: true,
-      sets: whole,
-      message: `Only ${whole} set${whole > 1 ? 's' : ''} of these parts ${whole > 1 ? 'are' : 'is'} in stock. ${whole} added to your cart.`,
-    };
-  } else {
-    if (setLines.length) {
-      result = await cart.removeLines(setLines.map((l) => l.id));
-    }
-    response = {
-      ok: false,
-      message: 'One of these parts just sold out. Nothing was added.',
-    };
-  }
-  const cartId = result.cart?.id ?? added.cart?.id;
+  const cartId = added.cart?.id;
   const headers = cartId ? cart.setCartId(cartId) : new Headers();
-  return data<ActionResult>(response, {
-    status: response.ok ? 200 : 409,
-    headers,
+  const now = cartId ? await cart.get({numCartLines: MAX_CART_LINES}) : null;
+  if (!now) {
+    return data<ActionResult>(
+      {
+        ok: false,
+        message:
+          'We could not confirm this set. Please check your cart before you try again.',
+      },
+      {status: 502, headers},
+    );
+  }
+  const outcome = settleSet({
+    lines: now.lines.nodes.map((l) => ({
+      id: l.id,
+      quantity: l.quantity,
+      merchandiseId: l.merchandise.id,
+      setId: l.attributes.find((a) => a.key === PARTS_BUILDER.setAttribute)
+        ?.value,
+    })),
+    setId,
+    parts: picked,
+    sets,
   });
+  // Shopify lowers a line to the stock it has (warning, not error), down to
+  // 0. A set must stay whole: same number of each part, or nothing.
+  if (outcome.update.length) await cart.updateLines(outcome.update);
+  if (outcome.remove.length) await cart.removeLines(outcome.remove);
+  return data<ActionResult>(
+    outcome.ok
+      ? {ok: true, sets: outcome.sets, message: outcome.message}
+      : {ok: false, message: outcome.message},
+    {status: outcome.ok ? 200 : 409, headers},
+  );
 }
 
 function formatMoney(amount: number, currencyCode: string): string {

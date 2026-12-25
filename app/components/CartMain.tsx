@@ -38,9 +38,11 @@ function getLineItemChildrenMap(lines: CartLine[]): LineItemChildrenMap {
 
 export function CartMain({layout, cart: originalCart}: CartMainProps) {
   const cart = useOptimisticCart(originalCart);
-  const linesCount = Boolean(cart?.lines?.nodes?.length || 0);
+  // A line Shopify lowered to 0 (no stock left) is not an item in the cart.
+  const lines = (cart?.lines?.nodes ?? []).filter((l) => l.quantity > 0);
+  const linesCount = lines.length > 0;
   const cartHasItems = cart?.totalQuantity ? cart.totalQuantity > 0 : false;
-  const childrenMap = getLineItemChildrenMap(cart?.lines?.nodes ?? []);
+  const childrenMap = getLineItemChildrenMap(lines);
 
   return (
     <section
@@ -50,7 +52,7 @@ export function CartMain({layout, cart: originalCart}: CartMainProps) {
       <CartEmpty hidden={linesCount} layout={layout} />
       <div className="flex-1 overflow-y-auto">
         <ul className="divide-y divide-vault-700">
-          {(cart?.lines?.nodes ?? []).map((line) => {
+          {lines.map((line) => {
             if ('parentRelationship' in line && line.parentRelationship?.parent)
               return null;
             return (
