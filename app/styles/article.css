@@ -139,7 +139,7 @@
 /* quick answer: one row per answer */
 .bx-answer dl>div+div{padding-top:12px;border-top:1px solid var(--rule)}
 /* two product links in a row: a clear gap between them (no nowrap: long names would be clipped) */
-.bx-next a+a{margin-left:14px}
+.bx-next a:has(+a){margin-right:14px}
 /* keyboard focus */
 .gd a:focus-visible,.gd video:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:2px}
 .gd-hero a:focus-visible,.gd-hero video:focus-visible{outline-color:var(--acc-on-ink)}
@@ -147,3 +147,10 @@
 /* products, shelf links and related guides under the article (ArticleExtras) */
 .gd-after{max-width:1200px;margin:auto;padding:0 24px 88px}.gd-frame:has(+.gd-after){padding-bottom:16px}
 @media(max-width:767px){.gd-after{padding-inline:16px;padding-bottom:64px}}
+/* found in QA (12-25) */
+/* the site's reset removes underlines: put them back on text links, as in the mock */
+.gd-body a{text-decoration:underline}
+/* a <p> as the last row of a build sheet must not leave a white strip under it */
+.gd-body .bx-next{margin:0}
+/* phones: charts with few columns give the name column more room (names touched the first number) */
+@media(max-width:767px){.bx-bars:not(:has(thead th:nth-child(5))) thead th:first-child{width:34%}}
