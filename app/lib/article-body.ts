@@ -35,6 +35,18 @@ const ENTITIES: Record<string, string> = {
   quot: '"',
   apos: "'",
   nbsp: ' ',
+  ndash: '–',
+  mdash: '—',
+  lsquo: '‘',
+  rsquo: '’',
+  ldquo: '“',
+  rdquo: '”',
+  hellip: '…',
+  middot: '·',
+  times: '×',
+  copy: '©',
+  reg: '®',
+  trade: '™',
 };
 
 export function decodeEntities(s: string): string {
@@ -44,32 +56,41 @@ export function decodeEntities(s: string): string {
         e[1] === 'x' || e[1] === 'X'
           ? parseInt(e.slice(2), 16)
           : parseInt(e.slice(1), 10);
-      return Number.isFinite(n) ? String.fromCodePoint(n) : m;
+      // fromCodePoint throws outside 0..0x10FFFF: keep the text as written.
+      return Number.isInteger(n) && n >= 0 && n <= 0x10ffff
+        ? String.fromCodePoint(n)
+        : m;
     }
     return ENTITIES[e.toLowerCase()] ?? m;
   });
 }
 
+/** Attributes of a tag, with quoted values that may contain ">". */
+const ATTRS = `((?:"[^"]*"|'[^']*'|[^'">])*)`;
+const ANY_TAG = new RegExp(`<\\/?[a-z!][^\\s/>]*${ATTRS}>`, 'gi');
+
 export function textOf(html: string): string {
-  return decodeEntities(html.replace(/<[^>]*>/g, ' '))
-    .replace(/\s+/g, ' ')
-    .trim();
+  return decodeEntities(html.replace(ANY_TAG, ' ')).replace(/\s+/g, ' ').trim();
 }
 
 function escapeAttr(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 }
 
+/** Attribute value by name, reading the attributes one by one (never inside a value). */
 function attr(attrs: string, name: string): string | null {
-  const m = attrs.match(
-    new RegExp(
-      `(?:^|\\s)${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`,
-      'i',
-    ),
-  );
-  if (!m) return null;
-  return decodeEntities(m[1] ?? m[2] ?? m[3] ?? '');
+  const one =
+    /([^\s"'=<>/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+  for (const m of attrs.matchAll(one)) {
+    if (m[1].toLowerCase() === name) {
+      return decodeEntities(m[2] ?? m[3] ?? m[4] ?? '');
+    }
+  }
+  return null;
 }
+
+/** Ids the page itself uses outside the article body. */
+const PAGE_IDS = ['main-content'];
 
 export function slugify(text: string): string {
   return text
@@ -83,10 +104,14 @@ export function slugify(text: string): string {
 }
 
 /** Leading <figure class="… gd-media …">…</figure> (figures do not nest here). */
-const LEADING_MEDIA = /^\s*<figure\b([^>]*)>([\s\S]*?)<\/figure>/i;
+const LEADING_MEDIA = new RegExp(
+  `^\\s*<figure\\b${ATTRS}>([\\s\\S]*?)<\\/figure>`,
+  'i',
+);
 /** Leading <p> with no attributes (a lead is a plain paragraph). */
 const LEADING_PARAGRAPH = /^\s*<p>([\s\S]*?)<\/p>/i;
-const H2 = /<h2\b([^>]*)>([\s\S]*?)<\/h2>/gi;
+const H2 = new RegExp(`<h2\\b${ATTRS}>([\\s\\S]*?)<\\/h2>`, 'gi');
+const TAG_ATTRS = new RegExp(`<[a-z][^\\s/>]*${ATTRS}>`, 'gi');
 const TABLE = /<table\b[\s\S]*?<\/table>/gi;
 
 export function splitArticle(contentHtml: string): ArticleParts {
@@ -107,22 +132,30 @@ export function splitArticle(contentHtml: string): ArticleParts {
   }
 
   const toc: TocItem[] = [];
-  const used = new Set<string>();
-  // Ids already in the body are kept and never reused.
-  for (const m of rest.matchAll(/\sid\s*=\s*"([^"]+)"/gi)) used.add(m[1]);
+  // Ids already in the body (and the page's own) are kept and never reused.
+  const used = new Set<string>(PAGE_IDS);
+  for (const m of rest.matchAll(TAG_ATTRS)) {
+    const id = attr(m[1], 'id');
+    if (id) used.add(id);
+  }
+  const listed = new Set<string>();
 
   let bodyHtml = rest.replace(H2, (whole, attrs: string, inner: string) => {
     const text = textOf(inner);
     if (!text) return whole;
     const label = attr(attrs, 'data-toc')?.trim() || text;
     let id = attr(attrs, 'id');
-    if (!id) {
+    if (id) {
+      // A repeated id cannot be a second contents entry.
+      if (listed.has(id)) return whole;
+    } else {
       const base = slugify(text) || `section-${toc.length + 1}`;
       id = base;
       for (let n = 2; used.has(id); n++) id = `${base}-${n}`;
       used.add(id);
       attrs = `${attrs} id="${escapeAttr(id)}"`;
     }
+    listed.add(id);
     toc.push({id, label});
     return `<h2${attrs}>${inner}</h2>`;
   });

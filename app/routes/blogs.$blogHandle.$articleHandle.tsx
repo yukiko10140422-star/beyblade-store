@@ -276,8 +276,12 @@ function useGuideMotion(
       // (the mock's band, opened upward), so a heading that crosses the line
       // in either direction is reported, even after a jump past several.
       // Then mark the last heading above the line.
+      // On short screens a heading reached from the contents list stops
+      // below 25% (at its scroll-margin): count that position as "here" too.
+      const stop =
+        parseFloat(getComputedStyle(heads[0] ?? body).scrollMarginTop) || 0;
       const pick = () => {
-        const line = window.innerHeight * 0.25;
+        const line = Math.max(window.innerHeight * 0.25, stop + 8);
         let id = toc[0].id;
         for (const h of heads) {
           if (h.getBoundingClientRect().top > line) break;
@@ -292,7 +296,12 @@ function useGuideMotion(
       observers.push(sections);
       // A contents link or a #link: mark that section straight away.
       const onHash = () => {
-        const id = decodeURIComponent(window.location.hash.slice(1));
+        let id = window.location.hash.slice(1);
+        try {
+          id = decodeURIComponent(id);
+        } catch {
+          return; // a broken #% link: ignore it, never break the page
+        }
         if (toc.some((t) => t.id === id)) setCurrent(id);
       };
       onHash();
