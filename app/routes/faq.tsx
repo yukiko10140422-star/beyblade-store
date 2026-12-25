@@ -11,6 +11,7 @@ import {
   PRICE_AT_CHECKOUT,
   RETURNS,
   SHIPPING_METHODS,
+  US_FAQ_ITEMS,
   expressFromText,
 } from '~/lib/shipping';
 import {CONTACT_EMAIL, CONTACT_PHONE, SITE} from '~/lib/site';
@@ -18,6 +19,8 @@ import {faqPageJsonLd} from '~/lib/structured-data';
 
 /** Questions with plain-text answers (shown on the page and in FAQPage). */
 const TEXT_ITEMS: ReadonlyArray<readonly [string, string]> = [
+  // US shoppers first (owner 2026-12-26).
+  ...US_FAQ_ITEMS,
   [
     'Where do orders ship from?',
     `From Kanagawa, Japan, with tracking: ${SHIPPING_METHODS.epacket.label} (standard; over 2 kg by EMS) or ${SHIPPING_METHODS.ems.label} (express). Where EMS does not reach, Express goes by ${DHL_EXPRESS_LABEL}.`,

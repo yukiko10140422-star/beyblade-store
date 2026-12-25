@@ -100,6 +100,7 @@ export function DeliveryBox({
   if (!estimate.shipsHere) {
     return (
       <div className="flex flex-col gap-2 border-t border-vault-700 pt-3.5 text-sm">
+        <UsOrdersRow line={estimate.usLine} />
         {/* Dispatch time does not depend on the country (same value as the JSON-LD handlingTime), 2026-12-23 A5 */}
         {!preOrder && estimate.handlingLabel && (
           <Row icon={<TruckIcon />}>
@@ -120,6 +121,7 @@ export function DeliveryBox({
   }
   return (
     <div className="flex flex-col gap-2 border-t border-vault-700 pt-3.5 text-sm">
+      <UsOrdersRow line={estimate.usLine} />
       {!preOrder && estimate.handlingLabel && (
         <Row icon={<TruckIcon />}>
           <b className="font-semibold text-chrome-200">
@@ -205,6 +207,16 @@ export function DeliveryBox({
         </span>
       </Row>
     </div>
+  );
+}
+
+/** US terms, first in the box, when the visitor's country is not settled. */
+function UsOrdersRow({line}: {line?: string | null}) {
+  if (!line) return null;
+  return (
+    <Row icon={<TruckIcon />}>
+      <b className="font-semibold text-chrome-200">{line}</b>
+    </Row>
   );
 }
 

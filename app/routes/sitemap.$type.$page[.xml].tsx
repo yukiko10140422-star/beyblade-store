@@ -1,5 +1,6 @@
 import {partsBuilderReady} from '~/lib/parts-builder';
 import type {Route} from './+types/sitemap.$type.$page[.xml]';
+import {ARTICLE_UPDATED} from '~/lib/article-guides';
 import {
   PARTS_BUILDER,
   SPIN_BLOG_HANDLES,
@@ -151,8 +152,9 @@ async function fetchBlogUrls(
       articles.push(
         ...conn.nodes.map((a) => ({
           loc: `${base}/${encodeURIComponent(a.handle)}`,
-          // No lastmod (12-25 audit): publishedAt does not move when the text is
-          // rewritten, and Google says to leave lastmod out when it is not accurate.
+          // Only the day the text really changed (ARTICLE_UPDATED). publishedAt does
+          // not move on a rewrite, so an article without a line there has no lastmod.
+          lastmod: ARTICLE_UPDATED[a.handle],
         })),
       );
       if (!conn.pageInfo.hasNextPage) break;

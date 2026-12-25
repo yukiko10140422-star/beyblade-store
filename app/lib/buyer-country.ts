@@ -11,3 +11,10 @@ export function detectedCountry(request: Request): string | null {
   const h = request.headers.get('oxygen-buyer-country');
   return h && /^[A-Za-z]{2}$/.test(h) ? h.toUpperCase() : null;
 }
+
+/** True when the visitor picked a country (cookie), not only a geo guess. */
+export function hasChosenCountry(request: Request): boolean {
+  return /(?:^|;\s*)customerCountry=[A-Za-z]{2}(?:;|$)/.test(
+    request.headers.get('cookie') ?? '',
+  );
+}

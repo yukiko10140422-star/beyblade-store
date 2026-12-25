@@ -236,13 +236,13 @@ export const LOW_TAX_THRESHOLDS: Readonly<Record<string, string>> = {
   TW: 'Taiwan: usually no import tax on delivery for orders up to NT$2,000.',
 };
 
-/** Extra notes for some "recipient pays" countries (same draft). */
+/**
+ * Extra notes for some "recipient pays" countries (same draft). Only places
+ * the shop ships to: Brazil, Argentina and Mexico removed 2026-12-26 (owner).
+ */
 export const RECIPIENT_PAYS_NOTES: Readonly<Record<string, string>> = {
   CA: 'Canada: orders over CA$20 are taxed, and Canada Post charges a CA$9.95 handling fee.',
   TH: 'Thailand: VAT and duties apply to all imports from 1 baht.',
-  BR: 'Brazil: the recipient’s CPF (or CNPJ) is required.',
-  AR: 'Argentina: the recipient’s CUIT is required.',
-  MX: 'Mexico: the recipient’s RFC or CURP may be required.',
 };
 
 /**
@@ -857,6 +857,63 @@ export const STANDARD_COST_ROWS: ReadonlyArray<readonly [string, string]> =
     }
     return rows;
   })();
+
+/**
+ * The United States in one place (owner 2026-12-26, for US shoppers and AI
+ * answers). Built from the figures above; do not retype them on a page. Every
+ * line starts with "US orders:" or "Shipping to the United States:", so a
+ * reader elsewhere does not take it as their own terms.
+ */
+const US_FREE = FREE_STANDARD_COUNTRIES.has('US');
+const US_DAYS = JAPAN_POST_DAYS.US.air;
+const US_EXPRESS_FROM = expressRegionFor('US')?.fromUsd ?? null;
+const US_EXPRESS_TEXT =
+  US_EXPRESS_FROM == null ? '' : `Express starts at US$${US_EXPRESS_FROM}.`;
+
+/** Product pages, for a visitor whose country is not settled. */
+export const US_ORDERS_LINE = `US orders: ${US_FREE ? 'free tracked standard shipping' : 'tracked standard shipping'}, import duties included.`;
+
+/** First paragraph of the Shipping page. */
+export const US_SHIPPING_LINE = [
+  `Shipping to the United States: duties included, tracked${US_DAYS == null ? '' : `, about ${US_DAYS} days after dispatch by standard mail`}.`,
+  US_EXPRESS_TEXT,
+]
+  .filter(Boolean)
+  .join(' ');
+
+/** First two questions of the FAQ (page and FAQPage JSON-LD). */
+export const US_FAQ_ITEMS: ReadonlyArray<readonly [string, string]> = [
+  [
+    'Do you ship to the US, and are import duties included?',
+    `Shipping to the United States: yes, and import duties are included, so there are no extra charges on delivery. ${US_FREE ? 'Standard shipping is free and tracked.' : 'Standard shipping is tracked.'}`,
+  ],
+  [
+    'How long does shipping to the US take?',
+    [
+      US_DAYS == null
+        ? 'Shipping to the United States: the time depends on the method you choose at checkout.'
+        : `Shipping to the United States: about ${US_DAYS} days after dispatch by standard mail. This is Japan Post’s estimate, not a guarantee.`,
+      'The product page shows how soon the item ships.',
+      US_EXPRESS_TEXT,
+    ]
+      .filter(Boolean)
+      .join(' '),
+  ],
+];
+
+/**
+ * US_ORDERS_LINE for a visitor whose country is not settled: unknown, or a
+ * guess from the network that is not a place we ship to. null for a known
+ * destination or a country the visitor chose (their own terms are shown).
+ */
+export function usOrdersLineFor(
+  country: string | null | undefined,
+  countryChosen: boolean,
+): string | null {
+  if (countryChosen) return null;
+  const cc = (country ?? '').toUpperCase();
+  return cc && SHIP_TO_COUNTRIES.has(cc) ? null : US_ORDERS_LINE;
+}
 
 /** Checkout runs on the shared store's myshopify domain (one store, 3 sites). */
 export const CHECKOUT_DOMAIN_FALLBACK = 'tokyo-spin-vault.myshopify.com';

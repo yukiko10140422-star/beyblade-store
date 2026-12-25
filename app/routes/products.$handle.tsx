@@ -1,12 +1,13 @@
 import {campaignMsLeft, isCodeProduct} from '~/lib/campaign';
 import {CampaignCodeNote} from '~/components/Campaign';
-import {detectedCountry} from '~/lib/buyer-country';
+import {detectedCountry, hasChosenCountry} from '~/lib/buyer-country';
 import {
   NO_COUNTRY_BUTTON_NOTE,
   NO_SHIP_BUTTON_NOTE,
   PARTS_DISCOUNT,
   PARTS_DISCOUNT_LINE,
   standardShippingLine,
+  usOrdersLineFor,
 } from '~/lib/shipping';
 import {
   Await,
@@ -358,15 +359,29 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
     campaignMsLeft(request) > 0 &&
     (await isCodeProduct(storefront, product.handle));
 
+  // Part pages: did the address name a real part (?Ratchet=3-60 [UX-15])?
+  // Without one the page is about all the parts (its H1), even though the
+  // first part in stock is already shown and can be bought (2026-12-26).
+  const asked = partDef ? searchParams.get(partDef.label) : null;
+  const shown = product.selectedOrFirstAvailableVariant?.selectedOptions.find(
+    (o) => o.name === partDef?.label,
+  )?.value;
+  const partChosen =
+    !!asked && !!shown && asked.trim().toLowerCase() === shown.toLowerCase();
+
   return {
     product,
     shelf,
     campaignCode,
+    partLabel: partDef?.label ?? null,
+    partChosen,
     // Delivery dates for the buyer's country (Oxygen geo / country cookie).
     deliveryEstimate: {
       // The buyer chose a country with the picker (cookie), not only the geo header (2026-12-23 A4).
-      countryChosen: /(?:^|;\s*)customerCountry=[A-Za-z]{2}(?:;|$)/.test(
-        request.headers.get('cookie') ?? '',
+      countryChosen: hasChosenCountry(request),
+      usLine: usOrdersLineFor(
+        detectedCountry(request),
+        hasChosenCountry(request),
       ),
       ...getDeliveryEstimate(
         storefront.i18n.country,
@@ -388,6 +403,8 @@ export default function Product() {
     deliveryEstimate,
     partsReady,
     campaignCode,
+    partLabel,
+    partChosen,
   } = useLoaderData<typeof loader>();
   const rootData = useRouteLoaderData<RootLoader>('root');
   const isPreOrder = isPreOrderProduct(product);
@@ -410,10 +427,15 @@ export default function Product() {
   // Products with a single "Default Title" variant must not get ?Title=Default+Title
   // in the URL: Google renders the page, finds that URL and crawls it as a
   // second copy of the product (Search Console, 2026-12-02).
+  // Part pages with no part chosen keep their plain address too: with the
+  // first part written into it, a reload or a shared link would look like a
+  // choice (2026-12-26).
   useSelectedOptionInUrlParam(
-    selectedVariant.selectedOptions.filter(
-      (o) => !(o.name === 'Title' && o.value === 'Default Title'),
-    ),
+    partLabel && !partChosen
+      ? []
+      : selectedVariant.selectedOptions.filter(
+          (o) => !(o.name === 'Title' && o.value === 'Default Title'),
+        ),
   );
 
   // Get the product options array
@@ -485,6 +507,9 @@ export default function Product() {
         <div
           className={`flex flex-col gap-4 ${isParts ? 'lg:col-span-6' : 'lg:col-span-5'}`}
         >
+          {isParts && (
+            <span className="text-[13px] text-chrome-400">{title}</span>
+          )}
           {(model || series) && (
             <span className="text-[13px] text-chrome-400">
               {model && <span className="font-mono">{model}</span>}
@@ -493,17 +518,19 @@ export default function Product() {
             </span>
           )}
           <h1 className="m-0 text-[22px] font-bold leading-tight text-chrome-200 md:text-[28px]">
-            {isParts ? (
-              <>
-                <span className="mb-1 block text-[13px] font-normal text-chrome-400">
-                  {title}
-                </span>{' '}
-                {partName}
-              </>
-            ) : (
-              title
-            )}
+            {!partLabel
+              ? title
+              : partChosen
+                ? `${partName} ${partLabel} for Beyblade X`
+                : `Beyblade X ${partLabel} Parts (Takara Tomy)`}
           </h1>
+          {/* The price, photo and cart below are for this part. */}
+          {partLabel && !partChosen && (
+            <p className="m-0 text-[15px] text-chrome-300">
+              Shown here:{' '}
+              <b className="font-semibold text-chrome-200">{partName}</b>
+            </p>
+          )}
           <div className="flex flex-wrap items-baseline gap-3">
             <ProductPrice
               price={selectedVariant?.price}

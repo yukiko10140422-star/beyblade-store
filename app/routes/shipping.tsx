@@ -6,6 +6,7 @@ import {
   LOW_TAX_THRESHOLDS,
   RECIPIENT_PAYS_NOTES,
   UAE_NOTE,
+  US_SHIPPING_LINE,
   WHOLESALE_LINES,
   DHL_EXPRESS_LABEL,
   EXPRESS_OPTIONS,
@@ -13,6 +14,7 @@ import {
   EXPRESS_REGIONS,
   EXPRESS_UPGRADE_LINE_ALL,
   JAPAN_POST_DAYS,
+  SHIP_TO_COUNTRIES,
   STANDARD_COST_ROWS,
   UK_EXPRESS_LINE,
   regionExpressText,
@@ -39,12 +41,20 @@ const SOURCE_AIR =
   'https://www.post.japanpost.jp/send/oversea/date/normal/minamikanto.html';
 
 export default function Shipping() {
-  const rows = Object.entries(JAPAN_POST_DAYS);
+  // Only places we ship to (Norway and Macau are in the table, not in the list).
+  const rows = Object.entries(JAPAN_POST_DAYS).filter(([code]) =>
+    SHIP_TO_COUNTRIES.has(code),
+  );
   return (
     <InfoPage
       title="Shipping, Duties & Taxes"
       intro="Orders ship from Kanagawa, Japan, with tracking — by Japan Post, or by DHL Express where Japan Post EMS does not reach."
     >
+      <section>
+        <h2>United States</h2>
+        <p>{US_SHIPPING_LINE}</p>
+      </section>
+
       <section>
         <h2>Methods</h2>
         <FactTable

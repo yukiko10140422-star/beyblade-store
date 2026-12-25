@@ -5,6 +5,7 @@ import type {ArticleItemFragment} from 'storefrontapi.generated';
 import {Breadcrumbs} from '~/components/Breadcrumbs';
 import {PaginatedResourceSection} from '~/components/PaginatedResourceSection';
 import {SITE_URL} from '~/lib/constants';
+import {ARTICLE_UPDATED} from '~/lib/article-guides';
 import {redirectIfHandleIsLocalized} from '~/lib/redirect';
 import {SITE, blogLabel, isOwnBlog, normalizeHandle} from '~/lib/site';
 
@@ -96,12 +97,15 @@ function ArticleItem({
   article: ArticleItemFragment;
   blogHandle: string;
 }) {
-  const publishedAt = new Intl.DateTimeFormat('en-US', {
+  // "Updated" only when the text really changed (ARTICLE_UPDATED).
+  const updatedAt = ARTICLE_UPDATED[normalizeHandle(article.handle)];
+  const date = updatedAt ?? article.publishedAt;
+  const dateText = new Intl.DateTimeFormat('en-US', {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
     timeZone: 'UTC',
-  }).format(new Date(article.publishedAt));
+  }).format(new Date(date));
   const summary = article.seo?.description?.trim();
   return (
     <Link
@@ -118,7 +122,8 @@ function ArticleItem({
         </p>
       )}
       <p className="mb-0 mt-auto pt-4 text-[13px] text-chrome-400">
-        <time dateTime={article.publishedAt}>{publishedAt}</time>
+        {updatedAt ? 'Updated' : 'Published'}{' '}
+        <time dateTime={date}>{dateText}</time>
       </p>
     </Link>
   );
@@ -141,7 +146,9 @@ const BLOGS_QUERY = `#graphql
         first: $first,
         last: $last,
         before: $startCursor,
-        after: $endCursor
+        after: $endCursor,
+        sortKey: PUBLISHED_AT,
+        reverse: true
       ) {
         nodes {
           ...ArticleItem

@@ -46,6 +46,8 @@ export interface DeliveryEstimate {
    * minimum / paid up to 250 g / Iceland 2 kg), set by the product route.
    */
   standardLine?: StandardLine | null;
+  /** US terms for a visitor whose country is not settled (usOrdersLineFor). */
+  usLine?: string | null;
   /** Express at checkout for this destination; null when the country is unknown. */
   express: {carrierLabel: string; fromUsd: number | null; isDhl: boolean} | null;
 }

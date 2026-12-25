@@ -55,3 +55,48 @@ export function articleJsonLd(a: {
     },
   ];
 }
+
+/**
+ * Share picture of an article (og:image, owner 2026-12-26): its own image, or
+ * the first picture or video poster in the body, as 1200x630. The CDN crops
+ * pictures that are large enough and pads smaller ones to the same size.
+ * null (no picture, or not on Shopify's CDN) keeps the site's default image.
+ */
+export function articleShareImage(
+  imageUrl: string | null | undefined,
+  html: string | null | undefined,
+): string | null {
+  const media = /<(img|video)\b[^>]*?\s(?:src|poster)="(https:\/\/[^"]+\.(?:jpe?g|png|webp)(?:\?[^"]*)?)"/i.exec(
+    html ?? '',
+  );
+  const src = imageUrl ?? media?.[2]?.replace(/&amp;/g, '&');
+  if (!src) return null;
+  let url: URL;
+  try {
+    url = new URL(src);
+  } catch {
+    return null;
+  }
+  if (url.hostname !== 'cdn.shopify.com' || /\.(?:svg|gif)$/i.test(url.pathname))
+    return null;
+  const isPoster = !imageUrl && media?.[1].toLowerCase() === 'video';
+  const crop = {
+    width: '1200',
+    height: '630',
+    crop: 'center',
+    pad_color: isPoster ? '1b2230' : 'ffffff',
+  };
+  for (const [k, v] of Object.entries(crop)) url.searchParams.set(k, v);
+  return url.toString();
+}
+
+/** og:image / twitter:image tags for articleShareImage. */
+export function shareImageMeta(image: string) {
+  return [
+    {property: 'og:image', content: image},
+    {property: 'og:image:width', content: '1200'},
+    {property: 'og:image:height', content: '630'},
+    {name: 'twitter:card', content: 'summary_large_image'},
+    {name: 'twitter:image', content: image},
+  ];
+}

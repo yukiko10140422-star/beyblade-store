@@ -13,7 +13,12 @@ import {
 } from '~/lib/site';
 import {MONEY_FRAGMENT, PRODUCT_ITEM_FRAGMENT} from '~/lib/fragments';
 import {modelPieces, splitArticle, type TocItem} from '~/lib/article-body';
-import {articleJsonLd, firstBodyImage} from '~/lib/article-ld';
+import {
+  articleJsonLd,
+  articleShareImage,
+  firstBodyImage,
+  shareImageMeta,
+} from '~/lib/article-ld';
 import {withLivePrices} from '~/lib/article-live';
 import {
   ARTICLE_GUIDES,
@@ -29,7 +34,7 @@ import {
 } from '~/components/article/ArticleExtras';
 import articleStyles from '~/styles/article.css?url';
 
-/** Same default share image as the home page (articles have no image). */
+/** Same default share image as the home page, for articles with no picture. */
 const DEFAULT_OG_IMAGE = `${SITE_URL}/images/og-home.png`;
 
 /** The contents list only pays off with a few sections. */
@@ -45,7 +50,7 @@ export const meta: Route.MetaFunction = ({data}) => {
   const title = `${article.seo?.title?.trim() || article.title} | ${SITE.name}`;
   const description = article.seo?.description?.trim() || '';
   const url = `${SITE_URL}/blogs/${encodeURIComponent(data.blogHandle)}/${encodeURIComponent(article.handle)}`;
-  const image = article.image?.url ?? DEFAULT_OG_IMAGE;
+  const image = data.shareImage;
   return [
     {title},
     ...(description ? [{name: 'description', content: description}] : []),
@@ -55,15 +60,19 @@ export const meta: Route.MetaFunction = ({data}) => {
       : []),
     {property: 'og:type', content: 'article'},
     {property: 'og:url', content: url},
-    {property: 'og:image', content: image},
     {property: 'og:site_name', content: SITE.name},
     {property: 'article:published_time', content: article.publishedAt},
     ...(data.updatedAt
       ? [{property: 'article:modified_time', content: data.updatedAt}]
       : []),
-    {name: 'twitter:card', content: 'summary_large_image'},
     {name: 'twitter:title', content: title},
-    {name: 'twitter:image', content: image},
+    ...(image
+      ? shareImageMeta(image)
+      : [
+          {property: 'og:image', content: DEFAULT_OG_IMAGE},
+          {name: 'twitter:card', content: 'summary_large_image'},
+          {name: 'twitter:image', content: DEFAULT_OG_IMAGE},
+        ]),
     ...articleJsonLd({
       url,
       headline: article.title,
@@ -132,6 +141,7 @@ async function loadCriticalData({context, request, params}: Route.LoaderArgs) {
     updatedAt: ARTICLE_UPDATED[articleHandle] ?? null,
     // JSON-LD image: the article's own picture only (12-25 audit).
     ldImage: article.image?.url ?? firstBodyImage(contentHtml) ?? null,
+    shareImage: articleShareImage(article.image?.url, contentHtml),
     parts: splitArticle(html),
     blogHandle,
     blogTitle: blogLabel(blogHandle, blog.title),

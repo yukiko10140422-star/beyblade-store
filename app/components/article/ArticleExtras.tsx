@@ -118,22 +118,29 @@ export function GuideLinkLine({
   from,
   className = '',
 }: {
-  guide: {href: string; title: string; handle: string} | null;
+  /** `line`: a sentence that ends in the link, instead of "Guide: <title>". */
+  guide: {
+    href: string;
+    title: string;
+    handle: string;
+    line?: {before: string; link: string};
+  } | null;
   from: 'guide_from_product' | 'guide_from_shelf';
   className?: string;
 }) {
   if (!guide) return null;
   return (
     <p className={`m-0 text-sm text-chrome-400 ${className}`}>
-      Guide:{' '}
+      {guide.line ? guide.line.before : 'Guide:'}{' '}
       <Link
         to={guide.href}
         prefetch="intent"
         onClick={() => trackGuideClick({link_type: from, article: guide.handle, target: guide.href})}
         className="font-semibold text-holo-500 underline-offset-2 hover:underline"
       >
-        {guide.title}
+        {guide.line?.link ?? guide.title}
       </Link>
+      {guide.line ? '.' : null}
     </p>
   );
 }

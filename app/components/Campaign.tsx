@@ -33,7 +33,8 @@ export function CampaignBarLink() {
       prefetch="intent"
       className="font-semibold text-[#F2C14E] hover:underline"
     >
-      Sale on {CAMPAIGN.itemCount} items. Ends January 4 (Japan time)
+      Sale on {CAMPAIGN.itemCount} items. Ends{' '}
+      <span className="whitespace-nowrap">{CAMPAIGN.endsShort}</span>
     </Link>
   );
 }
@@ -58,7 +59,8 @@ export function CampaignGarland() {
 function Ends() {
   return (
     <>
-      {CAMPAIGN.endsLabel} <span className="xm-nw">(Japan time)</span>
+      {CAMPAIGN.endsLabel}{' '}
+      <span className="xm-nw">({CAMPAIGN.endsLabelJapan})</span>
     </>
   );
 }

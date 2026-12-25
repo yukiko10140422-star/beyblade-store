@@ -33,10 +33,13 @@ export const GUIDE_BLOG = 'ニュース';
  * rewritten; the page shows "Updated …" and JSON-LD dateModified uses it.
  */
 export const ARTICLE_UPDATED: Readonly<Record<string, string>> = {
-  'best-beyblade-x-combos-2026': '2026-12-25',
-  'beyblade-x-parts-compatibility-chart': '2026-12-25',
-  // Opening answer paragraph added (vault-seo-1225).
-  'takara-tomy-vs-hasbro-beyblades-comparison': '2026-12-25',
+  // US notes, Hasbro names and wording (journal #5552).
+  'best-beyblade-x-combos-2026': '2026-12-26',
+  'beyblade-x-parts-compatibility-chart': '2026-12-26',
+  'takara-tomy-vs-hasbro-beyblades-comparison': '2026-12-26',
+  'beyblade-x-new-releases-nov-dec-2026': '2026-12-26',
+  'ux-22-vanish-lucifer-ww': '2026-12-26',
+  'beyblade-x-random-booster-vol-12-bx-55': '2026-12-26',
 };
 
 export function articleHref(handle: string): string {
@@ -198,9 +201,28 @@ export function keepForGuide(
   return true;
 }
 
+/** A sentence that ends in the link, for guides about one product (2026-12-26). */
+const GUIDE_LINES: Readonly<Record<string, {before: string; link: string}>> = {
+  'ux-22-vanish-lucifer-ww': {
+    before: 'See how the barrier works and which Bits to try in our',
+    link: 'Vanish Lucifer WW guide',
+  },
+  'beyblade-x-random-booster-vol-12-bx-55': {
+    before: 'See all 6 Beys and what you get from each one in our',
+    link: 'Random Booster Vol. 12 (BX-55) guide',
+  },
+};
+
 function guide(handle: string) {
   const g = ARTICLE_GUIDES[handle];
-  return g ? {handle, href: articleHref(handle), title: g.title} : null;
+  return g
+    ? {
+        handle,
+        href: articleHref(handle),
+        title: g.title,
+        line: GUIDE_LINES[handle],
+      }
+    : null;
 }
 
 /** The guide linked from a product page (P1-4), by the product's shelf tags. */
@@ -212,18 +234,26 @@ export function guideForProduct(p: {
   const tags = (p.tags ?? []).map((t) => t.toLowerCase());
   if (tags.includes('beyblade-x-part-single') || tags.includes('parts-accessories'))
     return guide('beyblade-x-parts-compatibility-chart');
+  // By set number, not by the pre-order tag: the tag goes when the item ships.
+  if (/\bUX-?22\b/i.test(p.title ?? '')) return guide('ux-22-vanish-lucifer-ww');
+  if (/\bBX-?55\b/i.test(p.title ?? ''))
+    return guide('beyblade-x-random-booster-vol-12-bx-55');
   if (tags.includes('pre-order')) return guide('beyblade-x-new-releases-nov-dec-2026');
   if (tags.includes('single-bey')) return guide('best-beyblade-x-combos-2026');
   return guide('takara-tomy-vs-hasbro-beyblades-comparison');
 }
 
-const SHELF_GUIDE: Readonly<Record<string, string>> = {
+const SHELF_GUIDE: Readonly<Record<string, string | readonly string[]>> = {
   'beyblade-x': 'best-beyblade-x-combos-2026',
   'single-beys': 'best-beyblade-x-combos-2026',
-  'pre-order': 'beyblade-x-new-releases-nov-dec-2026',
+  'pre-order': [
+    'beyblade-x-new-releases-nov-dec-2026',
+    'ux-22-vanish-lucifer-ww',
+    'beyblade-x-random-booster-vol-12-bx-55',
+  ],
   starters: 'takara-tomy-vs-hasbro-beyblades-comparison',
   boosters: 'takara-tomy-vs-hasbro-beyblades-comparison',
-  'random-boosters': 'takara-tomy-vs-hasbro-beyblades-comparison',
+  'random-boosters': 'beyblade-x-random-booster-vol-12-bx-55',
   'parts-accessories': 'beyblade-x-parts-compatibility-chart',
   'beyblade-x-blades': 'beyblade-x-parts-compatibility-chart',
   'beyblade-x-ratchets': 'beyblade-x-parts-compatibility-chart',
@@ -231,8 +261,11 @@ const SHELF_GUIDE: Readonly<Record<string, string>> = {
   'rare-exclusive': 'wbba-exclusive-beyblade-collectors-guide',
 };
 
-/** The guide linked from a shelf page (P1-4). */
-export function guideForShelf(handle: string | null | undefined) {
+/** The guides linked from a shelf page (P1-4), in the order shown. */
+export function guidesForShelf(handle: string | null | undefined) {
   const h = handle ? SHELF_GUIDE[handle] : undefined;
-  return h ? guide(h) : null;
+  return [h ?? []]
+    .flat()
+    .map(guide)
+    .filter((g) => g !== null);
 }

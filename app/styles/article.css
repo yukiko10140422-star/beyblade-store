@@ -116,9 +116,9 @@
 /* hero without a picture, or with the article photo */
 .gd-hero__in--solo{grid-template-columns:minmax(0,1fr)}
 .gd-hero__in--solo h1{max-width:20em}
-.gd-hero__lead a{color:var(--acc-on-ink);text-underline-offset:3px}
-.gd-hero__media>img{width:100%;max-width:520px;height:auto;border-radius:4px;margin:0 0 40px}
-@media(max-width:767px){.gd-hero__media>img{margin-bottom:24px}}
+.gd-hero__lead a{color:#fff;text-decoration:underline;text-underline-offset:3px}
+/* one photo instead of a video: same box as the video, down to the edge of the dark band (2026-12-26) */
+.gd-hero__media>img{display:block;width:100%;height:auto;max-width:520px;margin:0}
 /* no contents list (fewer than 3 headings): one centred reading column */
 .gd-frame--solo{grid-template-columns:minmax(0,720px);justify-content:center}
 @media(max-width:1023px){.gd-frame--solo{grid-template-columns:minmax(0,1fr);padding-top:36px}}

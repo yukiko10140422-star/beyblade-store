@@ -16,10 +16,10 @@ import {Breadcrumbs} from '~/components/Breadcrumbs';
 import {BEY_TYPES, isBeyType} from '~/lib/beyblade-types';
 import {SITE_URL} from '~/lib/constants';
 import {SHELVES, SITE, isOwnProduct} from '~/lib/site';
-import {isCampaignShelf} from '~/lib/campaign';
+import {campaignShelfRedirect, isCampaignShelf} from '~/lib/campaign';
 import {PartsBuilderPromo} from '~/components/PartsBuilderPromo';
 import {GuideLinkLine} from '~/components/article/ArticleExtras';
-import {guideForShelf} from '~/lib/article-guides';
+import {guidesForShelf} from '~/lib/article-guides';
 
 /** Shelves that show the parts builder entry (new arrivals = all-beyblades). */
 const BUILDER_SHELVES = [
@@ -150,6 +150,9 @@ function sortToParam(option: SortOption): string {
 }
 
 export async function loader(args: Route.LoaderArgs) {
+  // The sale and code shelves, once the campaign is over (before anything else).
+  const over = campaignShelfRedirect(args.request, args.params.handle);
+  if (over) throw over;
   // ?page= is not how this shelf pages: 301 to the URL without it (no duplicate of page 1).
   const dropped = dropPageParam(args.request);
   if (dropped) throw dropped;
@@ -320,11 +323,14 @@ export default function Collection() {
             {collection.description || shelfInfo?.description}
           </p>
         )}
-        <GuideLinkLine
-          guide={guideForShelf(collection.handle)}
-          from="guide_from_shelf"
-          className="mt-2"
-        />
+        {guidesForShelf(collection.handle).map((g) => (
+          <GuideLinkLine
+            key={g.handle}
+            guide={g}
+            from="guide_from_shelf"
+            className="mt-2"
+          />
+        ))}
       </div>
 
       {showBuilder && <PartsBuilderPromo variant="strip" showcase={[]} />}

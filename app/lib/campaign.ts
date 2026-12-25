@@ -8,9 +8,15 @@ import type {Storefront} from '@shopify/hydrogen';
  * they come from the Storefront API.
  */
 export const CAMPAIGN = {
-  /** 2027-01-05 00:00 Japan time: the sale's last minute is Jan 4, 11:59 PM. */
+  /**
+   * 2027-01-05 00:00 Japan time = 10:00 a.m. ET on January 4. The labels are
+   * the last minute of the sale, US Eastern first (owner 2026-12-26).
+   */
   endsAt: Date.parse('2027-01-05T00:00:00+09:00'),
-  endsLabel: 'January 4, 2027, 11:59 PM',
+  endsLabel: 'January 4 at 9:59 a.m. ET',
+  endsLabelJapan: '11:59 p.m. Japan time',
+  /** For the announcement bar. */
+  endsShort: 'Jan 4, 9:59 a.m. ET',
   itemCount: 21,
   saleShelf: 'christmas-new-year-sale',
   code: 'PREORDER5',
@@ -30,6 +36,25 @@ export const CAMPAIGN = {
  */
 export function isCampaignShelf(handle: string): boolean {
   return handle === CAMPAIGN.saleShelf || handle === CAMPAIGN.codeShelf;
+}
+
+/**
+ * After the campaign its two shelves send shoppers to the full Beyblade X
+ * shelf (owner 2026-12-26). Temporary (302) and never stored, because the
+ * same addresses may be used again next year. null while the campaign runs
+ * and for every other shelf.
+ */
+export function campaignShelfRedirect(
+  request: Request,
+  handle: string | undefined,
+): Response | null {
+  if (!handle || !isCampaignShelf(handle) || campaignMsLeft(request) > 0) {
+    return null;
+  }
+  return new Response(null, {
+    status: 302,
+    headers: {Location: '/collections/beyblade-x', 'Cache-Control': 'no-store'},
+  });
 }
 
 /** Previews and local runs only: ?campaign-now=<ISO time> tests the switch. */
