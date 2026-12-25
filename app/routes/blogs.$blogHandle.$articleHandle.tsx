@@ -1,4 +1,4 @@
-import {useEffect, useRef, useState} from 'react';
+import {useEffect, useMemo, useRef, useState} from 'react';
 import {Link, useLoaderData} from 'react-router';
 import type {Route} from './+types/blogs.$blogHandle.$articleHandle';
 import {Image} from '@shopify/hydrogen';
@@ -132,6 +132,13 @@ function GuideArticle({article, parts, blogHandle, blogTitle}: LoaderData) {
   const hasMedia = Boolean(mediaHtml || image);
   const bodyRef = useRef<HTMLDivElement>(null);
   const [current, setCurrent] = useState(toc[0]?.id);
+  // React 19 writes innerHTML again whenever the {__html} object is new, even
+  // with the same text: that restarts the hero video and drops the motion
+  // state (and observed headings) on every re-render, e.g. when the contents
+  // mark moves. Keep the objects stable.
+  const leadHtmlProp = useMemo(() => ({__html: leadHtml ?? ''}), [leadHtml]);
+  const mediaHtmlProp = useMemo(() => ({__html: mediaHtml ?? ''}), [mediaHtml]);
+  const bodyHtmlProp = useMemo(() => ({__html: bodyHtml}), [bodyHtml]);
 
   useGuideMotion(bodyRef, showToc ? toc : NO_TOC, setCurrent);
 
@@ -158,7 +165,7 @@ function GuideArticle({article, parts, blogHandle, blogTitle}: LoaderData) {
             {leadHtml ? (
               <p
                 className="gd-hero__lead"
-                dangerouslySetInnerHTML={{__html: leadHtml}}
+                dangerouslySetInnerHTML={leadHtmlProp}
               />
             ) : null}
             <p className="gd-meta">
@@ -176,7 +183,7 @@ function GuideArticle({article, parts, blogHandle, blogTitle}: LoaderData) {
           {mediaHtml ? (
             <div
               className="gd-hero__media"
-              dangerouslySetInnerHTML={{__html: mediaHtml}}
+              dangerouslySetInnerHTML={mediaHtmlProp}
             />
           ) : image ? (
             <div className="gd-hero__media">
@@ -194,7 +201,7 @@ function GuideArticle({article, parts, blogHandle, blogTitle}: LoaderData) {
         <div
           ref={bodyRef}
           className="gd-body"
-          dangerouslySetInnerHTML={{__html: bodyHtml}}
+          dangerouslySetInnerHTML={bodyHtmlProp}
         />
       </div>
     </article>
