@@ -6,7 +6,6 @@ import {SITE_URL} from '~/lib/constants';
 import {redirectIfHandleIsLocalized} from '~/lib/redirect';
 import {SITE, blogLabel, isOwnBlog, normalizeHandle} from '~/lib/site';
 import {splitArticle, type TocItem} from '~/lib/article-body';
-import {guideDraftBody} from '~/lib/guide-draft.server'; // PREVIEW ONLY
 import articleStyles from '~/styles/article.css?url';
 
 /** Same default share image as the home page (articles have no image). */
@@ -88,12 +87,10 @@ async function loadCriticalData({context, request, params}: Route.LoaderArgs) {
   // The body is split on the server (hero picture, lead, contents list), so
   // the raw HTML is not sent twice in the page data.
   const {contentHtml, ...article} = blog.articleByHandle;
-  // PREVIEW ONLY (GUIDE-DESIGN-1225): remove with ~/lib/guide-draft.server.
-  const draft = guideDraftBody(request, articleHandle);
 
   return {
     article,
-    parts: splitArticle(draft ?? contentHtml),
+    parts: splitArticle(contentHtml),
     blogHandle,
     blogTitle: blogLabel(blogHandle, blog.title),
   };
