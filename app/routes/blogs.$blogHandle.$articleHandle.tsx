@@ -265,9 +265,8 @@ function useGuideMotion(
   useEffect(() => {
     const body = bodyRef.current;
     if (!body) return;
-    const observers: IntersectionObserver[] = [];
+    const cleanups: Array<() => void> = [];
 
-    let offHash = () => {};
     if (toc.length) {
       const heads = toc
         .map(({id}) => document.getElementById(id))
@@ -278,11 +277,12 @@ function useGuideMotion(
       // Then mark the last heading above the line.
       // On short screens a heading reached from the contents list stops
       // below 25% (at its scroll-margin): count that position as "here" too.
-      const stop =
-        parseFloat(getComputedStyle(heads[0] ?? body).scrollMarginTop) || 0;
       // The observer's line and the marking line must be the same line, or a
-      // heading can settle between them without being reported.
-      const line = Math.round(Math.max(window.innerHeight * 0.25, stop + 8));
+      // heading can settle between them without being reported. Both depend
+      // on the screen height, so they are set again when it changes
+      // (rotating a phone, resizing a window).
+      let line = 0;
+      let sections: IntersectionObserver | null = null;
       const pick = () => {
         let id = toc[0].id;
         for (const h of heads) {
@@ -291,11 +291,25 @@ function useGuideMotion(
         }
         setCurrent(id);
       };
-      const sections = new IntersectionObserver(pick, {
-        rootMargin: `100000px 0px ${line - window.innerHeight}px 0px`,
+      const watch = () => {
+        const stop =
+          parseFloat(getComputedStyle(heads[0] ?? body).scrollMarginTop) || 0;
+        const next = Math.round(Math.max(window.innerHeight * 0.25, stop + 8));
+        if (sections && next === line) return;
+        line = next;
+        sections?.disconnect();
+        const io = new IntersectionObserver(pick, {
+          rootMargin: `100000px 0px ${line - window.innerHeight}px 0px`,
+        });
+        heads.forEach((h) => io.observe(h));
+        sections = io;
+      };
+      watch();
+      window.addEventListener('resize', watch);
+      cleanups.push(() => {
+        window.removeEventListener('resize', watch);
+        sections?.disconnect();
       });
-      heads.forEach((h) => sections.observe(h));
-      observers.push(sections);
       // A contents link or a #link: mark that section straight away.
       const onHash = () => {
         let id = window.location.hash.slice(1);
@@ -308,7 +322,7 @@ function useGuideMotion(
       };
       onHash();
       window.addEventListener('hashchange', onHash);
-      offHash = () => window.removeEventListener('hashchange', onHash);
+      cleanups.push(() => window.removeEventListener('hashchange', onHash));
     }
 
     const waiting: Element[] = [];
@@ -343,12 +357,11 @@ function useGuideMotion(
         waiting.push(kit);
         kits.observe(kit);
       });
-      observers.push(kits);
+      cleanups.push(() => kits.disconnect());
     }
 
     return () => {
-      observers.forEach((o) => o.disconnect());
-      offHash();
+      cleanups.forEach((undo) => undo());
       waiting.forEach((k) => k.classList.remove('is-wait'));
     };
   }, [bodyRef, toc, setCurrent]);
