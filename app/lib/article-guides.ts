@@ -38,7 +38,7 @@ export function articleHref(handle: string): string {
 
 export const ARTICLE_GUIDES: Readonly<Record<string, ArticleGuide>> = {
   'best-beyblade-x-combos-2026': {
-    title: 'Best Beyblade X Combos 2026: What Tournaments Used in November',
+    title: 'Best Beyblade X Combos 2026: Stock and Tournament Builds',
     productsHeading: 'Single Beyblades in stock',
     productQuery: 'tag:"single-bey"',
     cta: [
@@ -54,7 +54,7 @@ export const ARTICLE_GUIDES: Readonly<Record<string, ArticleGuide>> = {
     ],
   },
   'beyblade-x-parts-compatibility-chart': {
-    title: 'Beyblade X Parts Guide: Blade, Ratchet and Bit',
+    title: 'Beyblade X Parts List: Ratchets and Bits With Photos',
     productsHeading: 'Beyblade X parts in stock',
     productQuery: 'tag:"beyblade-x-part-single"',
     cta: [
