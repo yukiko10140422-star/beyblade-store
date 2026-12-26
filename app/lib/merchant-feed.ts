@@ -84,13 +84,8 @@ export function gidNumber(gid: string): string {
   return gid.slice(gid.lastIndexOf('/') + 1);
 }
 
-export function buildFeedXml(
-  channel: FeedChannel,
-  products: readonly FeedProduct[],
-): string {
-  const items = products
-    .filter(isFeedable)
-    .flatMap((p) => p.variants.map((v) => buildItem(channel, p, v)));
+/** Everything before the first item. */
+export function feedHead(channel: FeedChannel): string {
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">',
@@ -98,11 +93,28 @@ export function buildFeedXml(
     tag('title', channel.title),
     tag('link', channel.origin),
     tag('description', channel.description),
-    ...items,
-    '</channel>',
-    '</rss>',
     '',
   ].join('\n');
+}
+
+/** The items of some products, each followed by a line end. */
+export function feedItems(
+  channel: FeedChannel,
+  products: readonly FeedProduct[],
+): string {
+  return products
+    .filter(isFeedable)
+    .flatMap((p) => p.variants.map((v) => `${buildItem(channel, p, v)}\n`))
+    .join('');
+}
+
+export const FEED_TAIL = '</channel>\n</rss>\n';
+
+export function buildFeedXml(
+  channel: FeedChannel,
+  products: readonly FeedProduct[],
+): string {
+  return feedHead(channel) + feedItems(channel, products) + FEED_TAIL;
 }
 
 /** Number of <item>s buildFeedXml writes (one per variant). */
