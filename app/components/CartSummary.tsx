@@ -102,7 +102,10 @@ export function CartSummary({cart, layout}: CartSummaryProps) {
           <span suppressHydrationWarning>{delivery.value}</span>
         </Fact>
       )}
-      <Fact label="Duties">{dutiesLineFor(buyerCountry)}</Fact>
+      <Fact label="Duties">
+        {/* US: by the cart after discounts (US_DUTY_LIMIT_USD). */}
+        {dutiesLineFor(buyerCountry, orderTotalAfterDiscounts(cart?.cost))}
+      </Fact>
       <Fact label="Returns">
         <Link
           to="/returns"

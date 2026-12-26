@@ -5,6 +5,7 @@ import {Suspense} from 'react';
 import clsx from 'clsx';
 import type {ProductItemFragment} from 'storefrontapi.generated';
 import {ProductCard} from '~/components/ProductCard';
+import {US_DUTY_RULE} from '~/lib/shipping';
 import {COMPANY, EBAY_RECORD} from '~/lib/site';
 
 const WRAP = 'mx-auto max-w-[1200px] px-4 md:px-10';
@@ -200,7 +201,7 @@ export function FactsBand() {
     },
     {
       title: 'Ships from Japan',
-      body: 'Japan Post International Airpacket or EMS, with tracking. Duties included for the United States; for other countries, see who pays import duties and taxes.',
+      body: `Japan Post International Airpacket or EMS, with tracking. ${US_DUTY_RULE} For other countries, see who pays import duties and taxes.`,
       to: '/shipping',
       link: 'Shipping',
     },

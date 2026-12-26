@@ -2,6 +2,7 @@ import {useRouteLoaderData} from 'react-router';
 import {CampaignBarLink, useCampaignActive} from '~/components/Campaign';
 import {
   bannerShippingLine,
+  US_DUTY_BAR,
   dutiesIncludedFor,
   EXPRESS_PROMO_LIVE,
   EXPRESS_UPGRADE,
@@ -26,7 +27,7 @@ export function AnnouncementBar() {
     <>
       {freeLine ?? 'Ships from Japan with tracking'}
       {/* US only (2026-12-08): other countries pay duties on delivery. */}
-      {dutiesIncludedFor(root?.buyerCountry) && ' · Duties included'}
+      {dutiesIncludedFor(root?.buyerCountry) && ` · ${US_DUTY_BAR}`}
       {EXPRESS_PROMO_LIVE && expressUpgradeFor(root?.buyerCountry) && (
         <span className="hidden md:inline">
           {' '}

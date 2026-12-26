@@ -13,6 +13,7 @@ import {
   SHIPPING_METHODS,
   expressFromText,
   optionHandlingDays,
+  type MoneyLike,
 } from '~/lib/shipping';
 import {EBAY_RECORD} from '~/lib/site';
 
@@ -91,9 +92,12 @@ export function EbayTrustLine() {
  */
 export function DeliveryBox({
   estimate,
+  price,
   preOrder = false,
 }: {
   estimate: DeliveryEstimate;
+  /** Price of the chosen variant (US duties depend on it). */
+  price?: MoneyLike | null;
   preOrder?: boolean;
 }) {
   const s = estimate.standard;
@@ -144,7 +148,7 @@ export function DeliveryBox({
             : s?.around && ` Estimated delivery: ${s.around}.`}
         </Row>
       )}
-      <DutiesRow />
+      <DutiesRow price={price} />
       <details className="group rounded-[4px] border border-vault-700 bg-white">
         <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3 px-3 text-sm font-semibold text-holo-500 [&::-webkit-details-marker]:hidden">
           Express, other countries and shipping details
@@ -333,9 +337,9 @@ function ReturnIcon() {
  * Who pays import duties, for the buyer's own country (cookie / Oxygen geo,
  * not the US price fallback). Unknown country → nothing is claimed.
  */
-function DutiesRow() {
+function DutiesRow({price}: {price?: MoneyLike | null}) {
   const root = useRouteLoaderData<{buyerCountry?: string | null}>('root');
-  const lines = dutiesLinesFor(root?.buyerCountry);
+  const lines = dutiesLinesFor(root?.buyerCountry, price);
   if (!lines) return null;
   const [first, ...rest] = lines;
   return (

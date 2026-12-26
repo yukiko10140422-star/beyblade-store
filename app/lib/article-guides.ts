@@ -148,10 +148,8 @@ export const ARTICLE_GUIDES: Readonly<Record<string, ArticleGuide>> = {
       'best-beyblade-x-combos-2026',
     ],
   },
-  // The three guides below may not be published yet: nothing links to them
-  // until Shopify returns them (loadRelated in the article route).
   'how-to-buy-beyblade-x-from-japan': {
-    title: 'How to Buy Beyblade X From Japan: Duties, Delivery and Returns',
+    title: 'How to Buy Beyblade X From Japan: US Duties and Shipping',
     productsHeading: 'Takara Tomy starters in stock',
     productQuery: 'tag:"starter"',
     cta: [
@@ -165,7 +163,7 @@ export const ARTICLE_GUIDES: Readonly<Record<string, ArticleGuide>> = {
     ],
   },
   'beyblade-x-stadiums-compared': {
-    title: 'Takara Tomy Beyblade X Stadiums Compared',
+    title: 'Beyblade X Stadium Sizes Compared: Takara Tomy vs Hasbro',
     productsHeading: 'Stadiums in stock',
     productQuery: 'tag:"stadium"',
     cta: [
@@ -179,7 +177,7 @@ export const ARTICLE_GUIDES: Readonly<Record<string, ArticleGuide>> = {
     ],
   },
   'best-beyblade-x-bits-by-type': {
-    title: 'Best Beyblade X Bits by Type',
+    title: 'Best Beyblade X Bits by Type: Attack, Stamina and Defense',
     productsHeading: 'Beyblade X parts in stock',
     productQuery: 'tag:"beyblade-x-part-single"',
     cta: [
@@ -278,11 +276,14 @@ function guide(handle: string) {
 
 /** The guide linked from a product page (P1-4), by the product's shelf tags. */
 export function guideForProduct(p: {
+  handle?: string | null;
   tags?: readonly string[] | null;
   title?: string | null;
   vendor?: string | null;
 }) {
   const tags = (p.tags ?? []).map((t) => t.toLowerCase());
+  if (tags.includes('stadium')) return guide('beyblade-x-stadiums-compared');
+  if (p.handle === 'beyblade-x-bit-parts') return guide('best-beyblade-x-bits-by-type');
   if (tags.includes('beyblade-x-part-single') || tags.includes('parts-accessories'))
     return guide('beyblade-x-parts-compatibility-chart');
   // By set number, not by the pre-order tag: the tag goes when the item ships.
@@ -308,7 +309,12 @@ const SHELF_GUIDE: Readonly<Record<string, string | readonly string[]>> = {
   'parts-accessories': 'beyblade-x-parts-compatibility-chart',
   'beyblade-x-blades': 'beyblade-x-parts-compatibility-chart',
   'beyblade-x-ratchets': 'beyblade-x-parts-compatibility-chart',
-  'beyblade-x-bits': 'beyblade-x-parts-compatibility-chart',
+  'beyblade-x-bits': [
+    'best-beyblade-x-bits-by-type',
+    'beyblade-x-parts-compatibility-chart',
+  ],
+  stadiums: 'beyblade-x-stadiums-compared',
+  'all-beyblades': 'how-to-buy-beyblade-x-from-japan',
   'rare-exclusive': 'wbba-exclusive-beyblade-collectors-guide',
 };
 

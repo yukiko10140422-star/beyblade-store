@@ -161,12 +161,27 @@ export function handlingLabel(days: number): string {
 }
 
 /**
+ * US orders below this amount have the import duty included; from exactly this
+ * amount on, the buyer pays it (owner 2026-12-26). USD, the order after
+ * discounts, shipping not counted. The one place the figure is written: every
+ * sentence below is built from it.
+ */
+export const US_DUTY_LIMIT_USD = 2500;
+const US_LIMIT_TEXT = `$${US_DUTY_LIMIT_USD.toLocaleString('en-US')}`;
+
+/** The rule in full, for pages that are not about one order. */
+export const US_DUTY_RULE = `Duties included on US orders under ${US_LIMIT_TEXT}. On orders of ${US_LIMIT_TEXT} or more, the buyer pays the import duty.`;
+/** Short forms: the announcement bar, and the end of a sentence. */
+export const US_DUTY_BAR = `Duties included under ${US_LIMIT_TEXT}`;
+export const US_DUTY_SHORT = `import duties included on orders under ${US_LIMIT_TEXT}`;
+
+/**
  * Import duties and taxes by destination (owner decisions 2026-12-08;
  * wording: nexsus data/shopify/shipping-duties-policy-draft-1208.md,
  * figures read 2026-12-08 from primary sources, nexsus
  * data/shopify/duties-research-20261208.md / ops journal #2500).
- *   - US: unchanged — the site keeps "Duties included — no extra charges
- *     on delivery" for the US only.
+ *   - US: "Duties included — no extra charges on delivery" for an item or a
+ *     cart under US_DUTY_LIMIT_USD; DUTIES.usOver from that amount on.
  *   - GB: minimum order £140 (UK VAT rules for orders of £135 or less);
  *     import VAT 20% + the carrier's fee paid by the recipient; 0% duty
  *     for goods made in Japan (UK–Japan agreement). The £140 minimum is
@@ -179,6 +194,7 @@ export function handlingLabel(days: number): string {
 export const DUTIES = {
   /** United States only. */
   us: 'Duties included — no extra charges on delivery',
+  usOver: `Import duty is paid by the buyer on orders of ${US_LIMIT_TEXT} or more`,
   /** Guam, USVI, American Samoa, CNMI, FSM, Marshall Is., Palau: own customs (owner 2026-12-21). */
   usTerritory: 'Local import taxes or fees may be charged on delivery and are paid by the recipient.',
   uk: 'UK orders: minimum £140 (UK VAT rules). Import VAT (20%) and the carrier’s handling fee are paid by the recipient on delivery. Goods made in Japan qualify for 0% customs duty under the UK–Japan trade agreement.',
@@ -188,7 +204,7 @@ export const DUTIES = {
     'Above that amount, import duties and taxes are paid by the recipient.',
   /** For pages that don't know the buyer's country. */
   lineAll:
-    'Duties included for the United States. For other countries, import duties and taxes depend on the destination (see Shipping).',
+    `${US_DUTY_RULE} For other countries, import duties and taxes depend on the destination (see Shipping).`,
   refused:
     'If a parcel is refused or returned because duties or taxes were not paid, the return shipping cost is deducted from the refund.',
 } as const;
@@ -255,7 +271,10 @@ export const RECIPIENT_PAYS_NOTES: Readonly<Record<string, string>> = {
 export const UAE_NOTE =
   'United Arab Emirates: import duties and VAT are not included and are paid by the buyer. Please add a UAE mobile phone number to your address.';
 
-/** True only for the US (the one destination with duties included). */
+/**
+ * True only for the US (the one destination with duties included, on orders
+ * under US_DUTY_LIMIT_USD).
+ */
 export function dutiesIncludedFor(country: string | null | undefined): boolean {
   return (country ?? '').toUpperCase() === 'US';
 }
@@ -269,11 +288,13 @@ export const US_OWN_CUSTOMS: ReadonlySet<string> = new Set(['GU', 'VI', 'AS', 'M
 
 export function dutiesLinesFor(
   country: string | null | undefined,
+  /** Price of the item, or the cart after discounts. */
+  order?: MoneyLike | null,
 ): string[] | null {
   const cc = (country ?? '').toUpperCase();
   if (!cc) return null;
   // Puerto Rico is inside US customs (same as the US). The 7 below have their own customs (owner 2026-12-21).
-  if (cc === 'US' || cc === 'PR') return [DUTIES.us];
+  if (cc === 'US' || cc === 'PR') return [usDutyLine(order)];
   if (US_OWN_CUSTOMS.has(cc)) return [DUTIES.usTerritory];
   if (cc === 'GB') return [DUTIES.uk];
   const low = LOW_TAX_THRESHOLDS[cc];
@@ -283,6 +304,18 @@ export function dutiesLinesFor(
   return note ? [DUTIES.recipient, note] : [DUTIES.recipient];
 }
 
+/**
+ * The US line for an amount. Only a USD amount is compared with the limit;
+ * without one the rule itself is stated, never a guess.
+ */
+export function usDutyLine(order: MoneyLike | null | undefined): string {
+  const amount = Number(order?.amount ?? NaN);
+  if (order?.currencyCode !== 'USD' || !Number.isFinite(amount)) {
+    return US_DUTY_RULE;
+  }
+  return amount >= US_DUTY_LIMIT_USD ? DUTIES.usOver : DUTIES.us;
+}
+
 const LOW_TAX_LINES = [...new Set(Object.values(LOW_TAX_THRESHOLDS))];
 
 /**
@@ -290,7 +323,7 @@ const LOW_TAX_LINES = [...new Set(Object.values(LOW_TAX_THRESHOLDS))];
  * built from the same constants.
  */
 export const DUTIES_SUMMARY = [
-  `United States: ${DUTIES.us}.`,
+  `United States: ${US_DUTY_RULE}`,
   `Puerto Rico: same as the United States. Guam, the U.S. Virgin Islands, American Samoa, the Northern Mariana Islands, Micronesia, the Marshall Islands and Palau: ${DUTIES.usTerritory}`,
   DUTIES.uk,
   `Usually no import tax on delivery up to these amounts — ${LOW_TAX_LINES.join(' ')} ${DUTIES.aboveThreshold}`,
@@ -300,8 +333,11 @@ export const DUTIES_SUMMARY = [
 ].join(' ');
 
 /** One-line form of dutiesLinesFor, or DUTIES.lineAll when unknown. */
-export function dutiesLineFor(country: string | null | undefined): string {
-  return dutiesLinesFor(country)?.join(' ') ?? DUTIES.lineAll;
+export function dutiesLineFor(
+  country: string | null | undefined,
+  order?: MoneyLike | null,
+): string {
+  return dutiesLinesFor(country, order)?.join(' ') ?? DUTIES.lineAll;
 }
 
 export interface MoneyLike {
@@ -871,11 +907,15 @@ const US_EXPRESS_TEXT =
   US_EXPRESS_FROM == null ? '' : `Express starts at US$${US_EXPRESS_FROM}.`;
 
 /** Product pages, for a visitor whose country is not settled. */
-export const US_ORDERS_LINE = `US orders: ${US_FREE ? 'free tracked standard shipping' : 'tracked standard shipping'}, import duties included.`;
+const US_SHIP_TEXT = US_FREE
+  ? 'free tracked standard shipping'
+  : 'tracked standard shipping';
+export const US_ORDERS_LINE = `US orders: ${US_SHIP_TEXT}, ${US_DUTY_SHORT}.`;
 
 /** First paragraph of the Shipping page. */
 export const US_SHIPPING_LINE = [
-  `Shipping to the United States: duties included, tracked${US_DAYS == null ? '' : `, about ${US_DAYS} days after dispatch by standard mail`}.`,
+  `Shipping to the United States: tracked${US_DAYS == null ? '' : `, about ${US_DAYS} days after dispatch by standard mail`}.`,
+  US_DUTY_RULE,
   US_EXPRESS_TEXT,
 ]
   .filter(Boolean)
@@ -885,7 +925,7 @@ export const US_SHIPPING_LINE = [
 export const US_FAQ_ITEMS: ReadonlyArray<readonly [string, string]> = [
   [
     'Do you ship to the US, and are import duties included?',
-    `Shipping to the United States: yes, and import duties are included, so there are no extra charges on delivery. ${US_FREE ? 'Standard shipping is free and tracked.' : 'Standard shipping is tracked.'}`,
+    `Shipping to the United States: yes. Import duties are included on orders under ${US_LIMIT_TEXT}, so there are no extra charges on delivery. On orders of ${US_LIMIT_TEXT} or more, the buyer pays the import duty. ${US_FREE ? 'Standard shipping is free and tracked.' : 'Standard shipping is tracked.'}`,
   ],
   [
     'How long does shipping to the US take?',
@@ -909,10 +949,15 @@ export const US_FAQ_ITEMS: ReadonlyArray<readonly [string, string]> = [
 export function usOrdersLineFor(
   country: string | null | undefined,
   countryChosen: boolean,
+  /** Price of the item: one at the limit or above is not "included". */
+  price?: MoneyLike | null,
 ): string | null {
   if (countryChosen) return null;
   const cc = (country ?? '').toUpperCase();
-  return cc && SHIP_TO_COUNTRIES.has(cc) ? null : US_ORDERS_LINE;
+  if (cc && SHIP_TO_COUNTRIES.has(cc)) return null;
+  return usDutyLine(price) === DUTIES.usOver
+    ? `US orders: ${US_SHIP_TEXT}. ${DUTIES.usOver}.`
+    : US_ORDERS_LINE;
 }
 
 /** Checkout runs on the shared store's myshopify domain (one store, 3 sites). */

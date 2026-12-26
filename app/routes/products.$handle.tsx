@@ -383,6 +383,7 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
       usLine: usOrdersLineFor(
         detectedCountry(request),
         hasChosenCountry(request),
+        product.selectedOrFirstAvailableVariant?.price,
       ),
       ...getDeliveryEstimate(
         storefront.i18n.country,
@@ -610,7 +611,11 @@ export default function Product() {
           <EbayTrustLine />
           <KeyFacts product={product} />
 
-          <DeliveryBox estimate={deliveryEstimate} preOrder={isPreOrder} />
+          <DeliveryBox
+            estimate={deliveryEstimate}
+            price={selectedVariant?.price}
+            preOrder={isPreOrder}
+          />
           <ReturnsNote />
         </div>
       </div>

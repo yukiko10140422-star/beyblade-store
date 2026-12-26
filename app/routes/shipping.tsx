@@ -6,6 +6,7 @@ import {
   LOW_TAX_THRESHOLDS,
   RECIPIENT_PAYS_NOTES,
   UAE_NOTE,
+  US_DUTY_RULE,
   US_SHIPPING_LINE,
   WHOLESALE_LINES,
   DHL_EXPRESS_LABEL,
@@ -118,15 +119,15 @@ export default function Shipping() {
       <section id="duties">
         <h2>Who pays import duties and taxes</h2>
         <h3 className="mb-2 mt-4 text-base font-semibold text-chrome-200">United States</h3>
-        {/* Owner 2026-12-08: the US wording stays as it was. */}
+        {/* Owner 2026-12-26: included under US_DUTY_LIMIT_USD only. */}
         <p>
-          {DUTIES.us}. Import duties for your order are paid by us, so the
-          carrier does not collect them from you on delivery.
+          {US_DUTY_RULE} The amount is your order after discounts, without
+          shipping. When duties are included, we pay them, so the carrier does
+          not collect them from you on delivery.
         </p>
         <h3 className="mb-2 mt-4 text-base font-semibold text-chrome-200">U.S. territories and freely associated states</h3>
         <p>
-          Puerto Rico: same as the United States — duties included, no extra
-          charges on delivery. Guam, the U.S. Virgin Islands, American Samoa,
+          Puerto Rico: same as the United States. Guam, the U.S. Virgin Islands, American Samoa,
           the Northern Mariana Islands, Micronesia, the Marshall Islands and
           Palau have their own customs, so local import taxes or fees may be
           charged on delivery. These are paid by the recipient.
