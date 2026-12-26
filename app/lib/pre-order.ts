@@ -89,3 +89,21 @@ export function preOrderText({
     ships: ships ?? 'Pre-orders ship after the Japanese release.',
   };
 }
+
+/**
+ * Text of the pre-order shelf. The one in Shopify says that the items come
+ * "before they release in Japan" and ship "after the Japanese release date",
+ * which stops being true on the release day of any of them.
+ */
+export const PREORDER_SHELF_TEXT =
+  'Beyblade X pre-orders from Japan. Each product page shows the Japanese release date and when the item ships.';
+const STALE = /before they release|after the Japanese release|scheduled/i;
+
+export function shelfText(
+  handle: string,
+  text: string | null | undefined,
+): string {
+  return handle === 'pre-order' && (!text || STALE.test(text))
+    ? PREORDER_SHELF_TEXT
+    : (text ?? '');
+}

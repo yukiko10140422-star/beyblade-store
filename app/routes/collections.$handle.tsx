@@ -8,6 +8,7 @@ import {
   useNavigate,
 } from 'react-router';
 import type {Route} from './+types/collections.$handle';
+import {shelfText} from '~/lib/pre-order';
 import {getPaginationVariables, Analytics} from '@shopify/hydrogen';
 import {PaginatedResourceSection} from '~/components/PaginatedResourceSection';
 import {redirectIfHandleIsLocalized} from '~/lib/redirect';
@@ -246,6 +247,13 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
   return {
     collection: {
       ...collection,
+      description: shelfText(handle, collection.description),
+      seo: collection.seo && {
+        ...collection.seo,
+        description: collection.seo.description
+          ? shelfText(handle, collection.seo.description)
+          : collection.seo.description,
+      },
       products: page,
     },
     emptyShelf: ownTotal === 0,
@@ -262,6 +270,7 @@ type ShelfQueryCollection = {
   handle: string;
   title: string;
   description: string;
+  seo?: {title?: string | null; description?: string | null} | null;
   products: {
     nodes: ProductItemFragment[];
     pageInfo: {hasNextPage: boolean; endCursor?: string | null};

@@ -25,7 +25,7 @@
  *     site.ts.
  */
 import {getDeliveryEstimate} from './delivery-estimate';
-import {FREE_STANDARD_COUNTRIES, RETURNS} from './shipping';
+import {FREE_STANDARD_COUNTRIES, RETURNS, SHIP_TO_COUNTRIES} from './shipping';
 import {COMPANY, CONTACT_EMAIL, CONTACT_PHONE, EBAY_RECORD, SITE} from './site';
 
 const NEW_CONDITION = 'https://schema.org/NewCondition';
@@ -69,7 +69,7 @@ export function merchantReturnPolicy(
 ) {
   return {
     '@type': 'MerchantReturnPolicy' as const,
-    applicableCountry: shipsTo(excludeCountries),
+    applicableCountry: returnCountries(excludeCountries),
     returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
     merchantReturnDays: RETURNS.windowDays,
     returnMethod: 'https://schema.org/ReturnByMail',
@@ -91,7 +91,7 @@ export function noReturnPolicy(
 ) {
   return {
     '@type': 'MerchantReturnPolicy' as const,
-    applicableCountry: shipsTo(excludeCountries),
+    applicableCountry: returnCountries(excludeCountries),
     returnPolicyCategory: 'https://schema.org/MerchantReturnNotPermitted',
     ...(siteUrl && {merchantReturnLink: `${siteUrl}/returns`}),
   };
@@ -106,6 +106,17 @@ function shipsTo(excludeCountries: readonly string[]): string[] {
   return [...FREE_STANDARD_COUNTRIES].filter(
     (cc) => !excludeCountries.includes(cc),
   );
+}
+
+/**
+ * The refund policy is one text for every buyer, so it is stated for every
+ * place we ship to (2026-12-27: before, only for the 8 with free shipping, so
+ * Canada, the UK and others had no return policy). It matters most where a
+ * Merchant Center account has no "used-no-returns" exception: Character and
+ * Game have it for the US only.
+ */
+function returnCountries(excludeCountries: readonly string[]): string[] {
+  return [...SHIP_TO_COUNTRIES].filter((cc) => !excludeCountries.includes(cc));
 }
 
 /** One OfferShippingDetails per destination with free standard shipping. */
