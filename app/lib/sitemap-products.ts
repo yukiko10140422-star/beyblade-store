@@ -1,4 +1,5 @@
 import type {Storefront} from '@shopify/hydrogen';
+import {contentDay} from '~/lib/content-day';
 import {SCOPE_QUERY, isOwnProduct} from '~/lib/site';
 
 /**
@@ -46,9 +47,9 @@ export function sitemapFileSlice<T>(
 /** Every Spin product handle, read to the last page (throws when it cannot). */
 export async function loadSitemapProductHandles(
   storefront: Storefront,
-): Promise<string[]> {
+): Promise<SitemapProduct[]> {
   const seen = new Set<string>();
-  const out: string[] = [];
+  const out: SitemapProduct[] = [];
   let after: string | null = null;
   for (;;) {
     const res: SitemapProductsResult = await storefront.query(
@@ -63,7 +64,7 @@ export async function loadSitemapProductHandles(
       // Pages are cached one by one; a stale and a fresh page can overlap.
       if (!isOwnProduct(node) || seen.has(node.id)) continue;
       seen.add(node.id);
-      out.push(node.handle);
+      out.push({handle: node.handle, lastmod: contentDay(node)});
     }
     if (out.length > MAX_PRODUCTS) {
       throw new Error(`sitemap: more than ${MAX_PRODUCTS} products`);
@@ -74,9 +75,20 @@ export async function loadSitemapProductHandles(
   }
 }
 
+export interface SitemapProduct {
+  handle: string;
+  lastmod?: string;
+}
+
 interface SitemapProductsResult {
   products: {
-    nodes: Array<{id: string; handle: string; tags: string[]}>;
+    nodes: Array<{
+        id: string;
+        handle: string;
+        tags: string[];
+        publishedAt: string;
+        images: {nodes: Array<{url: string}>};
+      }>;
     pageInfo: {hasNextPage: boolean; endCursor?: string | null};
   };
 }
@@ -94,6 +106,12 @@ const SITEMAP_PRODUCTS_QUERY = `#graphql
         id
         handle
         tags
+        publishedAt
+        images(first: 4) {
+          nodes {
+            url
+          }
+        }
       }
       pageInfo {
         hasNextPage

@@ -6,6 +6,16 @@ Disallow: /search
 Disallow: /collections/*sort_by*
 Disallow: /collections/*filter*&*filter*
 
+# Google Shopping's crawler (Merchant Center) checks the cart and the payment
+# methods. A named group does not use the rules of "*", so they are repeated.
+User-agent: Storebot-Google
+Allow: /
+Allow: /cart
+Disallow: /account
+Disallow: /search
+Disallow: /collections/*sort_by*
+Disallow: /collections/*filter*&*filter*
+
 User-agent: adsbot-google
 Disallow: /cart
 Disallow: /account

@@ -10,4 +10,9 @@ import {hydrogenPreset} from '@shopify/hydrogen/react-router-preset';
  */
 export default {
   presets: [hydrogenPreset()],
+  // The whole route list goes with the page (allowed by the Hydrogen preset).
+  // The default ("lazy") asks /__manifest?paths=<the links of this page> on
+  // every page: a new JSON address per page for a crawler that renders
+  // (2026-12-27: 32% of the Search Console crawl requests were JSON).
+  routeDiscovery: {mode: 'initial'},
 } satisfies Config;

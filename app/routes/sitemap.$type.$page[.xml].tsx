@@ -1,5 +1,6 @@
 import {partsBuilderReady} from '~/lib/parts-builder';
 import type {Route} from './+types/sitemap.$type.$page[.xml]';
+import {loadShelfDays} from '~/lib/shelf-days';
 import {ARTICLE_UPDATED} from '~/lib/article-guides';
 import {
   PARTS_BUILDER,
@@ -96,10 +97,17 @@ async function sitemapUrls(
   page: number,
 ): Promise<SitemapUrl[] | null> {
   switch (type) {
-    case 'collections':
-      return visibleShelves(await loadShelfCounts(storefront)).map((s) => ({
+    case 'collections': {
+      const shelves = visibleShelves(await loadShelfCounts(storefront));
+      const days = await loadShelfDays(
+        storefront,
+        shelves.map((s) => s.handle),
+      );
+      return shelves.map((s) => ({
         loc: `${origin}/collections/${s.handle}`,
+        lastmod: days[s.handle],
       }));
+    }
     case 'pages':
       return [
         {loc: `${origin}/`},
@@ -119,10 +127,10 @@ async function sitemapUrls(
         sitemapFileSlice(
           await loadSitemapProductHandles(storefront),
           page,
-        )?.map((handle) => ({
+        )?.map(({handle, lastmod}) => ({
           loc: `${origin}/products/${encodeURIComponent(handle)}`,
-          // No lastmod: Shopify updatedAt also moves on alt/SEO bulk edits, and Google
-          // says to leave lastmod out when it is not accurate (2026-12-02).
+          // Publication or newest photo, not updatedAt (~/lib/content-day).
+          lastmod,
         })) ?? null
       );
   }
