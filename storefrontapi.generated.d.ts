@@ -922,7 +922,11 @@ export type SitemapProductsQueryVariables = StorefrontAPI.Exact<{
 
 export type SitemapProductsQuery = {
   products: {
-    nodes: Array<Pick<StorefrontAPI.Product, 'id' | 'handle' | 'tags'>>;
+    nodes: Array<
+      Pick<StorefrontAPI.Product, 'id' | 'handle' | 'tags' | 'publishedAt'> & {
+        images: {nodes: Array<Pick<StorefrontAPI.Image, 'url'>>};
+      }
+    >;
     pageInfo: Pick<StorefrontAPI.PageInfo, 'hasNextPage' | 'endCursor'>;
   };
 };
@@ -2438,7 +2442,7 @@ interface GeneratedQueryTypes {
     return: ShelfCountPageQuery;
     variables: ShelfCountPageQueryVariables;
   };
-  '#graphql\n  query SitemapProducts(\n    $query: String!\n    $first: Int!\n    $after: String\n    $country: CountryCode\n    $language: LanguageCode\n  ) @inContext(country: $country, language: $language) {\n    products(first: $first, after: $after, query: $query, sortKey: ID) {\n      nodes {\n        id\n        handle\n        tags\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n': {
+  '#graphql\n  query SitemapProducts(\n    $query: String!\n    $first: Int!\n    $after: String\n    $country: CountryCode\n    $language: LanguageCode\n  ) @inContext(country: $country, language: $language) {\n    products(first: $first, after: $after, query: $query, sortKey: ID) {\n      nodes {\n        id\n        handle\n        tags\n        publishedAt\n        images(first: 4) {\n          nodes {\n            url\n          }\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n': {
     return: SitemapProductsQuery;
     variables: SitemapProductsQueryVariables;
   };
