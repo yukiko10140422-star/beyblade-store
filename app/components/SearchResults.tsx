@@ -1,4 +1,5 @@
 import {Link} from 'react-router';
+import {hasPriceRange} from '~/lib/card-labels';
 import {Image, Money, Pagination} from '@shopify/hydrogen';
 import {urlWithTrackingParams, type RegularSearchReturn} from '~/lib/search';
 import {SearchIcon24} from '~/components/icons';
@@ -132,7 +133,7 @@ function SearchResultsProducts({
               term,
             });
 
-            const price = product?.selectedOrFirstAvailableVariant?.price;
+            const price = product.priceRange.minVariantPrice;
             const image = product?.selectedOrFirstAvailableVariant?.image;
 
             return (
@@ -161,7 +162,8 @@ function SearchResultsProducts({
                       {product.title}
                     </p>
                     <small className="text-silver-400 font-heading text-xs">
-                      {price && <Money data={price} />}
+                      {hasPriceRange(product.priceRange) && 'From '}
+                    <Money as="span" data={price} />
                     </small>
                   </div>
                 </Link>
@@ -222,7 +224,7 @@ function SearchResultsParts({term, parts}: PartialSearchResult<'parts'>) {
             trackingParams: product.trackingParameters,
             term,
           });
-          const price = product?.selectedOrFirstAvailableVariant?.price;
+          const price = product.priceRange.minVariantPrice;
           const image = product?.selectedOrFirstAvailableVariant?.image;
           return (
             <div
@@ -250,7 +252,8 @@ function SearchResultsParts({term, parts}: PartialSearchResult<'parts'>) {
                     {product.title}
                   </p>
                   <small className="text-silver-400 font-heading text-xs">
-                    {price && <Money data={price} />}
+                    {hasPriceRange(product.priceRange) && 'From '}
+                    <Money as="span" data={price} />
                   </small>
                 </div>
               </Link>

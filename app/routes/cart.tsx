@@ -7,7 +7,7 @@ import {addLinesOrNewCart} from '~/lib/cart-add';
 import {keepOwnLines} from '~/lib/own-lines';
 
 export const meta: Route.MetaFunction = () => {
-  return [{title: 'Your Vault | Tokyo Spin Vault'}];
+  return [{title: 'Your cart | Tokyo Spin Vault'}];
 };
 
 export const headers: HeadersFunction = ({actionHeaders}) => actionHeaders;
@@ -52,6 +52,17 @@ export async function action({request, context}: Route.ActionArgs) {
       discountCodes.push(...inputs.discountCodes);
 
       result = await cart.updateDiscountCodes(discountCodes);
+      // A code Shopify does not know is not kept on the cart; the answer
+      // (its warnings) still goes back to the form.
+      if (
+        formDiscountCode &&
+        result.warnings?.some((w) => w.code === 'DISCOUNT_NOT_FOUND')
+      ) {
+        const kept = await cart.updateDiscountCodes(
+          inputs.discountCodes as string[],
+        );
+        result = {...kept, warnings: result.warnings};
+      }
       break;
     }
     case CartForm.ACTIONS.GiftCardCodesAdd: {
@@ -113,7 +124,7 @@ export default function Cart() {
   return (
     <div className="max-w-3xl mx-auto px-4 py-8 md:py-16">
       <h1 className="font-heading text-2xl md:text-3xl text-silver-metallic mb-8">
-        Your Vault
+        Your cart
       </h1>
       <CartMain layout="page" cart={cart} />
     </div>

@@ -42,6 +42,10 @@ export const ARTICLE_UPDATED: Readonly<Record<string, string>> = {
   'beyblade-x-new-releases-nov-dec-2026': '2026-12-26',
   'ux-22-vanish-lucifer-ww': '2026-12-26',
   'beyblade-x-random-booster-vol-12-bx-55': '2026-12-26',
+  // Duty rule and wording after the first publication on the same day.
+  'how-to-buy-beyblade-x-from-japan': '2026-12-26',
+  'beyblade-x-stadiums-compared': '2026-12-26',
+  'best-beyblade-x-bits-by-type': '2026-12-26',
 };
 
 export function articleHref(handle: string): string {

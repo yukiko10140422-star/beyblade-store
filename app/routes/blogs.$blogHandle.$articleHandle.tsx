@@ -141,8 +141,12 @@ async function loadCriticalData({context, request, params}: Route.LoaderArgs) {
   return {
     article,
     updatedAt: ARTICLE_UPDATED[articleHandle] ?? null,
-    // JSON-LD image: the article's own picture only (12-25 audit).
-    ldImage: article.image?.url ?? firstBodyImage(contentHtml) ?? null,
+    // The large share picture; a small part photo is not one (12-26 SEO audit).
+    ldImage:
+      articleShareImage(article.image?.url, contentHtml) ??
+      article.image?.url ??
+      firstBodyImage(contentHtml) ??
+      null,
     shareImage: articleShareImage(article.image?.url, contentHtml),
     parts: splitArticle(
       guide?.shopAtTop

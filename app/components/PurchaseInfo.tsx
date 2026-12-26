@@ -66,8 +66,8 @@ export function EbayTrustLine() {
       <b className="font-semibold text-chrome-200">
         {r.positive} positive feedback on eBay
       </b>{' '}
-      ({r.positivePeriod}, feedback score {r.feedbackScore}, as of {r.asOf})
-      — we sell there as {r.sellerName}.{' '}
+      ({r.positivePeriod}, feedback score {r.feedbackScore}, as of {r.asOf}).
+      We sell there as {r.sellerName}.{' '}
       <a
         href={r.url}
         target="_blank"
@@ -172,7 +172,7 @@ export function DeliveryBox({
                 {s.transitDays != null && (
                   <>
                     {' '}
-                    — about {s.transitDays} days to {estimate.destination} after
+                    about {s.transitDays} days to {estimate.destination} after
                     dispatch (Japan Post standard)
                   </>
                 )}

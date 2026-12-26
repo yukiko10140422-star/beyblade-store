@@ -82,6 +82,7 @@ export function CartMain({layout, cart: originalCart}: CartMainProps) {
           <CartCheckoutActions
             checkoutUrl={cart?.checkoutUrl}
             cost={cart?.cost}
+            codes={cart?.discountCodes}
           />
         </div>
       )}
@@ -106,7 +107,7 @@ function CartEmpty({
     >
       <LockIcon className="w-16 h-16 text-vault-600 mb-6" strokeWidth={1} />
       <p className="text-vault-50 text-base font-display font-semibold mb-2">
-        Your vault is empty
+        Your cart is empty
       </p>
       <p className="text-chrome-400 text-sm mb-6">
         Japanese Takara Tomy Beyblade X, shipped from Japan

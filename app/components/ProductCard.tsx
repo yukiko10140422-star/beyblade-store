@@ -1,8 +1,9 @@
-import {Link} from 'react-router';
+import {Link, useRouteLoaderData} from 'react-router';
 import {Image, Money} from '@shopify/hydrogen';
 import type {MoneyV2} from '@shopify/hydrogen/storefront-api-types';
 import {parseHandlingDays} from '~/lib/delivery-estimate';
 import {cardLabels, hasPriceRange} from '~/lib/card-labels';
+import {preOrderCardLine} from '~/lib/pre-order';
 import {handlingLabel} from '~/lib/shipping';
 
 type MetaValue = {value: string} | null | undefined;
@@ -31,6 +32,8 @@ interface ProductCardProps {
     modelNumber?: MetaValue;
     series?: MetaValue;
     handlingDays?: MetaValue;
+    /** Japanese release date of a pre-order (custom.expected_ship_date). */
+    expectedShipDate?: MetaValue;
   };
   loading?: 'eager' | 'lazy';
 }
@@ -59,6 +62,7 @@ function wasPrice({
  * dispatch time when known (or "Pre-order").
  */
 export function ProductCard({product, loading}: ProductCardProps) {
+  const root = useRouteLoaderData<{japanToday?: string}>('root');
   const isPreOrder = product.tags?.some((t) => t.toLowerCase() === 'pre-order');
   const model = product.modelNumber?.value?.trim();
   const series = product.series?.value?.trim();
@@ -123,7 +127,10 @@ export function ProductCard({product, loading}: ProductCardProps) {
         )}
         {isPreOrder ? (
           <span className="text-xs text-chrome-400">
-            Pre-order · release date on page
+            {preOrderCardLine(
+              product.expectedShipDate?.value,
+              root?.japanToday ?? '',
+            )}
           </span>
         ) : (
           handling != null && (

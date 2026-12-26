@@ -1,4 +1,4 @@
-import {useEffect, useMemo, useRef, useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import {data, Link, useFetcher, useLoaderData} from 'react-router';
 import {Image} from '@shopify/hydrogen';
 import type {Route} from './+types/build-your-beyblade';
@@ -15,6 +15,14 @@ import {
 } from '~/lib/shipping';
 import {PARTS_BUILDER, SITE, isOwnProduct, type PartKey} from '~/lib/site';
 import {nextStep} from '~/lib/builder-steps';
+import {
+  neededParts,
+  partFits,
+  setProblem,
+  settleParts,
+  stepNote,
+  type PartNames,
+} from '~/lib/part-fit';
 import {filterParts, partOptionUrl} from '~/lib/part-filter';
 import {settleSet, type SetPart} from '~/lib/set-cart';
 
@@ -132,10 +140,23 @@ export async function action({context, request}: Route.ActionArgs) {
   }
   // Each chosen variant must be an available variant of ITS part product.
   const parts = await loadParts(storefront);
+  const names: PartNames = Object.fromEntries(
+    parts.map((part) => [
+      part.key,
+      part.variants.find((x) => x.id === form.get(part.key))?.name ?? null,
+    ]),
+  );
+  // Parts that cannot be put together are never added (~/lib/part-fit).
+  const problem = setProblem(names);
+  if (problem) {
+    return data<ActionResult>({ok: false, message: problem}, {status: 409});
+  }
+  const needs = neededParts(names);
   const picked: SetPart[] = [];
   for (const part of parts) {
     const id = String(form.get(part.key) ?? '');
     const v = part.variants.find((x) => x.id === id);
+    if (!v && !needs.includes(part.key)) continue;
     if (!v) {
       return data<ActionResult>(
         {ok: false, message: `Choose a ${part.label}.`},
@@ -163,7 +184,7 @@ export async function action({context, request}: Route.ActionArgs) {
       attributes,
     })),
   );
-  if (lines.length !== 3) {
+  if (lines.length !== needs.length) {
     return data<ActionResult>(
       {ok: false, message: 'These parts cannot be added here.'},
       {status: 400},
@@ -231,12 +252,25 @@ export default function BuildYourBeyblade() {
   const [moved, setMoved] = useState(0);
   const stepsRef = useRef<HTMLDivElement>(null);
   const setRef = useRef<HTMLElement>(null);
+  // A choice that took an earlier part out of the set says so.
+  const [notice, setNotice] = useState<string | null>(null);
 
+  const namesOf = (ids: Partial<Record<PartKey, string>>): PartNames =>
+    Object.fromEntries(
+      parts.map((p) => [
+        p.key,
+        p.variants.find((v) => v.id === ids[p.key])?.name ?? null,
+      ]),
+    );
+  const names = namesOf(picked);
+  // Two parts when the Blade or the Bit has its own Ratchet.
+  const needs = neededParts(names);
   const chosen = parts.map((p) => ({
     part: p,
+    needed: needs.includes(p.key),
     variant: p.variants.find((v) => v.id === picked[p.key] && v.available),
   }));
-  const complete = chosen.every((c) => c.variant);
+  const complete = chosen.every((c) => c.variant || !c.needed);
   const currency = parts[0]?.variants[0]?.price.currencyCode ?? 'USD';
   const setPrice = chosen.reduce(
     (n, c) => n + (c.variant ? Number(c.variant.price.amount) : 0),
@@ -244,7 +278,7 @@ export default function BuildYourBeyblade() {
   );
   const busy = fetcher.state !== 'idle';
   const count = chosen.filter((c) => c.variant).length;
-  const next = chosen.find((c) => !c.variant)?.part ?? null;
+  const next = chosen.find((c) => !c.variant && c.needed)?.part ?? null;
   // Where the last action leads: a step, or the finished set.
   const [target, setTarget] = useState<'step' | 'set'>('step');
 
@@ -254,10 +288,18 @@ export default function BuildYourBeyblade() {
     setMoved((n) => n + 1);
   };
   const pick = (i: number, id: string) => {
-    const now = {...picked, [parts[i].key]: id};
+    const asked = {...picked, [parts[i].key]: id};
+    const settled = settleParts(namesOf(asked), parts[i].key);
+    const now = Object.fromEntries(
+      Object.entries(asked).filter(
+        ([key]) => !settled.drop.includes(key as PartKey),
+      ),
+    ) as typeof picked;
     setPicked(now);
+    setNotice(settled.notice);
+    const nowNeeds = neededParts(namesOf(now));
     const to = nextStep(
-      parts.map((p) => Boolean(now[p.key])),
+      parts.map((p) => Boolean(now[p.key]) || !nowNeeds.includes(p.key)),
       i,
     );
     if (to === null) {
@@ -314,7 +356,7 @@ export default function BuildYourBeyblade() {
             aria-label="Steps"
             className="m-0 mb-5 grid list-none grid-cols-3 gap-2 p-0"
           >
-            {chosen.map(({part, variant}, i) => (
+            {chosen.map(({part, variant, needed}, i) => (
               <li key={part.key}>
                 <button
                   type="button"
@@ -332,18 +374,34 @@ export default function BuildYourBeyblade() {
                     {i + 1}. {part.label}
                   </span>
                   <span className="line-clamp-1 text-[13px] text-chrome-400">
-                    {variant ? variant.name : 'Not chosen'}
+                    {variant
+                      ? variant.name
+                      : needed
+                        ? 'Not chosen'
+                        : 'Built in'}
                   </span>
                 </button>
               </li>
             ))}
           </ol>
+          {notice && (
+            <p
+              role="status"
+              data-fit-notice
+              className="mb-4 mt-0 rounded-[4px] border border-[#8F897D] bg-white px-3 py-2 text-[15px] font-semibold text-chrome-200"
+            >
+              {notice}
+            </p>
+          )}
           {parts.map((part, i) => (
             <PartPicker
               key={part.key}
               step={i + 1}
               active={i === step}
               part={part}
+              fits={(name) => partFits(part.key, name, names)}
+              needed={needs.includes(part.key)}
+              note={stepNote(part.key, names)}
               selectedId={picked[part.key]}
               onPick={(id) => pick(i, id)}
             />
@@ -359,7 +417,7 @@ export default function BuildYourBeyblade() {
           <div className="flex flex-col gap-4 rounded-[4px] border border-vault-700 bg-white p-4 lg:sticky lg:top-24">
             <h2 className="m-0 text-lg font-bold text-chrome-200">Your set</h2>
             <ul className="m-0 flex list-none flex-col gap-2 p-0">
-              {chosen.map(({part, variant}) => (
+              {chosen.map(({part, variant, needed}) => (
                 <li
                   key={part.key}
                   className="flex items-center justify-between gap-3 text-sm"
@@ -367,7 +425,11 @@ export default function BuildYourBeyblade() {
                   <span>
                     <span className="text-chrome-400">{part.label}: </span>
                     <span className="font-semibold text-chrome-200">
-                      {variant ? variant.name : 'not chosen'}
+                      {variant
+                        ? variant.name
+                        : needed
+                          ? 'not chosen'
+                          : 'built in, not needed'}
                     </span>
                   </span>
                   {variant && (
@@ -405,7 +467,10 @@ export default function BuildYourBeyblade() {
                 {complete ? formatMoney(setPrice * sets, currency) : '-'}
               </span>
             </div>
-            {complete && PARTS_DISCOUNT.live && (
+            {complete &&
+              PARTS_DISCOUNT.live &&
+              // The offer counts single parts: a two-part set alone has too few.
+              needs.length * sets >= PARTS_DISCOUNT.minQuantity && (
               <p className="m-0 text-right text-sm font-semibold text-holo-500">
                 About{' '}
                 {formatMoney(
@@ -439,7 +504,9 @@ export default function BuildYourBeyblade() {
                   ? 'Adding…'
                   : complete
                     ? `Add ${sets} set${sets > 1 ? 's' : ''} to cart`
-                    : 'Choose a Blade, Ratchet and Bit'}
+                    : needs.length === 2
+                      ? 'Choose a Blade and a Bit'
+                      : 'Choose a Blade, Ratchet and Bit'}
               </button>
             </fetcher.Form>
             {fetcher.data && !busy && (
@@ -471,7 +538,7 @@ export default function BuildYourBeyblade() {
         <div className="flex items-center gap-3 px-4 pb-[max(10px,env(safe-area-inset-bottom))] pt-2.5">
           <p className="m-0 min-w-0 flex-1 text-sm text-chrome-300">
             <b className="font-semibold text-chrome-200">
-              {count}/{parts.length} chosen
+              {count}/{needs.length} chosen
             </b>
             <span className="block text-[13px]">
               {next
@@ -536,6 +603,9 @@ function PartPicker({
   step,
   active,
   part,
+  fits,
+  needed,
+  note,
   selectedId,
   onPick,
 }: {
@@ -543,20 +613,27 @@ function PartPicker({
   /** The other steps stay in the page (hidden), so a search is not lost. */
   active: boolean;
   part: Part;
+  /** false: this part does not go with the parts already chosen. */
+  fits: (name: string) => boolean;
+  /** false: the Blade or the Bit already has this part. */
+  needed: boolean;
+  /** The limit in words, above the list. */
+  note: string | null;
   selectedId?: string;
   onPick: (id: string) => void;
 }) {
   const [filter, setFilter] = useState('');
   const [all, setAll] = useState(false);
   // "bx35" / "BX 35" find "[BX-35]"; in stock first (2026-12-23 parts item 2).
-  const sorted = useMemo(
-    () => filterParts(part.variants, filter),
-    [part.variants, filter],
-  );
+  const sorted = needed
+    ? filterParts(part.variants, filter).filter((v) => fits(v.name))
+    : [];
   // Every match while searching; otherwise the first ones until "Show all".
   const shown = all || filter.trim() ? sorted : sorted.slice(0, FIRST_PARTS);
   const picked = part.variants.find((v) => v.id === selectedId);
-  const inStock = part.variants.filter((v) => v.available).length;
+  const inStock = part.variants.filter(
+    (v) => v.available && fits(v.name),
+  ).length;
   return (
     <section
       aria-labelledby={`step-${part.key}`}
@@ -571,11 +648,13 @@ function PartPicker({
           className="m-0 text-lg font-bold text-chrome-200 md:text-[22px]"
         >
           Step {step}: Choose a {part.label}{' '}
-          <span className="text-sm font-normal text-chrome-400">
-            ({inStock} in stock)
-          </span>
+          {needed && (
+            <span className="text-sm font-normal text-chrome-400">
+              ({inStock} in stock)
+            </span>
+          )}
         </h2>
-        <div className="flex items-center gap-3 text-sm">
+        <div className={needed ? 'flex items-center gap-3 text-sm' : 'hidden'}>
           <input
             type="search"
             value={filter}
@@ -597,6 +676,14 @@ function PartPicker({
           </Link>
         </div>
       </div>
+      {note && (
+        <p
+          data-fit-note
+          className="mb-3 mt-0 rounded-[4px] border border-vault-700 bg-white px-3 py-2 text-sm text-chrome-200"
+        >
+          {note}
+        </p>
+      )}
       <ul className="m-0 grid list-none grid-cols-2 gap-2 p-0 sm:grid-cols-3 md:grid-cols-4">
         {shown.map((v) => {
           const selected = v.id === selectedId;
@@ -648,7 +735,7 @@ function PartPicker({
           Show all {sorted.length} {part.label}s
         </button>
       )}
-      {!sorted.length && (
+      {needed && !sorted.length && (
         <p className="text-sm text-chrome-400">
           No {part.label.toLowerCase()} matches.
         </p>

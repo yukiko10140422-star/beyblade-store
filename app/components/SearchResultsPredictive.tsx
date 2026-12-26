@@ -1,4 +1,5 @@
 import {Link, useFetcher, type Fetcher} from 'react-router';
+import {hasPriceRange} from '~/lib/card-labels';
 import {Image, Money} from '@shopify/hydrogen';
 import React, {useRef, useEffect} from 'react';
 import {
@@ -238,7 +239,7 @@ function SearchResultsPredictiveProducts({
             term: term.current,
           });
 
-          const price = product?.selectedOrFirstAvailableVariant?.price;
+          const price = product.priceRange.minVariantPrice;
           const image = product?.selectedOrFirstAvailableVariant?.image;
           return (
             <li key={product.id}>
@@ -263,7 +264,8 @@ function SearchResultsPredictiveProducts({
                     {product.title}
                   </p>
                   <small className="text-silver-400 font-heading text-xs">
-                    {price && <Money data={price} />}
+                    {hasPriceRange(product.priceRange) && 'From '}
+                    <Money as="span" data={price} />
                   </small>
                 </div>
               </Link>

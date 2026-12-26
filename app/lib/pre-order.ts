@@ -1,0 +1,91 @@
+/**
+ * Pre-order wording (owner 2026-12-26). The release date comes from the
+ * product (`custom.expected_ship_date`), the shipping time only from the
+ * sentence in the product's own description ("Pre-orders ship …"). Nothing is
+ * worked out from the dispatch days: those count from today.
+ * No imports, so `node --test` can load it.
+ */
+
+/** Asked to the owner 2026-12-26: kept as is. The one place to change them. */
+export const PREORDER_BUTTON = 'Pre-order now';
+export const PREORDER_LABEL = 'Pre-order';
+
+/** YYYY-MM-DD of `now` in Japan. */
+export function japanDay(now: number): string {
+  return new Date(now + 9 * 3_600_000).toISOString().slice(0, 10);
+}
+
+const DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/** "Dec 23, 2026"; null for anything that is not a date. */
+export function releaseDay(value: string | null | undefined): string | null {
+  const m = DAY.exec((value ?? '').trim());
+  if (!m) return null;
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  return Number.isNaN(d.getTime())
+    ? null
+    : d.toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+        timeZone: 'UTC',
+      });
+}
+
+/** Out in Japan on that day or before. `today`: japanDay on the server. */
+export function isReleased(
+  value: string | null | undefined,
+  today: string,
+): boolean {
+  const v = (value ?? '').trim();
+  return DAY.test(v) && v <= today;
+}
+
+/**
+ * The shipping sentence of the description, made short, or null:
+ *  "Pre-orders ship from our shop in early January 2027." →
+ *  "Pre-orders ship in early January 2027."
+ */
+export function shipsSentence(
+  description: string | null | undefined,
+): string | null {
+  const text = (description ?? '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  const m = /\bPre-orders ship ([^.<>]{3,90})\./i.exec(text);
+  if (!m) return null;
+  return `Pre-orders ship ${m[1].replace(/^from our shop /i, '').trim()}.`;
+}
+
+/** Tile line under the price. */
+export function preOrderCardLine(
+  value: string | null | undefined,
+  today: string,
+): string {
+  const day = releaseDay(value);
+  if (!day) return PREORDER_LABEL;
+  return isReleased(value, today)
+    ? `${PREORDER_LABEL} · Released in Japan ${day}`
+    : `${PREORDER_LABEL} · Japan release ${day}`;
+}
+
+/** The box above the button: a heading and what happens next. */
+export function preOrderText({
+  releaseDate,
+  description,
+  today,
+}: {
+  releaseDate: string | null | undefined;
+  description: string | null | undefined;
+  today: string;
+}): {heading: string; ships: string} {
+  const ships = shipsSentence(description);
+  if (isReleased(releaseDate, today)) {
+    return {
+      heading: 'Released in Japan',
+      ships: ships ?? 'Pre-orders ship after the item arrives at our shop.',
+    };
+  }
+  return {
+    heading: releaseDay(releaseDate) ? 'Japan release date' : PREORDER_LABEL,
+    ships: ships ?? 'Pre-orders ship after the Japanese release.',
+  };
+}

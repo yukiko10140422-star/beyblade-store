@@ -29,7 +29,7 @@ export function AnnouncementBar() {
       {/* US only (2026-12-08): other countries pay duties on delivery. */}
       {dutiesIncludedFor(root?.buyerCountry) && ` · ${US_DUTY_BAR}`}
       {EXPRESS_PROMO_LIVE && expressUpgradeFor(root?.buyerCountry) && (
-        <span className="hidden md:inline">
+        <span className="hidden lg:inline">
           {' '}
           · Free Express (Japan Post EMS) on US${subtotalThreshold}+
         </span>
@@ -38,7 +38,7 @@ export function AnnouncementBar() {
   );
   if (campaign) {
     return (
-      <div className="xm-bar flex flex-col gap-0.5 bg-[#1B2230] px-4 py-2 text-center text-[13px] text-white md:flex-row md:flex-wrap md:justify-center md:gap-x-7">
+      <div className="xm-bar flex flex-col gap-0.5 bg-[#1B2230] px-4 py-2 text-center text-[13px] text-white lg:flex-row lg:flex-wrap lg:justify-center lg:gap-x-7">
         <span>{facts}</span>
         <CampaignBarLink />
       </div>

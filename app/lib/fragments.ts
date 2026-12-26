@@ -72,6 +72,7 @@ export const PRODUCT_ITEM_FRAGMENT = `#graphql
     modelNumber: metafield(namespace: "beyblade", key: "model_number") { value }
     series: metafield(namespace: "beyblade", key: "series") { value }
     handlingDays: metafield(namespace: "shipping", key: "handling_days") { value }
+    expectedShipDate: metafield(namespace: "custom", key: "expected_ship_date") { value }
   }
 ` as const;
 
@@ -79,6 +80,7 @@ export const PRODUCT_ITEM_FRAGMENT = `#graphql
 // Uses MONEY_FRAGMENT (defined above). Prepend ${MONEY_FRAGMENT} when composing the full query.
 export const CART_QUERY_FRAGMENT = `#graphql
   fragment CartDiscount on CartDiscountAllocation {
+    targetType
     discountedAmount {
       ...Money
     }
@@ -100,6 +102,9 @@ export const CART_QUERY_FRAGMENT = `#graphql
       value
     }
     cost {
+      subtotalAmount {
+        ...Money
+      }
       totalAmount {
         ...Money
       }
@@ -142,6 +147,16 @@ export const CART_QUERY_FRAGMENT = `#graphql
           handlingDays: metafield(namespace: "shipping", key: "handling_days") {
             value
           }
+          expectedShipDate: metafield(namespace: "custom", key: "expected_ship_date") {
+            value
+          }
+          description(truncateAt: 700)
+          condition: metafield(namespace: "beyblade", key: "condition") {
+            value
+          }
+          ebayCondition: metafield(namespace: "ebay", key: "condition") {
+            value
+          }
         }
         selectedOptions {
           name
@@ -163,6 +178,9 @@ export const CART_QUERY_FRAGMENT = `#graphql
       value
     }
     cost {
+      subtotalAmount {
+        ...Money
+      }
       totalAmount {
         ...Money
       }
@@ -202,6 +220,16 @@ export const CART_QUERY_FRAGMENT = `#graphql
           vendor
           tags
           handlingDays: metafield(namespace: "shipping", key: "handling_days") {
+            value
+          }
+          expectedShipDate: metafield(namespace: "custom", key: "expected_ship_date") {
+            value
+          }
+          description(truncateAt: 700)
+          condition: metafield(namespace: "beyblade", key: "condition") {
+            value
+          }
+          ebayCondition: metafield(namespace: "ebay", key: "condition") {
             value
           }
         }

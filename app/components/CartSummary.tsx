@@ -1,14 +1,19 @@
 import {
   CART_CHECKOUT_NOTE,
-  CART_RETURNS_LINE,
   cartDelivery,
+  cartReturns,
   cartShipping,
+  codeProblem,
   discountRows,
+  itemsTotal,
   type CartFactLine,
 } from '~/lib/cart-facts';
+import {isUsedLine} from '~/lib/cart-condition';
 import {parseHandlingDays} from '~/lib/delivery-estimate';
+import {preOrderText} from '~/lib/pre-order';
 import {
-  dutiesLineFor,
+  type CartCode,
+  cartDutiesLine,
   expressRegionFor,
   PARTS_DISCOUNT,
   orderTotalAfterDiscounts,
@@ -36,7 +41,10 @@ export function CartSummary({cart, layout}: CartSummaryProps) {
   const giftCardHeadingId = useId();
   const giftCardInputId = useId();
   // Buyer country from the cookie / Oxygen geo (null = unknown).
-  const root = useRouteLoaderData<{buyerCountry?: string | null}>('root');
+  const root = useRouteLoaderData<{
+    buyerCountry?: string | null;
+    japanToday?: string;
+  }>('root');
   const buyerCountry = root?.buyerCountry ?? null;
   // UK: checkout offers shipping only from £140 after discounts (2026-12-09).
   const ukNotice = ukCartNotice(buyerCountry, cart?.cost);
@@ -48,15 +56,28 @@ export function CartSummary({cart, layout}: CartSummaryProps) {
       handlingDays: parseHandlingDays(
         'handlingDays' in product ? product.handlingDays?.value : null,
       ),
+      used: isUsedLine(product),
+      ships:
+        'expectedShipDate' in product
+          ? preOrderText({
+              releaseDate: product.expectedShipDate?.value,
+              description: product.description,
+              today: root?.japanToday ?? '',
+            }).ships
+          : null,
     }));
   const shipping = cartShipping(
     buyerCountry,
     lines,
     expressRegionFor(buyerCountry)?.fromUsd ?? null,
+    cart?.cost?.subtotalAmount,
   );
   const {close} = useAside();
   const delivery = cartDelivery(buyerCountry, lines);
   const discounts = discountRows(cart ?? null);
+  const before = discounts.length
+    ? itemsTotal((cart?.lines?.nodes ?? []).filter((l) => l.quantity > 0) as Parameters<typeof itemsTotal>[0])
+    : null;
   // After every discount shown above it (order-level ones are not part of
   // Shopify's subtotalAmount).
   const subtotal = cart?.discountAllocations?.length
@@ -68,6 +89,17 @@ export function CartSummary({cart, layout}: CartSummaryProps) {
       aria-labelledby={summaryId}
       className="border-t border-vault-700 pt-4 mt-4 space-y-4"
     >
+      {before && (
+        <div className="flex items-start justify-between gap-4 text-sm text-chrome-300">
+          <span>Items before discounts</span>
+          <span className="shrink-0">
+            <Money
+              as="span"
+              data={before as {amount: string; currencyCode: CurrencyCode}}
+            />
+          </span>
+        </div>
+      )}
       {discounts.map((d) => (
         <div
           key={d.name}
@@ -106,7 +138,7 @@ export function CartSummary({cart, layout}: CartSummaryProps) {
       )}
       <Fact label="Duties">
         {/* US: by the cart after discounts (US_DUTY_LIMIT_USD). */}
-        {dutiesLineFor(buyerCountry, orderTotalAfterDiscounts(cart?.cost))}
+        {cartDutiesLine(buyerCountry, cart?.cost, cart?.discountCodes)}
       </Fact>
       <Fact label="Returns">
         <Link
@@ -114,7 +146,7 @@ export function CartSummary({cart, layout}: CartSummaryProps) {
           onClick={() => layout === 'aside' && close()}
           className="underline underline-offset-2"
         >
-          {CART_RETURNS_LINE}
+          {cartReturns(lines)}
         </Link>
       </Fact>
       {ukNotice && (
@@ -140,6 +172,7 @@ export function CartSummary({cart, layout}: CartSummaryProps) {
         <CartCheckoutActions
           checkoutUrl={cart?.checkoutUrl}
           cost={cart?.cost}
+          codes={cart?.discountCodes}
         />
       )}
     </div>
@@ -165,13 +198,15 @@ function Fact({label, children}: {label: string; children: React.ReactNode}) {
 export function CartCheckoutActions({
   checkoutUrl,
   cost,
+  codes,
 }: {
   checkoutUrl?: string;
   cost?: CartCostLike | null;
+  codes?: readonly CartCode[] | null;
 }) {
   const root = useRouteLoaderData<{buyerCountry?: string | null}>('root');
   if (!checkoutUrl) return null;
-  const dutyNotice = usDutyCartNotice(root?.buyerCountry, cost);
+  const dutyNotice = usDutyCartNotice(root?.buyerCountry, cost, codes);
   return (
     <div>
       {dutyNotice && (
@@ -216,6 +251,26 @@ function CartDiscounts({
     discountCodes
       ?.filter((discount) => discount.applicable)
       ?.map(({code}) => code) || [];
+  // Kept on the cart without taking anything off yet (a code for an item that
+  // is not in the cart, for example).
+  const waiting: string[] =
+    discountCodes
+      ?.filter((discount) => !discount.applicable)
+      ?.map(({code}) => code) || [];
+  // The answer to the code just typed.
+  const fetcher = useFetcher<{
+    warnings?: Array<{code?: string | null; message?: string | null}> | null;
+  }>({key: DISCOUNT_FETCHER});
+  const typed = useRef('');
+  const warnings =
+    fetcher.state === 'idle' ? (fetcher.data?.warnings ?? null) : null;
+  const unknown =
+    typed.current && warnings?.some((w) => w.code === 'DISCOUNT_NOT_FOUND')
+      ? typed.current
+      : null;
+  const problems = [...(unknown ? [unknown] : []), ...waiting].map((code) =>
+    codeProblem(code, warnings),
+  );
 
   return (
     <section aria-label="Discounts">
@@ -239,7 +294,17 @@ function CartDiscounts({
           </UpdateDiscountForm>
         </div>
       </dl>
-      <UpdateDiscountForm discountCodes={codes}>
+      {waiting.length > 0 && codes.length === 0 && (
+        <UpdateDiscountForm>
+          <button type="submit" className={removeBtnClass}>
+            Remove code {waiting.join(', ')}
+          </button>
+        </UpdateDiscountForm>
+      )}
+      <UpdateDiscountForm
+        discountCodes={[...codes, ...waiting]}
+        fetcherKey={DISCOUNT_FETCHER}
+      >
         <div className="flex gap-2">
           <label htmlFor={discountCodeInputId} className="sr-only">
             Discount code
@@ -248,6 +313,10 @@ function CartDiscounts({
             id={discountCodeInputId}
             type="text"
             name="discountCode"
+            onChange={(e) => {
+              typed.current = e.target.value;
+            }}
+            aria-describedby={`${discountCodeInputId}-note`}
             placeholder="Discount code"
             className={inputClass}
           />
@@ -256,19 +325,31 @@ function CartDiscounts({
           </button>
         </div>
       </UpdateDiscountForm>
+      <div id={`${discountCodeInputId}-note`} role="status" data-code-problem>
+        {[...new Set(problems)].map((p) => (
+          <p key={p} className="mb-0 mt-2 text-sm font-semibold text-chrome-200">
+            {p}
+          </p>
+        ))}
+      </div>
     </section>
   );
 }
 
+const DISCOUNT_FETCHER = 'discount-code';
+
 function UpdateDiscountForm({
   discountCodes,
+  fetcherKey,
   children,
 }: {
   discountCodes?: string[];
+  fetcherKey?: string;
   children: React.ReactNode;
 }) {
   return (
     <CartForm
+      fetcherKey={fetcherKey}
       route="/cart"
       action={CartForm.ACTIONS.DiscountCodesUpdate}
       inputs={{discountCodes: discountCodes || []}}

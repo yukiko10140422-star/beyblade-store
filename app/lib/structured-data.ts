@@ -247,3 +247,25 @@ export function faqPageJsonLd(items: ReadonlyArray<readonly [string, string]>) {
     })),
   };
 }
+
+/**
+ * The price before a sale (compare-at), as Google asks for it in an Offer:
+ * a UnitPriceSpecification of type StrikethroughPrice. Nothing without one.
+ */
+export function strikethroughPrice(
+  price: string,
+  compareAt: string | null | undefined,
+  currency: string,
+) {
+  const was = Number(compareAt ?? NaN);
+  return was > Number(price)
+    ? {
+        priceSpecification: {
+          '@type': 'UnitPriceSpecification' as const,
+          priceType: 'https://schema.org/StrikethroughPrice',
+          price: was,
+          priceCurrency: currency,
+        },
+      }
+    : {};
+}

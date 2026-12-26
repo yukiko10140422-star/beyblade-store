@@ -104,7 +104,7 @@ export default function About() {
               <a href={s.url} className="text-holo-500 hover:underline">
                 {s.name}
               </a>{' '}
-              — {s.what}
+              ({s.what})
             </li>
           ))}
         </ul>

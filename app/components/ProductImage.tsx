@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useEffect, useState} from 'react';
 import type {ProductVariantFragment} from 'storefrontapi.generated';
 
 interface MediaImage {
@@ -11,6 +11,10 @@ interface MediaImage {
     height?: number;
   };
 }
+
+/** Same file on the CDN, whatever the size or version in the address. */
+const samePhoto = (a: string, b: string) =>
+  a.split('?')[0] === b.split('?')[0];
 
 /** Shopify CDN resize (the original stays available for the full-size link). */
 function sized(url: string, width: number): string {
@@ -27,14 +31,17 @@ export function ProductImage({
   media,
   alt,
   note,
+  follow = false,
   square = false,
 }: {
   image: ProductVariantFragment['image'];
   media?: MediaImage[];
   /** Fallback alt text (product name + condition). */
   alt: string;
-  /** e.g. "Photos show the actual card you will receive." */
-  note?: string | null;
+  /** What the photos are, right under the large one. */
+  note?: {text: string; isIllustration: boolean} | null;
+  /** The shopper chose a version: show its photo as the large one. */
+  follow?: boolean;
   /** Square photo filling the box (part photos: square, on their own ground). */
   square?: boolean;
 }) {
@@ -54,7 +61,13 @@ export function ProductImage({
             },
           ]
         : [];
-  const [selected, setSelected] = useState(0);
+  // The chosen version's own photo among the photos of the product (0 = the
+  // first photo, when it is not one of them).
+  const own = image ? images.findIndex((i) => samePhoto(i.image.url, image.url)) : -1;
+  const [selected, setSelected] = useState(follow && own > 0 ? own : 0);
+  useEffect(() => {
+    if (follow && own >= 0) setSelected(own);
+  }, [follow, own]);
   const current = images[Math.min(selected, images.length - 1)];
 
   return (
@@ -75,7 +88,7 @@ export function ProductImage({
               alt={
                 selected === 0
                   ? current.image.altText || alt
-                  : `${current.image.altText || alt} — ${selected + 1}/${images.length}`
+                  : `${current.image.altText || alt}, ${selected + 1}/${images.length}`
               }
               width={current.image.width || 1000}
               height={current.image.height || 1400}
@@ -94,7 +107,15 @@ export function ProductImage({
           </div>
         )}
         {note && (
-          <span className="text-[13px] font-medium text-holo-500">{note}</span>
+          <span
+            className={
+              note.isIllustration
+                ? 'rounded-[4px] border border-[#8F897D] bg-white px-3 py-2 text-sm font-semibold text-chrome-200'
+                : 'text-[13px] font-medium text-holo-500'
+            }
+          >
+            {note.text}
+          </span>
         )}
       </div>
 
@@ -113,7 +134,7 @@ export function ProductImage({
             >
               <img
                 src={sized(img.image.url, 160)}
-                alt={`${img.image.altText || alt} — ${i + 1}/${images.length}`}
+                alt={`${img.image.altText || alt}, ${i + 1}/${images.length}`}
                 loading="lazy"
                 width={72}
                 height={100}

@@ -10,6 +10,7 @@ import {useAside} from './Aside';
 import type {ProductFragment} from 'storefrontapi.generated';
 import clsx from 'clsx';
 import {filterParts} from '~/lib/part-filter';
+import {PREORDER_BUTTON, releaseDay} from '~/lib/pre-order';
 
 /** Options with more values than this get a name filter (parts products). */
 const MANY_VALUES = 20;
@@ -17,17 +18,20 @@ const MANY_VALUES = 20;
 export function ProductForm({
   productOptions,
   selectedVariant,
-  isPreOrder = false,
-  expectedShipDate,
+  preOrder,
+  releaseDate,
   afterShip,
   maxQuantity = 99,
   blockedReason,
   showOptions = true,
+  onChoose,
 }: {
   productOptions: MappedProductOptions[];
   selectedVariant: ProductFragment['selectedOrFirstAvailableVariant'];
-  isPreOrder?: boolean;
-  expectedShipDate?: string;
+  /** Pre-orders only: what the box above the button says (~/lib/pre-order). */
+  preOrder?: {heading: string; ships: string} | null;
+  /** Japanese release date, YYYY-MM-DD. */
+  releaseDate?: string | null;
   /** "about 18 days to the US (estimate)", when known for the buyer. */
   afterShip?: string | null;
   /** Known stock (one-of-a-kind singles = 1 → quantity picker is hidden). */
@@ -36,9 +40,13 @@ export function ProductForm({
   blockedReason?: string;
   /** false: the page has its own option picker (part pages). */
   showOptions?: boolean;
+  /** An option was tapped (also the one already shown). */
+  onChoose?: (optionName: string) => void;
 }) {
   const navigate = useNavigate();
   const {open} = useAside();
+  const isPreOrder = Boolean(preOrder);
+  const day = preOrder ? releaseDay(releaseDate) : null;
   const [quantity, setQuantity] = useState(1);
   const [optionFilter, setOptionFilter] = useState<Record<string, string>>({});
   const max = Math.max(1, Math.min(99, maxQuantity));
@@ -54,7 +62,7 @@ export function ProductForm({
           : option.optionValues;
 
         return (
-          <div key={option.name}>
+          <div key={option.name} data-option={option.name} className="scroll-mt-24">
             <h5 className="font-heading text-xs text-vault-50 mb-3 font-semibold">
               {option.name}
               {long && (
@@ -126,7 +134,9 @@ export function ProductForm({
                       className={optionClasses}
                       key={option.name + name}
                       disabled={!exists}
+                      aria-pressed={selected}
                       onClick={() => {
+                        onChoose?.(option.name);
                         if (!selected) {
                           void navigate(`?${variantUriQuery}`, {
                             replace: true,
@@ -144,48 +154,32 @@ export function ProductForm({
           </div>
         );
       })}
-      {isPreOrder && (
-        <div className="rounded-[4px] overflow-hidden border border-holo-200 bg-holo-50">
-          <div className="px-4 py-3 space-y-1">
-            {expectedShipDate &&
-              (() => {
-                const d = new Date(expectedShipDate + 'T00:00:00');
-                const month = d
-                  .toLocaleDateString('en-US', {month: 'short'})
-                  .toUpperCase();
-                const day = d.getDate();
-                const year = d.getFullYear();
-                return (
-                  <div className="flex items-center gap-3">
-                    <div className="w-14 h-14 rounded-[4px] bg-vault-900 border border-holo-200 flex flex-col items-center justify-center shrink-0">
-                      <span className="text-holo-500 text-[12px] font-heading leading-none font-semibold">
-                        {month}
-                      </span>
-                      <span className="text-vault-50 text-xl font-display font-bold leading-tight">
-                        {day}
-                      </span>
-                      <span className="text-chrome-400 text-[12px] leading-none">
-                        {year}
-                      </span>
-                    </div>
-                    <div>
-                      <p className="text-vault-50 text-sm font-semibold">
-                        Japan Release Date
-                      </p>
-                      <p className="m-0 mt-0.5 text-[13px] text-chrome-300">
-                        Pre-order: ships after the Japanese release.
-                        {afterShip && ` After it ships: ${afterShip}.`}
-                      </p>
-                    </div>
-                  </div>
-                );
-              })()}
-            {!expectedShipDate && (
-              <p className="m-0 text-sm text-vault-50">
-                Pre-order: ships after the Japanese release.
-                {afterShip && ` After it ships: ${afterShip}.`}
-              </p>
-            )}
+      {preOrder && (
+        <div
+          data-pre-order
+          className="flex items-center gap-3 rounded-[4px] border border-holo-200 bg-holo-50 px-4 py-3"
+        >
+          {day && (
+            <div className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-[4px] border border-holo-200 bg-vault-900">
+              <span className="font-heading text-[12px] font-semibold uppercase leading-none text-holo-500">
+                {day.split(' ')[0]}
+              </span>
+              <span className="font-display text-xl font-bold leading-tight text-vault-50">
+                {day.split(' ')[1].replace(',', '')}
+              </span>
+              <span className="text-[12px] leading-none text-chrome-400">
+                {day.split(' ')[2]}
+              </span>
+            </div>
+          )}
+          <div>
+            <p className="m-0 text-sm font-semibold text-vault-50">
+              {preOrder.heading}
+            </p>
+            <p className="m-0 mt-0.5 text-sm text-chrome-300">
+              {preOrder.ships}
+              {afterShip && ` After it ships: ${afterShip}.`}
+            </p>
           </div>
         </div>
       )}
@@ -263,7 +257,7 @@ export function ProductForm({
             }
           >
             {isPreOrder
-              ? 'Pre-order now'
+              ? PREORDER_BUTTON
               : selectedVariant?.availableForSale
                 ? 'Add to cart'
                 : 'Sold Out'}

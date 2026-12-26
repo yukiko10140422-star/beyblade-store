@@ -102,6 +102,7 @@ async function sitemapUrls(
       }));
     case 'pages':
       return [
+        {loc: `${origin}/`},
         ...INFO_ROUTES.map((r) => ({loc: `${origin}${r}`})),
         // The parts builder, only while its three products are live.
         ...((await partsBuilderReady(storefront))

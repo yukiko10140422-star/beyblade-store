@@ -22,7 +22,8 @@ import {localizeMenu} from '~/lib/menu-urls';
 import {SITE_URL} from '~/lib/constants';
 import appStyles from '~/styles/app.css?url';
 import campaignStyles from '~/styles/campaign.css?url';
-import {campaignMsLeft} from '~/lib/campaign';
+import {campaignMsLeft, campaignNow} from '~/lib/campaign';
+import {japanDay} from '~/lib/pre-order';
 import {useCampaignActive} from '~/components/Campaign';
 import {PageLayout} from './components/PageLayout';
 import {GoogleTagManager} from './components/GoogleTagManager';
@@ -107,6 +108,8 @@ export async function loader(args: Route.LoaderArgs) {
     buyerCountry: detectedCountry(args.request),
     // Christmas & New Year campaign: 0 once it is over (checked per request).
     campaignMsLeft: campaignMsLeft(args.request),
+    // Today in Japan: pre-order texts change on the release day.
+    japanToday: japanDay(campaignNow(args.request)),
     consent: {
       checkoutDomain: env.PUBLIC_CHECKOUT_DOMAIN || CHECKOUT_DOMAIN_FALLBACK,
       storefrontAccessToken: env.PUBLIC_STOREFRONT_API_TOKEN,

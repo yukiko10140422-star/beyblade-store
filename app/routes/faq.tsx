@@ -1,3 +1,4 @@
+import {Link} from 'react-router';
 import type {Route} from './+types/faq';
 import {InfoPage} from '~/components/InfoPage';
 import {
@@ -14,6 +15,7 @@ import {
   US_FAQ_ITEMS,
   expressFromText,
 } from '~/lib/shipping';
+import {articleHref} from '~/lib/article-guides';
 import {CONTACT_EMAIL, CONTACT_PHONE, SITE} from '~/lib/site';
 import {faqPageJsonLd} from '~/lib/structured-data';
 
@@ -86,7 +88,22 @@ export default function Faq() {
         {items.map(([q, a]) => (
           <div key={q}>
             <dt className="font-semibold text-chrome-200">{q}</dt>
-            <dd className="m-0 mt-1">{a}</dd>
+            <dd className="m-0 mt-1">
+              {a}
+              {/* The page only: the FAQPage answers stay plain text. */}
+              {q === US_FAQ_ITEMS[0][0] && (
+                <>
+                  {' '}
+                  <Link
+                    to={articleHref('how-to-buy-beyblade-x-from-japan')}
+                    prefetch="intent"
+                    className="text-holo-500 underline underline-offset-2"
+                  >
+                    How to buy Beyblade X from Japan
+                  </Link>
+                </>
+              )}
+            </dd>
           </div>
         ))}
       </dl>

@@ -87,7 +87,7 @@ export function Footer({header}: FooterProps) {
           {SISTER_STORES.map((s) => (
             <li key={s.url}>
               <a href={s.url} className="text-chrome-300 hover:text-holo-500">
-                {s.name} — {s.what}
+                {s.name}: {s.what}
               </a>
             </li>
           ))}

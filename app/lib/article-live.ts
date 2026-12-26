@@ -18,6 +18,7 @@
  */
 import type {Storefront} from '@shopify/hydrogen';
 import {MONEY_FRAGMENT} from '~/lib/fragments';
+import {PARTS_DISCOUNT} from '~/lib/shipping';
 import {PARTS_BUILDER, isOwnProduct} from '~/lib/site';
 
 export interface LiveItem {
@@ -26,11 +27,16 @@ export interface LiveItem {
   amount: string;
   currencyCode: string;
   available: boolean;
+  /** In the collection of the "buy 3+ parts" discount (PARTS_DISCOUNT). */
+  inOffer?: boolean;
   /** A single part (not a whole Bey). */
   part?: boolean;
 }
 /** null: not found, not ours, or not readable now. */
 export type LiveLookup = (ref: string) => LiveItem | null;
+
+/** Collection of the automatic discount (see PARTS_DISCOUNT). */
+const PARTS_OFFER = 'beyblade-x-parts';
 
 const PART_REF = /^(bit|ratchet|blade):([\s\S]+)$/;
 
@@ -116,9 +122,28 @@ function comboTotal(refs: string[], lookup: LiveLookup): string | null {
   return formatLiveMoney(cents / 100, (items[0] as LiveItem).currencyCode);
 }
 
+/**
+ * The article's own sentence about the parts discount, right after the total.
+ * It is taken out of a combo that has fewer than 3 parts of the offer: carts
+ * read 2026-12-26, a combo with one item outside it got no discount at all.
+ */
+const OFFER_LINE = /<p\b[^>]*>(?:(?!<\/p>)[\s\S])*\b15% comes off\b(?:(?!<\/p>)[\s\S])*<\/p>/gi;
+
+function withoutFalseOffer(chunk: string, lookup: LiveLookup): string {
+  const refs = [...chunk.matchAll(PRICE)].map((m) => m[2]);
+  // Not a combo, or something could not be read: the text stays as written.
+  if (!refs.length || refs.some((r) => lookup(r)?.inOffer === undefined)) {
+    return chunk;
+  }
+  return refs.filter((r) => lookup(r)?.inOffer).length >= PARTS_DISCOUNT.minQuantity
+    ? chunk
+    : chunk.replace(OFFER_LINE, '');
+}
+
 export function applyLive(html: string, lookup: LiveLookup): string {
   return html
     .split(COMBO_START)
+    .map((c, i) => (i ? withoutFalseOffer(c, lookup) : c))
     .map((chunk) =>
       chunk.replace(SUM_ROW, (row, at: number) => {
         const refs = [...chunk.slice(0, at).matchAll(PRICE)].map((m) => m[2]);
@@ -190,6 +215,7 @@ export async function withLivePrices(
           id: variant.id,
           ...variant.price,
           available: variant.availableForSale,
+          inOffer: product.collections.nodes.some((c) => c.handle === PARTS_OFFER),
           part:
             at.option !== null || /\bPart\b|\bBlade Only\b/i.test(product.title),
         }
@@ -210,6 +236,11 @@ export const ARTICLE_LIVE_PRODUCT_QUERY = `#graphql
       id
       title
       tags
+      collections(first: 50) {
+        nodes {
+          handle
+        }
+      }
       selectedOrFirstAvailableVariant {
         id
         availableForSale

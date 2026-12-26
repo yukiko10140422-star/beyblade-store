@@ -2,6 +2,7 @@ import {Money} from '@shopify/hydrogen';
 import {AddToCartButton} from './AddToCartButton';
 import {useEffect, useState} from 'react';
 import type {ProductFragment} from 'storefrontapi.generated';
+import {PREORDER_BUTTON} from '~/lib/pre-order';
 
 type SelectedVariant = NonNullable<
   ProductFragment['selectedOrFirstAvailableVariant']
@@ -10,6 +11,8 @@ type SelectedVariant = NonNullable<
 interface StickyAtcBarProps {
   /** Pre-order items say so on the button. */
   isPreOrder?: boolean;
+  /** Options not chosen yet: the button goes to them instead of the cart. */
+  missing?: readonly string[];
   /** The buyer's country is not shipped to: the button is off. */
   blocked?: boolean;
   selectedVariant: SelectedVariant | null | undefined;
@@ -18,6 +21,22 @@ interface StickyAtcBarProps {
     url: string;
     altText?: string | null;
   } | null;
+}
+
+/** Bring the option to choose into view and put the focus on it. */
+function toOption(name: string) {
+  const el =
+    document.querySelector<HTMLElement>(
+      `[data-option="${CSS.escape(name)}"]`,
+    ) ?? document.querySelector<HTMLElement>('[data-option]');
+  if (!el) return;
+  el.scrollIntoView({
+    block: 'start',
+    behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      ? 'auto'
+      : 'smooth',
+  });
+  el.querySelector<HTMLElement>('button, a')?.focus({preventScroll: true});
 }
 
 /**
@@ -29,6 +48,7 @@ interface StickyAtcBarProps {
  */
 export function StickyAtcBar({
   isPreOrder = false,
+  missing = [],
   blocked = false,
   selectedVariant,
   productTitle,
@@ -78,6 +98,16 @@ export function StickyAtcBar({
             className="text-vault-50 font-display text-base font-semibold"
           />
         </div>
+        {missing.length > 0 && !blocked ? (
+          <button
+            type="button"
+            data-choose-first
+            onClick={() => toOption(missing[0])}
+            className="h-11 whitespace-nowrap rounded-[4px] bg-holo-500 hover:bg-holo-600 px-4 text-sm font-semibold text-white"
+          >
+            Choose {missing.join(' and ').toLowerCase()}
+          </button>
+        ) : (
         <AddToCartButton
           disabled={blocked || (!selectedVariant.availableForSale && !isPreOrder)}
           lines={[
@@ -90,11 +120,12 @@ export function StickyAtcBar({
           className="bg-holo-500 hover:bg-holo-600 text-white font-heading font-semibold text-xs px-5 py-3 rounded-[4px] transition-colors whitespace-nowrap disabled:bg-vault-700 disabled:text-chrome-500 disabled:cursor-not-allowed"
         >
           {isPreOrder
-            ? 'Pre-order now'
+            ? PREORDER_BUTTON
             : selectedVariant.availableForSale
               ? 'Add to Cart'
               : 'Sold Out'}
         </AddToCartButton>
+        )}
       </div>
     </div>
   );

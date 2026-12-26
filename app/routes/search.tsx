@@ -1,19 +1,17 @@
-import {Link, useLoaderData} from 'react-router';
+import {Link, useLoaderData, useRouteLoaderData} from 'react-router';
 import type {Route} from './+types/search';
 import {getPaginationVariables, Analytics} from '@shopify/hydrogen';
 import {SearchForm} from '~/components/SearchForm';
 import {SearchResults} from '~/components/SearchResults';
+import {type ShelfCounts, visibleShelves} from '~/lib/shelf-counts';
 import {
   type RegularSearchReturn,
   type PredictiveSearchReturn,
   getEmptyPredictiveSearchResult,
 } from '~/lib/search';
-import {
-  HASBRO_NAMES,
-  correctSearch,
-  hasbroSearch,
-  vocabulary,
-} from '~/lib/search-help';
+import {SearchEmpty} from '~/components/SearchEmpty';
+import {correctSearch, vocabulary} from '~/lib/search-correct';
+import {HASBRO_NAMES, hasbroSearch} from '~/lib/search-help';
 import type {
   RegularSearchQuery,
   PredictiveSearchQuery,
@@ -64,6 +62,7 @@ export async function loader({request, context}: Route.LoaderArgs) {
  */
 export default function SearchPage() {
   const data = useLoaderData<typeof loader>();
+  const root = useRouteLoaderData<{shelfCounts?: ShelfCounts | null}>('root');
   if (data.type === 'predictive') return null;
   const {term, result, error, help} = data;
 
@@ -118,7 +117,17 @@ export default function SearchPage() {
       {!term || !result?.total ? (
         <div className="text-chrome-500 text-sm">
           {term ? (
-            <p>No results found for &ldquo;{term}&rdquo;</p>
+            <SearchEmpty
+              term={term}
+              examples={['Wizard Rod', '3-60', 'BX-35', 'launcher']}
+              links={[
+                ...visibleShelves(root?.shelfCounts).map((s) => ({
+                  to: `/collections/${s.handle}`,
+                  label: s.title,
+                })),
+                {to: PARTS_BUILDER.path, label: PARTS_BUILDER.title},
+              ]}
+            />
           ) : (
             <p>Search by name or model number (BX-, UX-, CX-)</p>
           )}
@@ -154,6 +163,16 @@ const SEARCH_PRODUCT_FRAGMENT = `#graphql
     title
     trackingParameters
     vendor
+    priceRange {
+      minVariantPrice {
+        amount
+        currencyCode
+      }
+      maxVariantPrice {
+        amount
+        currencyCode
+      }
+    }
     selectedOrFirstAvailableVariant(
       selectedOptions: []
       ignoreUnknownOptions: true
@@ -475,6 +494,16 @@ const PREDICTIVE_SEARCH_PRODUCT_FRAGMENT = `#graphql
     title
     handle
     trackingParameters
+    priceRange {
+      minVariantPrice {
+        amount
+        currencyCode
+      }
+      maxVariantPrice {
+        amount
+        currencyCode
+      }
+    }
     selectedOrFirstAvailableVariant(
       selectedOptions: []
       ignoreUnknownOptions: true

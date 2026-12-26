@@ -1,3 +1,4 @@
+import {Link} from 'react-router';
 import type {Route} from './+types/shipping';
 import {FactTable, InfoPage} from '~/components/InfoPage';
 import {
@@ -25,6 +26,7 @@ import {
   expressCarrierLabel,
   expressFromText,
 } from '~/lib/shipping';
+import {articleHref} from '~/lib/article-guides';
 import {CONTACT_EMAIL, SITE} from '~/lib/site';
 
 export const meta: Route.MetaFunction = () => [
@@ -49,7 +51,7 @@ export default function Shipping() {
   return (
     <InfoPage
       title="Shipping, Duties & Taxes"
-      intro="Orders ship from Kanagawa, Japan, with tracking — by Japan Post, or by DHL Express where Japan Post EMS does not reach."
+      intro="Orders ship from Kanagawa, Japan, with tracking, by Japan Post, or by DHL Express where Japan Post EMS does not reach."
     >
       <section>
         <h2>United States</h2>
@@ -125,6 +127,16 @@ export default function Shipping() {
           shipping. When duties are included, we pay them, so the carrier does
           not collect them from you on delivery.
         </p>
+        <p>
+          More in our guide:{' '}
+          <Link
+            to={articleHref('how-to-buy-beyblade-x-from-japan')}
+            prefetch="intent"
+            className="text-holo-500 underline underline-offset-2"
+          >
+            How to buy Beyblade X from Japan
+          </Link>
+        </p>
         <h3 className="mb-2 mt-4 text-base font-semibold text-chrome-200">U.S. territories and freely associated states</h3>
         <p>
           Puerto Rico: same as the United States. Guam, the U.S. Virgin Islands, American Samoa,
@@ -185,7 +197,7 @@ export default function Shipping() {
       </section>
 
       <section>
-        <h2>Wholesale orders (10+ pieces)</h2>
+        <h2>Wholesale discount (10+ pieces)</h2>
         <ul className="m-0 mb-2 flex list-disc flex-col gap-1 pl-5">
           {WHOLESALE_LINES.map((l) => (
             <li key={l}>{l}</li>
@@ -252,7 +264,8 @@ export default function Shipping() {
             EMS
           </a>
           ), read Nov 17, 2026. The Airpacket column shows Japan Post’s airmail
-          delivery days.
+          delivery days. For the United States, Japan Post does not publish one
+          number for EMS (it depends on the city), so we show a dash.
         </p>
       </section>
 

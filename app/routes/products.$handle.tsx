@@ -41,7 +41,10 @@ import {
   usePartGroups,
 } from '~/components/PartPicker';
 import {splitPartName} from '~/lib/part-groups';
+import {partPageNote} from '~/lib/part-fit';
+import {preOrderText} from '~/lib/pre-order';
 import {StickyAtcBar} from '~/components/StickyAtcBar';
+import {useOptionChoice} from '~/lib/option-choice';
 import {ProductCard} from '~/components/ProductCard';
 import {ProductCardSkeleton} from '~/components/home/ProductCardSkeleton';
 import {PaymentMethods} from '~/components/PaymentMethods';
@@ -56,7 +59,7 @@ import {
 import {GuideLinkLine} from '~/components/article/ArticleExtras';
 import {guideForProduct} from '~/lib/article-guides';
 import {getDeliveryEstimate, parseHandlingDays} from '~/lib/delivery-estimate';
-import {offerPolicies, offerSku} from '~/lib/structured-data';
+import {strikethroughPrice, offerPolicies, offerSku} from '~/lib/structured-data';
 import {brandName} from '~/lib/brand';
 import {Breadcrumbs} from '~/components/Breadcrumbs';
 import {redirectIfHandleIsLocalized} from '~/lib/redirect';
@@ -162,6 +165,8 @@ export const meta: Route.MetaFunction = ({data}) => {
             price,
             currency,
             available,
+            compareAtPrice:
+              product?.selectedOrFirstAvailableVariant?.compareAtPrice?.amount,
             siteUrl: SITE_URL,
           }),
           {
@@ -410,6 +415,13 @@ export default function Product() {
   } = useLoaderData<typeof loader>();
   const rootData = useRouteLoaderData<RootLoader>('root');
   const isPreOrder = isPreOrderProduct(product);
+  const preOrder = isPreOrder
+    ? preOrderText({
+        releaseDate: product.expectedShipDate?.value,
+        description: product.descriptionHtml,
+        today: rootData?.japanToday ?? '',
+      })
+    : null;
   // Days after dispatch, for a buyer in a country we ship to (US by default).
   const transit = deliveryEstimate.standard?.transitDays;
   const afterShip =
@@ -451,6 +463,7 @@ export default function Product() {
     ...product,
     selectedOrFirstAvailableVariant: selectedVariant,
   });
+  const {chosen, missing, choose} = useOptionChoice(product.id, productOptions);
 
   const {title, descriptionHtml} = product;
 
@@ -462,6 +475,9 @@ export default function Product() {
   const partGroup = isParts
     ? partGroups.find((g) => g.name === partName)
     : undefined;
+
+  // A part with a limit on what it goes with (Clock Mirage, UX Expand, Tr/Op).
+  const fitNote = partPageNote(isParts ? partValue : title);
 
   // Extract media images for gallery
   const mediaImages = (product.media?.nodes ?? []).filter(
@@ -504,6 +520,7 @@ export default function Product() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-10">
         <div className={isParts ? 'lg:col-span-6' : 'lg:col-span-7'}>
           <ProductImage
+            follow={chosen.length > 0}
             key={product.id}
             image={selectedVariant?.image}
             media={isParts ? undefined : mediaImages}
@@ -558,20 +575,27 @@ export default function Product() {
 
           {/* Add to cart (observed by StickyAtcBar) */}
           {isRandom && <RandomNote />}
+          {fitNote && (
+            <p
+              data-fit-note
+              className="m-0 rounded-[4px] border border-vault-700 bg-white px-3 py-2 text-sm text-chrome-200"
+            >
+              {fitNote}
+            </p>
+          )}
 
           <div data-primary-atc>
             <Suspense
               fallback={
                 <ProductForm
+                  onChoose={choose}
                   // a new colour starts at quantity 1 (its stock can be lower)
                   key={isParts ? selectedVariant.id : product.id}
                   showOptions={!isParts}
                   productOptions={productOptions}
                   selectedVariant={selectedVariant}
-                  isPreOrder={isPreOrder}
-                  expectedShipDate={
-                    product.expectedShipDate?.value ?? undefined
-                  }
+                  preOrder={preOrder}
+                  releaseDate={product.expectedShipDate?.value}
                   afterShip={afterShip}
                   maxQuantity={defaultMax}
                   blockedReason={blockedReason}
@@ -581,15 +605,14 @@ export default function Product() {
               <Await resolve={stockQuantity} errorElement={null}>
                 {(q) => (
                   <ProductForm
+                    onChoose={choose}
                     // a new colour starts at quantity 1 (its stock can be lower)
                     key={isParts ? selectedVariant.id : product.id}
                     showOptions={!isParts}
                     productOptions={productOptions}
                     selectedVariant={selectedVariant}
-                    isPreOrder={isPreOrder}
-                    expectedShipDate={
-                      product.expectedShipDate?.value ?? undefined
-                    }
+                    preOrder={preOrder}
+                    releaseDate={product.expectedShipDate?.value}
                     afterShip={afterShip}
                     maxQuantity={q ?? defaultMax}
                     blockedReason={blockedReason}
@@ -667,6 +690,7 @@ export default function Product() {
 
       {/* Mobile sticky ATC — appears after scrolling past primary ATC */}
       <StickyAtcBar
+        missing={partLabel ? (partChosen ? [] : [partLabel]) : missing}
         isPreOrder={isPreOrder}
         blocked={Boolean(blockedReason)}
         selectedVariant={selectedVariant}
@@ -964,6 +988,7 @@ function buildProductJsonLd({
   price,
   currency,
   available,
+  compareAtPrice,
   siteUrl,
 }: {
   product:
@@ -985,6 +1010,8 @@ function buildProductJsonLd({
   price: string;
   currency: string;
   available: boolean;
+  /** The price before a sale, when the version has one. */
+  compareAtPrice?: string | null;
   siteUrl: string;
 }) {
   const bey: BeyMetafields = product ?? {};
@@ -1021,6 +1048,7 @@ function buildProductJsonLd({
       url: productUrl,
       price: parseFloat(price),
       priceCurrency: currency,
+      ...strikethroughPrice(price, compareAtPrice, currency),
       ...(condition && {itemCondition: condition.schema}),
       availability: !available
         ? 'https://schema.org/OutOfStock'

@@ -162,7 +162,8 @@ export function handlingLabel(days: number): string {
 
 /**
  * US orders below this amount have the import duty included; from exactly this
- * amount on, the buyer pays it (owner 2026-12-26). USD, the order after
+ * amount on, the buyer pays it to the carrier (owner 2026-12-26; when it is
+ * collected is not stated). USD, the order after
  * discounts, shipping not counted. The one place the figure is written: every
  * sentence below is built from it.
  */
@@ -170,7 +171,7 @@ export const US_DUTY_LIMIT_USD = 2500;
 const US_LIMIT_TEXT = `$${US_DUTY_LIMIT_USD.toLocaleString('en-US')}`;
 
 /** The rule in full, for pages that are not about one order. */
-export const US_DUTY_RULE = `Duties included on US orders under ${US_LIMIT_TEXT}. On orders of ${US_LIMIT_TEXT} or more, the buyer pays the import duty.`;
+export const US_DUTY_RULE = `Duties included on US orders under ${US_LIMIT_TEXT}. On orders of ${US_LIMIT_TEXT} or more, the buyer pays the import duty to the carrier.`;
 /** Short forms: the announcement bar, and the end of a sentence. */
 export const US_DUTY_BAR = `Duties included under ${US_LIMIT_TEXT}`;
 export const US_DUTY_SHORT = `import duties included on orders under ${US_LIMIT_TEXT}`;
@@ -180,7 +181,7 @@ export const US_DUTY_SHORT = `import duties included on orders under ${US_LIMIT_
  * wording: nexsus data/shopify/shipping-duties-policy-draft-1208.md,
  * figures read 2026-12-08 from primary sources, nexsus
  * data/shopify/duties-research-20261208.md / ops journal #2500).
- *   - US: "Duties included — no extra charges on delivery" for an item or a
+ *   - US: "Duties included, no extra charges on delivery" for an item or a
  *     cart under US_DUTY_LIMIT_USD; DUTIES.usOver from that amount on.
  *   - GB: minimum order £140 (UK VAT rules for orders of £135 or less);
  *     import VAT 20% + the carrier's fee paid by the recipient; 0% duty
@@ -193,8 +194,8 @@ export const US_DUTY_SHORT = `import duties included on orders under ${US_LIMIT_
  */
 export const DUTIES = {
   /** United States only. */
-  us: 'Duties included — no extra charges on delivery',
-  usOver: `Import duty is paid by the buyer on orders of ${US_LIMIT_TEXT} or more`,
+  us: 'Duties included, no extra charges on delivery',
+  usOver: `Import duty is paid by you to the carrier on orders of ${US_LIMIT_TEXT} or more`,
   /** Guam, USVI, American Samoa, CNMI, FSM, Marshall Is., Palau: own customs (owner 2026-12-21). */
   usTerritory: 'Local import taxes or fees may be charged on delivery and are paid by the recipient.',
   uk: 'UK orders: minimum £140 (UK VAT rules). Import VAT (20%) and the carrier’s handling fee are paid by the recipient on delivery. Goods made in Japan qualify for 0% customs duty under the UK–Japan trade agreement.',
@@ -220,10 +221,13 @@ export const DUTIES_DO_NOT_SHIP: readonly string[] = [
  * Draft 2026-12-08, "Wholesale orders (10+ pieces)". Code TSVWHOLESALE5
  * read back from Admin 2026-12-08: ACTIVE, 5% off, minimum 10 items.
  */
+export const WHOLESALE_CODE = 'TSVWHOLESALE5';
 export const WHOLESALE_LINES: readonly string[] = [
-  'Prices exclude import duties and taxes, which are paid by the buyer.',
-  'Use code TSVWHOLESALE5 for 5% off orders of 10 or more pieces.',
+  `Use code ${WHOLESALE_CODE} for 5% off orders of 10 or more pieces. With this code, import duties and taxes are not included and are paid by the buyer.`,
+  `US orders without the code follow the usual rule, even for 10 or more pieces: duties included under ${US_LIMIT_TEXT}, paid by the buyer to the carrier at ${US_LIMIT_TEXT} or more.`,
 ];
+/** In the cart, while the code is taken off this cart. */
+export const WHOLESALE_CART_DUTY = `With code ${WHOLESALE_CODE}, import duties are not included and are paid by the buyer.`;
 
 /**
  * UK minimum order (GBP) — display only; enforced in Shopify shipping: the
@@ -326,7 +330,7 @@ export const DUTIES_SUMMARY = [
   `United States: ${US_DUTY_RULE}`,
   `Puerto Rico: same as the United States. Guam, the U.S. Virgin Islands, American Samoa, the Northern Mariana Islands, Micronesia, the Marshall Islands and Palau: ${DUTIES.usTerritory}`,
   DUTIES.uk,
-  `Usually no import tax on delivery up to these amounts — ${LOW_TAX_LINES.join(' ')} ${DUTIES.aboveThreshold}`,
+  `Usually no import tax on delivery up to these amounts: ${LOW_TAX_LINES.join(' ')} ${DUTIES.aboveThreshold}`,
   `All other countries: import duties, taxes and carrier fees are not included in our prices and are paid by the recipient on delivery.`,
   UAE_NOTE,
   DUTIES.refused,
@@ -391,7 +395,7 @@ export function ukCartNotice(
   }
   if (amount >= UK_MIN_ORDER_GBP) return null;
   const left = (UK_MIN_ORDER_GBP - amount).toFixed(2);
-  return `UK orders start at £${UK_MIN_ORDER_GBP} (order total after discounts). Your order is £${amount.toFixed(2)} — add £${left} more to see shipping options at checkout.`;
+  return `UK orders start at £${UK_MIN_ORDER_GBP} (order total after discounts). Your order is £${amount.toFixed(2)}. Add £${left} more to see shipping options at checkout.`;
 }
 
 /**
@@ -402,9 +406,45 @@ export function ukCartNotice(
 export function usDutyCartNotice(
   country: string | null | undefined,
   cost: CartCostLike | null | undefined,
+  codes?: readonly CartCode[] | null,
 ): string | null {
+  if (wholesaleDuty(country, codes)) return WHOLESALE_CART_DUTY;
   const [line] = dutiesLinesFor(country, orderTotalAfterDiscounts(cost)) ?? [];
   return line === DUTIES.usOver ? DUTIES.usOver : null;
+}
+
+export interface CartCode {
+  code: string;
+  applicable: boolean;
+}
+
+/**
+ * True when the wholesale code really takes money off this cart and the buyer
+ * is in the US or not known: then duties are not in the price at any amount.
+ * Other countries keep their own line (duties are never in their price).
+ */
+export function wholesaleDuty(
+  country: string | null | undefined,
+  codes: readonly CartCode[] | null | undefined,
+): boolean {
+  const cc = (country ?? '').toUpperCase();
+  return (
+    (!cc || cc === 'US' || cc === 'PR') &&
+    (codes ?? []).some(
+      (c) => c.applicable && c.code.trim().toUpperCase() === WHOLESALE_CODE,
+    )
+  );
+}
+
+/** The cart's "Duties" row. */
+export function cartDutiesLine(
+  country: string | null | undefined,
+  cost: CartCostLike | null | undefined,
+  codes: readonly CartCode[] | null | undefined,
+): string {
+  return wholesaleDuty(country, codes)
+    ? WHOLESALE_CART_DUTY
+    : dutiesLineFor(country, orderTotalAfterDiscounts(cost));
 }
 
 /** Show the UK minimum-order notice for this cart? (display only) */
@@ -663,7 +703,7 @@ export const EXPRESS_FREE_SCOPE =
 export const EXPRESS_UPGRADE_LINE = `Free Express shipping on orders of US$${EXPRESS_UPGRADE.subtotalThreshold}+ (${EXPRESS_FREE_SCOPE}).`;
 
 /** For pages that don't know the country (FAQ, Shipping): names the countries. */
-export const EXPRESS_UPGRADE_LINE_ALL = `Free Express shipping on orders of US$${EXPRESS_UPGRADE.subtotalThreshold}+ (${EXPRESS_FREE_SCOPE}) — for orders to ${EXPRESS_FREE_WHERE} only (Liechtenstein: parcels up to 1 kg).`;
+export const EXPRESS_UPGRADE_LINE_ALL = `Free Express shipping on orders of US$${EXPRESS_UPGRADE.subtotalThreshold}+ (${EXPRESS_FREE_SCOPE}), for orders to ${EXPRESS_FREE_WHERE} only (Liechtenstein: parcels up to 1 kg).`;
 
 /**
  * The Shopify policies (/policies/*) are store-wide. The shared wording for
@@ -938,7 +978,7 @@ export const US_SHIPPING_LINE = [
 export const US_FAQ_ITEMS: ReadonlyArray<readonly [string, string]> = [
   [
     'Do you ship to the US, and are import duties included?',
-    `Shipping to the United States: yes. Import duties are included on orders under ${US_LIMIT_TEXT}, so there are no extra charges on delivery. On orders of ${US_LIMIT_TEXT} or more, the buyer pays the import duty. ${US_FREE ? 'Standard shipping is free and tracked.' : 'Standard shipping is tracked.'}`,
+    `Shipping to the United States: yes. Import duties are included on orders under ${US_LIMIT_TEXT}, so there are no extra charges on delivery. On orders of ${US_LIMIT_TEXT} or more, the buyer pays the import duty to the carrier. ${US_FREE ? 'Standard shipping is free and tracked.' : 'Standard shipping is tracked.'}`,
   ],
   [
     'How long does shipping to the US take?',

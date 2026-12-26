@@ -178,7 +178,8 @@ export function PartGrid({
     });
   };
   return (
-    <section aria-label="All parts" className="mt-9">
+    // data-option: where the bar at the bottom sends a shopper to choose.
+    <section aria-label="All parts" data-option="part" className="mt-9 scroll-mt-20">
       <input
         type="search"
         value={query}

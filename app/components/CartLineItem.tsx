@@ -1,11 +1,11 @@
 import type {CartLineUpdateInput} from '@shopify/hydrogen/storefront-api-types';
 import type {CartLayout, LineItemChildrenMap} from '~/components/CartMain';
-import {CartForm, Image, type OptimisticCartLine} from '@shopify/hydrogen';
+import {CartForm, Image, Money, type OptimisticCartLine} from '@shopify/hydrogen';
 import {useVariantUrl} from '~/lib/variants';
 import {Link} from 'react-router';
 import {ProductPrice} from './ProductPrice';
 import {useAside} from './Aside';
-import {isPreOrderLine} from '~/lib/cart-facts';
+import {isPreOrderLine, lineWas} from '~/lib/cart-facts';
 import type {CartApiQueryFragment} from 'storefrontapi.generated';
 
 export type CartLine = OptimisticCartLine<CartApiQueryFragment>;
@@ -24,6 +24,7 @@ export function CartLineItem({
   const lineItemUrl = useVariantUrl(product.handle, selectedOptions);
   const {close} = useAside();
   const lineItemChildren = childrenMap[id];
+  const was = lineWas(line?.cost);
 
   return (
     <li key={id} className="py-4">
@@ -78,7 +79,15 @@ export function CartLineItem({
           )}
 
           <div className="mt-2">
-            <ProductPrice price={line?.cost?.totalAmount} />
+            <div className="flex flex-wrap items-baseline gap-x-2">
+              <ProductPrice price={line?.cost?.totalAmount} />
+              {was && (
+                <s className="text-sm text-chrome-400">
+                  <span className="sr-only">Before discounts </span>
+                  <Money as="span" data={was} />
+                </s>
+              )}
+            </div>
           </div>
 
           <CartLineQuantity line={line} />
