@@ -12,6 +12,7 @@ export type ArticleLiveProductQueryVariables = StorefrontAPI.Exact<{
 export type ArticleLiveProductQuery = {
   product?: StorefrontAPI.Maybe<
     Pick<StorefrontAPI.Product, 'id' | 'title' | 'tags'> & {
+      collections: {nodes: Array<Pick<StorefrontAPI.Collection, 'handle'>>};
       selectedOrFirstAvailableVariant?: StorefrontAPI.Maybe<
         Pick<StorefrontAPI.ProductVariant, 'id' | 'availableForSale'> & {
           price: Pick<StorefrontAPI.MoneyV2, 'amount' | 'currencyCode'>;
@@ -67,21 +68,24 @@ export type ProductItemFragment = Pick<
   modelNumber?: StorefrontAPI.Maybe<Pick<StorefrontAPI.Metafield, 'value'>>;
   series?: StorefrontAPI.Maybe<Pick<StorefrontAPI.Metafield, 'value'>>;
   handlingDays?: StorefrontAPI.Maybe<Pick<StorefrontAPI.Metafield, 'value'>>;
+  expectedShipDate?: StorefrontAPI.Maybe<
+    Pick<StorefrontAPI.Metafield, 'value'>
+  >;
 };
 
 type CartDiscount_CartAutomaticDiscountAllocation_Fragment = Pick<
   StorefrontAPI.CartAutomaticDiscountAllocation,
-  'title'
+  'title' | 'targetType'
 > & {discountedAmount: Pick<StorefrontAPI.MoneyV2, 'amount' | 'currencyCode'>};
 
 type CartDiscount_CartCodeDiscountAllocation_Fragment = Pick<
   StorefrontAPI.CartCodeDiscountAllocation,
-  'code'
+  'code' | 'targetType'
 > & {discountedAmount: Pick<StorefrontAPI.MoneyV2, 'amount' | 'currencyCode'>};
 
 type CartDiscount_CartCustomDiscountAllocation_Fragment = Pick<
   StorefrontAPI.CartCustomDiscountAllocation,
-  'title'
+  'title' | 'targetType'
 > & {discountedAmount: Pick<StorefrontAPI.MoneyV2, 'amount' | 'currencyCode'>};
 
 export type CartDiscountFragment =
@@ -95,6 +99,7 @@ export type CartLineFragment = Pick<
 > & {
   attributes: Array<Pick<StorefrontAPI.Attribute, 'key' | 'value'>>;
   cost: {
+    subtotalAmount: Pick<StorefrontAPI.MoneyV2, 'amount' | 'currencyCode'>;
     totalAmount: Pick<StorefrontAPI.MoneyV2, 'amount' | 'currencyCode'>;
     amountPerQuantity: Pick<StorefrontAPI.MoneyV2, 'amount' | 'currencyCode'>;
     compareAtAmountPerQuantity?: StorefrontAPI.Maybe<
@@ -102,19 +107,25 @@ export type CartLineFragment = Pick<
     >;
   };
   discountAllocations: Array<
-    | (Pick<StorefrontAPI.CartAutomaticDiscountAllocation, 'title'> & {
+    | (Pick<
+        StorefrontAPI.CartAutomaticDiscountAllocation,
+        'title' | 'targetType'
+      > & {
         discountedAmount: Pick<
           StorefrontAPI.MoneyV2,
           'amount' | 'currencyCode'
         >;
       })
-    | (Pick<StorefrontAPI.CartCodeDiscountAllocation, 'code'> & {
+    | (Pick<StorefrontAPI.CartCodeDiscountAllocation, 'code' | 'targetType'> & {
         discountedAmount: Pick<
           StorefrontAPI.MoneyV2,
           'amount' | 'currencyCode'
         >;
       })
-    | (Pick<StorefrontAPI.CartCustomDiscountAllocation, 'title'> & {
+    | (Pick<
+        StorefrontAPI.CartCustomDiscountAllocation,
+        'title' | 'targetType'
+      > & {
         discountedAmount: Pick<
           StorefrontAPI.MoneyV2,
           'amount' | 'currencyCode'
@@ -134,9 +145,16 @@ export type CartLineFragment = Pick<
     >;
     product: Pick<
       StorefrontAPI.Product,
-      'handle' | 'title' | 'id' | 'vendor' | 'tags'
+      'handle' | 'title' | 'id' | 'vendor' | 'tags' | 'description'
     > & {
       handlingDays?: StorefrontAPI.Maybe<
+        Pick<StorefrontAPI.Metafield, 'value'>
+      >;
+      expectedShipDate?: StorefrontAPI.Maybe<
+        Pick<StorefrontAPI.Metafield, 'value'>
+      >;
+      condition?: StorefrontAPI.Maybe<Pick<StorefrontAPI.Metafield, 'value'>>;
+      ebayCondition?: StorefrontAPI.Maybe<
         Pick<StorefrontAPI.Metafield, 'value'>
       >;
     };
@@ -155,6 +173,7 @@ export type CartLineComponentFragment = Pick<
 > & {
   attributes: Array<Pick<StorefrontAPI.Attribute, 'key' | 'value'>>;
   cost: {
+    subtotalAmount: Pick<StorefrontAPI.MoneyV2, 'amount' | 'currencyCode'>;
     totalAmount: Pick<StorefrontAPI.MoneyV2, 'amount' | 'currencyCode'>;
     amountPerQuantity: Pick<StorefrontAPI.MoneyV2, 'amount' | 'currencyCode'>;
     compareAtAmountPerQuantity?: StorefrontAPI.Maybe<
@@ -162,19 +181,25 @@ export type CartLineComponentFragment = Pick<
     >;
   };
   discountAllocations: Array<
-    | (Pick<StorefrontAPI.CartAutomaticDiscountAllocation, 'title'> & {
+    | (Pick<
+        StorefrontAPI.CartAutomaticDiscountAllocation,
+        'title' | 'targetType'
+      > & {
         discountedAmount: Pick<
           StorefrontAPI.MoneyV2,
           'amount' | 'currencyCode'
         >;
       })
-    | (Pick<StorefrontAPI.CartCodeDiscountAllocation, 'code'> & {
+    | (Pick<StorefrontAPI.CartCodeDiscountAllocation, 'code' | 'targetType'> & {
         discountedAmount: Pick<
           StorefrontAPI.MoneyV2,
           'amount' | 'currencyCode'
         >;
       })
-    | (Pick<StorefrontAPI.CartCustomDiscountAllocation, 'title'> & {
+    | (Pick<
+        StorefrontAPI.CartCustomDiscountAllocation,
+        'title' | 'targetType'
+      > & {
         discountedAmount: Pick<
           StorefrontAPI.MoneyV2,
           'amount' | 'currencyCode'
@@ -194,9 +219,16 @@ export type CartLineComponentFragment = Pick<
     >;
     product: Pick<
       StorefrontAPI.Product,
-      'handle' | 'title' | 'id' | 'vendor' | 'tags'
+      'handle' | 'title' | 'id' | 'vendor' | 'tags' | 'description'
     > & {
       handlingDays?: StorefrontAPI.Maybe<
+        Pick<StorefrontAPI.Metafield, 'value'>
+      >;
+      expectedShipDate?: StorefrontAPI.Maybe<
+        Pick<StorefrontAPI.Metafield, 'value'>
+      >;
+      condition?: StorefrontAPI.Maybe<Pick<StorefrontAPI.Metafield, 'value'>>;
+      ebayCondition?: StorefrontAPI.Maybe<
         Pick<StorefrontAPI.Metafield, 'value'>
       >;
     };
@@ -208,6 +240,7 @@ export type CartLineComponentFragment = Pick<
     Pick<StorefrontAPI.CartLine, 'id' | 'quantity'> & {
       attributes: Array<Pick<StorefrontAPI.Attribute, 'key' | 'value'>>;
       cost: {
+        subtotalAmount: Pick<StorefrontAPI.MoneyV2, 'amount' | 'currencyCode'>;
         totalAmount: Pick<StorefrontAPI.MoneyV2, 'amount' | 'currencyCode'>;
         amountPerQuantity: Pick<
           StorefrontAPI.MoneyV2,
@@ -218,19 +251,28 @@ export type CartLineComponentFragment = Pick<
         >;
       };
       discountAllocations: Array<
-        | (Pick<StorefrontAPI.CartAutomaticDiscountAllocation, 'title'> & {
+        | (Pick<
+            StorefrontAPI.CartAutomaticDiscountAllocation,
+            'title' | 'targetType'
+          > & {
             discountedAmount: Pick<
               StorefrontAPI.MoneyV2,
               'amount' | 'currencyCode'
             >;
           })
-        | (Pick<StorefrontAPI.CartCodeDiscountAllocation, 'code'> & {
+        | (Pick<
+            StorefrontAPI.CartCodeDiscountAllocation,
+            'code' | 'targetType'
+          > & {
             discountedAmount: Pick<
               StorefrontAPI.MoneyV2,
               'amount' | 'currencyCode'
             >;
           })
-        | (Pick<StorefrontAPI.CartCustomDiscountAllocation, 'title'> & {
+        | (Pick<
+            StorefrontAPI.CartCustomDiscountAllocation,
+            'title' | 'targetType'
+          > & {
             discountedAmount: Pick<
               StorefrontAPI.MoneyV2,
               'amount' | 'currencyCode'
@@ -253,9 +295,18 @@ export type CartLineComponentFragment = Pick<
         >;
         product: Pick<
           StorefrontAPI.Product,
-          'handle' | 'title' | 'id' | 'vendor' | 'tags'
+          'handle' | 'title' | 'id' | 'vendor' | 'tags' | 'description'
         > & {
           handlingDays?: StorefrontAPI.Maybe<
+            Pick<StorefrontAPI.Metafield, 'value'>
+          >;
+          expectedShipDate?: StorefrontAPI.Maybe<
+            Pick<StorefrontAPI.Metafield, 'value'>
+          >;
+          condition?: StorefrontAPI.Maybe<
+            Pick<StorefrontAPI.Metafield, 'value'>
+          >;
+          ebayCondition?: StorefrontAPI.Maybe<
             Pick<StorefrontAPI.Metafield, 'value'>
           >;
         };
@@ -295,6 +346,10 @@ export type CartApiQueryFragment = Pick<
       | (Pick<StorefrontAPI.CartLine, 'id' | 'quantity'> & {
           attributes: Array<Pick<StorefrontAPI.Attribute, 'key' | 'value'>>;
           cost: {
+            subtotalAmount: Pick<
+              StorefrontAPI.MoneyV2,
+              'amount' | 'currencyCode'
+            >;
             totalAmount: Pick<StorefrontAPI.MoneyV2, 'amount' | 'currencyCode'>;
             amountPerQuantity: Pick<
               StorefrontAPI.MoneyV2,
@@ -305,19 +360,28 @@ export type CartApiQueryFragment = Pick<
             >;
           };
           discountAllocations: Array<
-            | (Pick<StorefrontAPI.CartAutomaticDiscountAllocation, 'title'> & {
+            | (Pick<
+                StorefrontAPI.CartAutomaticDiscountAllocation,
+                'title' | 'targetType'
+              > & {
                 discountedAmount: Pick<
                   StorefrontAPI.MoneyV2,
                   'amount' | 'currencyCode'
                 >;
               })
-            | (Pick<StorefrontAPI.CartCodeDiscountAllocation, 'code'> & {
+            | (Pick<
+                StorefrontAPI.CartCodeDiscountAllocation,
+                'code' | 'targetType'
+              > & {
                 discountedAmount: Pick<
                   StorefrontAPI.MoneyV2,
                   'amount' | 'currencyCode'
                 >;
               })
-            | (Pick<StorefrontAPI.CartCustomDiscountAllocation, 'title'> & {
+            | (Pick<
+                StorefrontAPI.CartCustomDiscountAllocation,
+                'title' | 'targetType'
+              > & {
                 discountedAmount: Pick<
                   StorefrontAPI.MoneyV2,
                   'amount' | 'currencyCode'
@@ -340,9 +404,18 @@ export type CartApiQueryFragment = Pick<
             >;
             product: Pick<
               StorefrontAPI.Product,
-              'handle' | 'title' | 'id' | 'vendor' | 'tags'
+              'handle' | 'title' | 'id' | 'vendor' | 'tags' | 'description'
             > & {
               handlingDays?: StorefrontAPI.Maybe<
+                Pick<StorefrontAPI.Metafield, 'value'>
+              >;
+              expectedShipDate?: StorefrontAPI.Maybe<
+                Pick<StorefrontAPI.Metafield, 'value'>
+              >;
+              condition?: StorefrontAPI.Maybe<
+                Pick<StorefrontAPI.Metafield, 'value'>
+              >;
+              ebayCondition?: StorefrontAPI.Maybe<
                 Pick<StorefrontAPI.Metafield, 'value'>
               >;
             };
@@ -357,6 +430,10 @@ export type CartApiQueryFragment = Pick<
       | (Pick<StorefrontAPI.ComponentizableCartLine, 'id' | 'quantity'> & {
           attributes: Array<Pick<StorefrontAPI.Attribute, 'key' | 'value'>>;
           cost: {
+            subtotalAmount: Pick<
+              StorefrontAPI.MoneyV2,
+              'amount' | 'currencyCode'
+            >;
             totalAmount: Pick<StorefrontAPI.MoneyV2, 'amount' | 'currencyCode'>;
             amountPerQuantity: Pick<
               StorefrontAPI.MoneyV2,
@@ -367,19 +444,28 @@ export type CartApiQueryFragment = Pick<
             >;
           };
           discountAllocations: Array<
-            | (Pick<StorefrontAPI.CartAutomaticDiscountAllocation, 'title'> & {
+            | (Pick<
+                StorefrontAPI.CartAutomaticDiscountAllocation,
+                'title' | 'targetType'
+              > & {
                 discountedAmount: Pick<
                   StorefrontAPI.MoneyV2,
                   'amount' | 'currencyCode'
                 >;
               })
-            | (Pick<StorefrontAPI.CartCodeDiscountAllocation, 'code'> & {
+            | (Pick<
+                StorefrontAPI.CartCodeDiscountAllocation,
+                'code' | 'targetType'
+              > & {
                 discountedAmount: Pick<
                   StorefrontAPI.MoneyV2,
                   'amount' | 'currencyCode'
                 >;
               })
-            | (Pick<StorefrontAPI.CartCustomDiscountAllocation, 'title'> & {
+            | (Pick<
+                StorefrontAPI.CartCustomDiscountAllocation,
+                'title' | 'targetType'
+              > & {
                 discountedAmount: Pick<
                   StorefrontAPI.MoneyV2,
                   'amount' | 'currencyCode'
@@ -402,9 +488,18 @@ export type CartApiQueryFragment = Pick<
             >;
             product: Pick<
               StorefrontAPI.Product,
-              'handle' | 'title' | 'id' | 'vendor' | 'tags'
+              'handle' | 'title' | 'id' | 'vendor' | 'tags' | 'description'
             > & {
               handlingDays?: StorefrontAPI.Maybe<
+                Pick<StorefrontAPI.Metafield, 'value'>
+              >;
+              expectedShipDate?: StorefrontAPI.Maybe<
+                Pick<StorefrontAPI.Metafield, 'value'>
+              >;
+              condition?: StorefrontAPI.Maybe<
+                Pick<StorefrontAPI.Metafield, 'value'>
+              >;
+              ebayCondition?: StorefrontAPI.Maybe<
                 Pick<StorefrontAPI.Metafield, 'value'>
               >;
             };
@@ -416,6 +511,10 @@ export type CartApiQueryFragment = Pick<
             Pick<StorefrontAPI.CartLine, 'id' | 'quantity'> & {
               attributes: Array<Pick<StorefrontAPI.Attribute, 'key' | 'value'>>;
               cost: {
+                subtotalAmount: Pick<
+                  StorefrontAPI.MoneyV2,
+                  'amount' | 'currencyCode'
+                >;
                 totalAmount: Pick<
                   StorefrontAPI.MoneyV2,
                   'amount' | 'currencyCode'
@@ -431,20 +530,26 @@ export type CartApiQueryFragment = Pick<
               discountAllocations: Array<
                 | (Pick<
                     StorefrontAPI.CartAutomaticDiscountAllocation,
-                    'title'
+                    'title' | 'targetType'
                   > & {
                     discountedAmount: Pick<
                       StorefrontAPI.MoneyV2,
                       'amount' | 'currencyCode'
                     >;
                   })
-                | (Pick<StorefrontAPI.CartCodeDiscountAllocation, 'code'> & {
+                | (Pick<
+                    StorefrontAPI.CartCodeDiscountAllocation,
+                    'code' | 'targetType'
+                  > & {
                     discountedAmount: Pick<
                       StorefrontAPI.MoneyV2,
                       'amount' | 'currencyCode'
                     >;
                   })
-                | (Pick<StorefrontAPI.CartCustomDiscountAllocation, 'title'> & {
+                | (Pick<
+                    StorefrontAPI.CartCustomDiscountAllocation,
+                    'title' | 'targetType'
+                  > & {
                     discountedAmount: Pick<
                       StorefrontAPI.MoneyV2,
                       'amount' | 'currencyCode'
@@ -467,9 +572,18 @@ export type CartApiQueryFragment = Pick<
                 >;
                 product: Pick<
                   StorefrontAPI.Product,
-                  'handle' | 'title' | 'id' | 'vendor' | 'tags'
+                  'handle' | 'title' | 'id' | 'vendor' | 'tags' | 'description'
                 > & {
                   handlingDays?: StorefrontAPI.Maybe<
+                    Pick<StorefrontAPI.Metafield, 'value'>
+                  >;
+                  expectedShipDate?: StorefrontAPI.Maybe<
+                    Pick<StorefrontAPI.Metafield, 'value'>
+                  >;
+                  condition?: StorefrontAPI.Maybe<
+                    Pick<StorefrontAPI.Metafield, 'value'>
+                  >;
+                  ebayCondition?: StorefrontAPI.Maybe<
                     Pick<StorefrontAPI.Metafield, 'value'>
                   >;
                 };
@@ -500,19 +614,25 @@ export type CartApiQueryFragment = Pick<
     Pick<StorefrontAPI.CartDiscountCode, 'code' | 'applicable'>
   >;
   discountAllocations: Array<
-    | (Pick<StorefrontAPI.CartAutomaticDiscountAllocation, 'title'> & {
+    | (Pick<
+        StorefrontAPI.CartAutomaticDiscountAllocation,
+        'title' | 'targetType'
+      > & {
         discountedAmount: Pick<
           StorefrontAPI.MoneyV2,
           'amount' | 'currencyCode'
         >;
       })
-    | (Pick<StorefrontAPI.CartCodeDiscountAllocation, 'code'> & {
+    | (Pick<StorefrontAPI.CartCodeDiscountAllocation, 'code' | 'targetType'> & {
         discountedAmount: Pick<
           StorefrontAPI.MoneyV2,
           'amount' | 'currencyCode'
         >;
       })
-    | (Pick<StorefrontAPI.CartCustomDiscountAllocation, 'title'> & {
+    | (Pick<
+        StorefrontAPI.CartCustomDiscountAllocation,
+        'title' | 'targetType'
+      > & {
         discountedAmount: Pick<
           StorefrontAPI.MoneyV2,
           'amount' | 'currencyCode'
@@ -856,6 +976,9 @@ export type BestSellersQuery = {
         handlingDays?: StorefrontAPI.Maybe<
           Pick<StorefrontAPI.Metafield, 'value'>
         >;
+        expectedShipDate?: StorefrontAPI.Maybe<
+          Pick<StorefrontAPI.Metafield, 'value'>
+        >;
       }
     >;
   };
@@ -909,6 +1032,9 @@ export type HomeOnSaleQuery = {
           >;
           series?: StorefrontAPI.Maybe<Pick<StorefrontAPI.Metafield, 'value'>>;
           handlingDays?: StorefrontAPI.Maybe<
+            Pick<StorefrontAPI.Metafield, 'value'>
+          >;
+          expectedShipDate?: StorefrontAPI.Maybe<
             Pick<StorefrontAPI.Metafield, 'value'>
           >;
         }
@@ -965,6 +1091,9 @@ export type HomeFeaturedQuery = {
           >;
           series?: StorefrontAPI.Maybe<Pick<StorefrontAPI.Metafield, 'value'>>;
           handlingDays?: StorefrontAPI.Maybe<
+            Pick<StorefrontAPI.Metafield, 'value'>
+          >;
+          expectedShipDate?: StorefrontAPI.Maybe<
             Pick<StorefrontAPI.Metafield, 'value'>
           >;
         }
@@ -1066,6 +1195,9 @@ export type ArticleProductsQuery = {
         >;
         series?: StorefrontAPI.Maybe<Pick<StorefrontAPI.Metafield, 'value'>>;
         handlingDays?: StorefrontAPI.Maybe<
+          Pick<StorefrontAPI.Metafield, 'value'>
+        >;
+        expectedShipDate?: StorefrontAPI.Maybe<
           Pick<StorefrontAPI.Metafield, 'value'>
         >;
       }
@@ -1253,6 +1385,9 @@ export type CollectionQuery = {
             handlingDays?: StorefrontAPI.Maybe<
               Pick<StorefrontAPI.Metafield, 'value'>
             >;
+            expectedShipDate?: StorefrontAPI.Maybe<
+              Pick<StorefrontAPI.Metafield, 'value'>
+            >;
           }
         >;
         pageInfo: Pick<
@@ -1319,6 +1454,9 @@ export type CatalogQuery = {
         >;
         series?: StorefrontAPI.Maybe<Pick<StorefrontAPI.Metafield, 'value'>>;
         handlingDays?: StorefrontAPI.Maybe<
+          Pick<StorefrontAPI.Metafield, 'value'>
+        >;
+        expectedShipDate?: StorefrontAPI.Maybe<
           Pick<StorefrontAPI.Metafield, 'value'>
         >;
       }
@@ -1842,6 +1980,9 @@ export type ShelfProductsQuery = {
           handlingDays?: StorefrontAPI.Maybe<
             Pick<StorefrontAPI.Metafield, 'value'>
           >;
+          expectedShipDate?: StorefrontAPI.Maybe<
+            Pick<StorefrontAPI.Metafield, 'value'>
+          >;
         }
       >;
     };
@@ -1897,6 +2038,9 @@ export type RelatedProductsQuery = {
         handlingDays?: StorefrontAPI.Maybe<
           Pick<StorefrontAPI.Metafield, 'value'>
         >;
+        expectedShipDate?: StorefrontAPI.Maybe<
+          Pick<StorefrontAPI.Metafield, 'value'>
+        >;
       }
     >
   >;
@@ -1912,6 +2056,10 @@ export type SearchProductFragment = {__typename: 'Product'} & Pick<
   | 'trackingParameters'
   | 'vendor'
 > & {
+    priceRange: {
+      minVariantPrice: Pick<StorefrontAPI.MoneyV2, 'amount' | 'currencyCode'>;
+      maxVariantPrice: Pick<StorefrontAPI.MoneyV2, 'amount' | 'currencyCode'>;
+    };
     selectedOrFirstAvailableVariant?: StorefrontAPI.Maybe<
       Pick<StorefrontAPI.ProductVariant, 'id'> & {
         image?: StorefrontAPI.Maybe<
@@ -1990,6 +2138,16 @@ export type RegularSearchQuery = {
         | 'trackingParameters'
         | 'vendor'
       > & {
+          priceRange: {
+            minVariantPrice: Pick<
+              StorefrontAPI.MoneyV2,
+              'amount' | 'currencyCode'
+            >;
+            maxVariantPrice: Pick<
+              StorefrontAPI.MoneyV2,
+              'amount' | 'currencyCode'
+            >;
+          };
           selectedOrFirstAvailableVariant?: StorefrontAPI.Maybe<
             Pick<StorefrontAPI.ProductVariant, 'id'> & {
               image?: StorefrontAPI.Maybe<
@@ -2027,6 +2185,16 @@ export type RegularSearchQuery = {
         | 'trackingParameters'
         | 'vendor'
       > & {
+          priceRange: {
+            minVariantPrice: Pick<
+              StorefrontAPI.MoneyV2,
+              'amount' | 'currencyCode'
+            >;
+            maxVariantPrice: Pick<
+              StorefrontAPI.MoneyV2,
+              'amount' | 'currencyCode'
+            >;
+          };
           selectedOrFirstAvailableVariant?: StorefrontAPI.Maybe<
             Pick<StorefrontAPI.ProductVariant, 'id'> & {
               image?: StorefrontAPI.Maybe<
@@ -2090,6 +2258,10 @@ export type PredictiveProductFragment = {__typename: 'Product'} & Pick<
   StorefrontAPI.Product,
   'id' | 'tags' | 'title' | 'handle' | 'trackingParameters'
 > & {
+    priceRange: {
+      minVariantPrice: Pick<StorefrontAPI.MoneyV2, 'amount' | 'currencyCode'>;
+      maxVariantPrice: Pick<StorefrontAPI.MoneyV2, 'amount' | 'currencyCode'>;
+    };
     selectedOrFirstAvailableVariant?: StorefrontAPI.Maybe<
       Pick<StorefrontAPI.ProductVariant, 'id'> & {
         image?: StorefrontAPI.Maybe<
@@ -2154,6 +2326,16 @@ export type PredictiveSearchQuery = {
         StorefrontAPI.Product,
         'id' | 'tags' | 'title' | 'handle' | 'trackingParameters'
       > & {
+          priceRange: {
+            minVariantPrice: Pick<
+              StorefrontAPI.MoneyV2,
+              'amount' | 'currencyCode'
+            >;
+            maxVariantPrice: Pick<
+              StorefrontAPI.MoneyV2,
+              'amount' | 'currencyCode'
+            >;
+          };
           selectedOrFirstAvailableVariant?: StorefrontAPI.Maybe<
             Pick<StorefrontAPI.ProductVariant, 'id'> & {
               image?: StorefrontAPI.Maybe<
@@ -2180,6 +2362,16 @@ export type PredictiveSearchQuery = {
         StorefrontAPI.Product,
         'id' | 'tags' | 'title' | 'handle' | 'trackingParameters'
       > & {
+          priceRange: {
+            minVariantPrice: Pick<
+              StorefrontAPI.MoneyV2,
+              'amount' | 'currencyCode'
+            >;
+            maxVariantPrice: Pick<
+              StorefrontAPI.MoneyV2,
+              'amount' | 'currencyCode'
+            >;
+          };
           selectedOrFirstAvailableVariant?: StorefrontAPI.Maybe<
             Pick<StorefrontAPI.ProductVariant, 'id'> & {
               image?: StorefrontAPI.Maybe<
@@ -2214,7 +2406,7 @@ export type SitemapArticlesQuery = {
 };
 
 interface GeneratedQueryTypes {
-  '#graphql\n  #graphql\n  fragment Money on MoneyV2 {\n    amount\n    currencyCode\n  }\n\n  query ArticleLiveProduct(\n    $handle: String!\n    $country: CountryCode\n    $language: LanguageCode\n  ) @inContext(country: $country, language: $language) {\n    product(handle: $handle) {\n      id\n      title\n      tags\n      selectedOrFirstAvailableVariant {\n        id\n        availableForSale\n        price {\n          ...Money\n        }\n      }\n      variants(first: 250) {\n        nodes {\n          id\n          availableForSale\n          price {\n            ...Money\n          }\n          selectedOptions {\n            name\n            value\n          }\n        }\n      }\n    }\n  }\n': {
+  '#graphql\n  #graphql\n  fragment Money on MoneyV2 {\n    amount\n    currencyCode\n  }\n\n  query ArticleLiveProduct(\n    $handle: String!\n    $country: CountryCode\n    $language: LanguageCode\n  ) @inContext(country: $country, language: $language) {\n    product(handle: $handle) {\n      id\n      title\n      tags\n      collections(first: 50) {\n        nodes {\n          handle\n        }\n      }\n      selectedOrFirstAvailableVariant {\n        id\n        availableForSale\n        price {\n          ...Money\n        }\n      }\n      variants(first: 250) {\n        nodes {\n          id\n          availableForSale\n          price {\n            ...Money\n          }\n          selectedOptions {\n            name\n            value\n          }\n        }\n      }\n    }\n  }\n': {
     return: ArticleLiveProductQuery;
     variables: ArticleLiveProductQueryVariables;
   };
@@ -2250,15 +2442,15 @@ interface GeneratedQueryTypes {
     return: SitemapProductsQuery;
     variables: SitemapProductsQueryVariables;
   };
-  '#graphql\n  #graphql\n  fragment Money on MoneyV2 {\n    amount\n    currencyCode\n  }\n\n  #graphql\n  fragment ProductItem on Product {\n    id\n    handle\n    title\n    vendor\n    tags\n    availableForSale\n    featuredImage {\n      id\n      altText\n      url\n      width\n      height\n    }\n    priceRange {\n      minVariantPrice {\n        ...Money\n      }\n      maxVariantPrice {\n        ...Money\n      }\n    }\n    compareAtPriceRange {\n      minVariantPrice {\n        ...Money\n      }\n      maxVariantPrice {\n        ...Money\n      }\n    }\n    beybladeType: metafield(namespace: "beyblade", key: "type") { value }\n    modelNumber: metafield(namespace: "beyblade", key: "model_number") { value }\n    series: metafield(namespace: "beyblade", key: "series") { value }\n    handlingDays: metafield(namespace: "shipping", key: "handling_days") { value }\n  }\n\n  query BestSellers(\n    $query: String\n    $country: CountryCode\n    $language: LanguageCode\n  ) @inContext(country: $country, language: $language) {\n    products(first: 12, sortKey: BEST_SELLING, query: $query) {\n      nodes {\n        ...ProductItem\n      }\n    }\n  }\n': {
+  '#graphql\n  #graphql\n  fragment Money on MoneyV2 {\n    amount\n    currencyCode\n  }\n\n  #graphql\n  fragment ProductItem on Product {\n    id\n    handle\n    title\n    vendor\n    tags\n    availableForSale\n    featuredImage {\n      id\n      altText\n      url\n      width\n      height\n    }\n    priceRange {\n      minVariantPrice {\n        ...Money\n      }\n      maxVariantPrice {\n        ...Money\n      }\n    }\n    compareAtPriceRange {\n      minVariantPrice {\n        ...Money\n      }\n      maxVariantPrice {\n        ...Money\n      }\n    }\n    beybladeType: metafield(namespace: "beyblade", key: "type") { value }\n    modelNumber: metafield(namespace: "beyblade", key: "model_number") { value }\n    series: metafield(namespace: "beyblade", key: "series") { value }\n    handlingDays: metafield(namespace: "shipping", key: "handling_days") { value }\n    expectedShipDate: metafield(namespace: "custom", key: "expected_ship_date") { value }\n  }\n\n  query BestSellers(\n    $query: String\n    $country: CountryCode\n    $language: LanguageCode\n  ) @inContext(country: $country, language: $language) {\n    products(first: 12, sortKey: BEST_SELLING, query: $query) {\n      nodes {\n        ...ProductItem\n      }\n    }\n  }\n': {
     return: BestSellersQuery;
     variables: BestSellersQueryVariables;
   };
-  '#graphql\n  #graphql\n  fragment Money on MoneyV2 {\n    amount\n    currencyCode\n  }\n\n  #graphql\n  fragment ProductItem on Product {\n    id\n    handle\n    title\n    vendor\n    tags\n    availableForSale\n    featuredImage {\n      id\n      altText\n      url\n      width\n      height\n    }\n    priceRange {\n      minVariantPrice {\n        ...Money\n      }\n      maxVariantPrice {\n        ...Money\n      }\n    }\n    compareAtPriceRange {\n      minVariantPrice {\n        ...Money\n      }\n      maxVariantPrice {\n        ...Money\n      }\n    }\n    beybladeType: metafield(namespace: "beyblade", key: "type") { value }\n    modelNumber: metafield(namespace: "beyblade", key: "model_number") { value }\n    series: metafield(namespace: "beyblade", key: "series") { value }\n    handlingDays: metafield(namespace: "shipping", key: "handling_days") { value }\n  }\n\n  query HomeOnSale(\n    $handle: String!\n    $country: CountryCode\n    $language: LanguageCode\n  ) @inContext(country: $country, language: $language) {\n    collection(handle: $handle) {\n      products(first: 50, sortKey: COLLECTION_DEFAULT) {\n        nodes {\n          ...ProductItem\n          availableForSale\n        }\n      }\n    }\n  }\n': {
+  '#graphql\n  #graphql\n  fragment Money on MoneyV2 {\n    amount\n    currencyCode\n  }\n\n  #graphql\n  fragment ProductItem on Product {\n    id\n    handle\n    title\n    vendor\n    tags\n    availableForSale\n    featuredImage {\n      id\n      altText\n      url\n      width\n      height\n    }\n    priceRange {\n      minVariantPrice {\n        ...Money\n      }\n      maxVariantPrice {\n        ...Money\n      }\n    }\n    compareAtPriceRange {\n      minVariantPrice {\n        ...Money\n      }\n      maxVariantPrice {\n        ...Money\n      }\n    }\n    beybladeType: metafield(namespace: "beyblade", key: "type") { value }\n    modelNumber: metafield(namespace: "beyblade", key: "model_number") { value }\n    series: metafield(namespace: "beyblade", key: "series") { value }\n    handlingDays: metafield(namespace: "shipping", key: "handling_days") { value }\n    expectedShipDate: metafield(namespace: "custom", key: "expected_ship_date") { value }\n  }\n\n  query HomeOnSale(\n    $handle: String!\n    $country: CountryCode\n    $language: LanguageCode\n  ) @inContext(country: $country, language: $language) {\n    collection(handle: $handle) {\n      products(first: 50, sortKey: COLLECTION_DEFAULT) {\n        nodes {\n          ...ProductItem\n          availableForSale\n        }\n      }\n    }\n  }\n': {
     return: HomeOnSaleQuery;
     variables: HomeOnSaleQueryVariables;
   };
-  '#graphql\n  #graphql\n  fragment Money on MoneyV2 {\n    amount\n    currencyCode\n  }\n\n  #graphql\n  fragment ProductItem on Product {\n    id\n    handle\n    title\n    vendor\n    tags\n    availableForSale\n    featuredImage {\n      id\n      altText\n      url\n      width\n      height\n    }\n    priceRange {\n      minVariantPrice {\n        ...Money\n      }\n      maxVariantPrice {\n        ...Money\n      }\n    }\n    compareAtPriceRange {\n      minVariantPrice {\n        ...Money\n      }\n      maxVariantPrice {\n        ...Money\n      }\n    }\n    beybladeType: metafield(namespace: "beyblade", key: "type") { value }\n    modelNumber: metafield(namespace: "beyblade", key: "model_number") { value }\n    series: metafield(namespace: "beyblade", key: "series") { value }\n    handlingDays: metafield(namespace: "shipping", key: "handling_days") { value }\n  }\n\n  query HomeFeatured(\n    $handle: String!\n    $country: CountryCode\n    $language: LanguageCode\n  ) @inContext(country: $country, language: $language) {\n    collection(handle: $handle) {\n      products(first: 12, sortKey: COLLECTION_DEFAULT) {\n        nodes {\n          ...ProductItem\n        }\n      }\n    }\n  }\n': {
+  '#graphql\n  #graphql\n  fragment Money on MoneyV2 {\n    amount\n    currencyCode\n  }\n\n  #graphql\n  fragment ProductItem on Product {\n    id\n    handle\n    title\n    vendor\n    tags\n    availableForSale\n    featuredImage {\n      id\n      altText\n      url\n      width\n      height\n    }\n    priceRange {\n      minVariantPrice {\n        ...Money\n      }\n      maxVariantPrice {\n        ...Money\n      }\n    }\n    compareAtPriceRange {\n      minVariantPrice {\n        ...Money\n      }\n      maxVariantPrice {\n        ...Money\n      }\n    }\n    beybladeType: metafield(namespace: "beyblade", key: "type") { value }\n    modelNumber: metafield(namespace: "beyblade", key: "model_number") { value }\n    series: metafield(namespace: "beyblade", key: "series") { value }\n    handlingDays: metafield(namespace: "shipping", key: "handling_days") { value }\n    expectedShipDate: metafield(namespace: "custom", key: "expected_ship_date") { value }\n  }\n\n  query HomeFeatured(\n    $handle: String!\n    $country: CountryCode\n    $language: LanguageCode\n  ) @inContext(country: $country, language: $language) {\n    collection(handle: $handle) {\n      products(first: 12, sortKey: COLLECTION_DEFAULT) {\n        nodes {\n          ...ProductItem\n        }\n      }\n    }\n  }\n': {
     return: HomeFeaturedQuery;
     variables: HomeFeaturedQueryVariables;
   };
@@ -2266,7 +2458,7 @@ interface GeneratedQueryTypes {
     return: ArticleQuery;
     variables: ArticleQueryVariables;
   };
-  '#graphql\n  #graphql\n  fragment Money on MoneyV2 {\n    amount\n    currencyCode\n  }\n\n  #graphql\n  fragment ProductItem on Product {\n    id\n    handle\n    title\n    vendor\n    tags\n    availableForSale\n    featuredImage {\n      id\n      altText\n      url\n      width\n      height\n    }\n    priceRange {\n      minVariantPrice {\n        ...Money\n      }\n      maxVariantPrice {\n        ...Money\n      }\n    }\n    compareAtPriceRange {\n      minVariantPrice {\n        ...Money\n      }\n      maxVariantPrice {\n        ...Money\n      }\n    }\n    beybladeType: metafield(namespace: "beyblade", key: "type") { value }\n    modelNumber: metafield(namespace: "beyblade", key: "model_number") { value }\n    series: metafield(namespace: "beyblade", key: "series") { value }\n    handlingDays: metafield(namespace: "shipping", key: "handling_days") { value }\n  }\n\n  query ArticleProducts(\n    $query: String!\n    $first: Int!\n    $country: CountryCode\n    $language: LanguageCode\n  ) @inContext(country: $country, language: $language) {\n    products(first: $first, query: $query, sortKey: BEST_SELLING) {\n      nodes {\n        ...ProductItem\n      }\n    }\n  }\n': {
+  '#graphql\n  #graphql\n  fragment Money on MoneyV2 {\n    amount\n    currencyCode\n  }\n\n  #graphql\n  fragment ProductItem on Product {\n    id\n    handle\n    title\n    vendor\n    tags\n    availableForSale\n    featuredImage {\n      id\n      altText\n      url\n      width\n      height\n    }\n    priceRange {\n      minVariantPrice {\n        ...Money\n      }\n      maxVariantPrice {\n        ...Money\n      }\n    }\n    compareAtPriceRange {\n      minVariantPrice {\n        ...Money\n      }\n      maxVariantPrice {\n        ...Money\n      }\n    }\n    beybladeType: metafield(namespace: "beyblade", key: "type") { value }\n    modelNumber: metafield(namespace: "beyblade", key: "model_number") { value }\n    series: metafield(namespace: "beyblade", key: "series") { value }\n    handlingDays: metafield(namespace: "shipping", key: "handling_days") { value }\n    expectedShipDate: metafield(namespace: "custom", key: "expected_ship_date") { value }\n  }\n\n  query ArticleProducts(\n    $query: String!\n    $first: Int!\n    $country: CountryCode\n    $language: LanguageCode\n  ) @inContext(country: $country, language: $language) {\n    products(first: $first, query: $query, sortKey: BEST_SELLING) {\n      nodes {\n        ...ProductItem\n      }\n    }\n  }\n': {
     return: ArticleProductsQuery;
     variables: ArticleProductsQueryVariables;
   };
@@ -2286,11 +2478,11 @@ interface GeneratedQueryTypes {
     return: BuilderPartQuery;
     variables: BuilderPartQueryVariables;
   };
-  '#graphql\n  #graphql\n  fragment Money on MoneyV2 {\n    amount\n    currencyCode\n  }\n\n  #graphql\n  fragment ProductItem on Product {\n    id\n    handle\n    title\n    vendor\n    tags\n    availableForSale\n    featuredImage {\n      id\n      altText\n      url\n      width\n      height\n    }\n    priceRange {\n      minVariantPrice {\n        ...Money\n      }\n      maxVariantPrice {\n        ...Money\n      }\n    }\n    compareAtPriceRange {\n      minVariantPrice {\n        ...Money\n      }\n      maxVariantPrice {\n        ...Money\n      }\n    }\n    beybladeType: metafield(namespace: "beyblade", key: "type") { value }\n    modelNumber: metafield(namespace: "beyblade", key: "model_number") { value }\n    series: metafield(namespace: "beyblade", key: "series") { value }\n    handlingDays: metafield(namespace: "shipping", key: "handling_days") { value }\n  }\n\n  query Collection(\n    $handle: String!\n    $country: CountryCode\n    $language: LanguageCode\n    $first: Int\n    $last: Int\n    $startCursor: String\n    $endCursor: String\n    $sortKey: ProductCollectionSortKeys\n    $reverse: Boolean\n    $filters: [ProductFilter!]\n  ) @inContext(country: $country, language: $language) {\n    collection(handle: $handle) {\n      id\n      handle\n      title\n      description\n      seo {\n        title\n        description\n      }\n      products(\n        first: $first,\n        last: $last,\n        before: $startCursor,\n        after: $endCursor,\n        sortKey: $sortKey,\n        reverse: $reverse,\n        filters: $filters\n      ) {\n        nodes {\n          ...ProductItem\n        }\n        pageInfo {\n          hasPreviousPage\n          hasNextPage\n          endCursor\n          startCursor\n        }\n      }\n    }\n  }\n': {
+  '#graphql\n  #graphql\n  fragment Money on MoneyV2 {\n    amount\n    currencyCode\n  }\n\n  #graphql\n  fragment ProductItem on Product {\n    id\n    handle\n    title\n    vendor\n    tags\n    availableForSale\n    featuredImage {\n      id\n      altText\n      url\n      width\n      height\n    }\n    priceRange {\n      minVariantPrice {\n        ...Money\n      }\n      maxVariantPrice {\n        ...Money\n      }\n    }\n    compareAtPriceRange {\n      minVariantPrice {\n        ...Money\n      }\n      maxVariantPrice {\n        ...Money\n      }\n    }\n    beybladeType: metafield(namespace: "beyblade", key: "type") { value }\n    modelNumber: metafield(namespace: "beyblade", key: "model_number") { value }\n    series: metafield(namespace: "beyblade", key: "series") { value }\n    handlingDays: metafield(namespace: "shipping", key: "handling_days") { value }\n    expectedShipDate: metafield(namespace: "custom", key: "expected_ship_date") { value }\n  }\n\n  query Collection(\n    $handle: String!\n    $country: CountryCode\n    $language: LanguageCode\n    $first: Int\n    $last: Int\n    $startCursor: String\n    $endCursor: String\n    $sortKey: ProductCollectionSortKeys\n    $reverse: Boolean\n    $filters: [ProductFilter!]\n  ) @inContext(country: $country, language: $language) {\n    collection(handle: $handle) {\n      id\n      handle\n      title\n      description\n      seo {\n        title\n        description\n      }\n      products(\n        first: $first,\n        last: $last,\n        before: $startCursor,\n        after: $endCursor,\n        sortKey: $sortKey,\n        reverse: $reverse,\n        filters: $filters\n      ) {\n        nodes {\n          ...ProductItem\n        }\n        pageInfo {\n          hasPreviousPage\n          hasNextPage\n          endCursor\n          startCursor\n        }\n      }\n    }\n  }\n': {
     return: CollectionQuery;
     variables: CollectionQueryVariables;
   };
-  '#graphql\n  #graphql\n  fragment Money on MoneyV2 {\n    amount\n    currencyCode\n  }\n\n  #graphql\n  fragment ProductItem on Product {\n    id\n    handle\n    title\n    vendor\n    tags\n    availableForSale\n    featuredImage {\n      id\n      altText\n      url\n      width\n      height\n    }\n    priceRange {\n      minVariantPrice {\n        ...Money\n      }\n      maxVariantPrice {\n        ...Money\n      }\n    }\n    compareAtPriceRange {\n      minVariantPrice {\n        ...Money\n      }\n      maxVariantPrice {\n        ...Money\n      }\n    }\n    beybladeType: metafield(namespace: "beyblade", key: "type") { value }\n    modelNumber: metafield(namespace: "beyblade", key: "model_number") { value }\n    series: metafield(namespace: "beyblade", key: "series") { value }\n    handlingDays: metafield(namespace: "shipping", key: "handling_days") { value }\n  }\n\n  query Catalog(\n    $query: String\n    $country: CountryCode\n    $language: LanguageCode\n    $first: Int\n    $last: Int\n    $startCursor: String\n    $endCursor: String\n  ) @inContext(country: $country, language: $language) {\n    products(first: $first, last: $last, before: $startCursor, after: $endCursor, query: $query) {\n      nodes {\n        ...ProductItem\n      }\n      pageInfo {\n        hasPreviousPage\n        hasNextPage\n        startCursor\n        endCursor\n      }\n    }\n  }\n': {
+  '#graphql\n  #graphql\n  fragment Money on MoneyV2 {\n    amount\n    currencyCode\n  }\n\n  #graphql\n  fragment ProductItem on Product {\n    id\n    handle\n    title\n    vendor\n    tags\n    availableForSale\n    featuredImage {\n      id\n      altText\n      url\n      width\n      height\n    }\n    priceRange {\n      minVariantPrice {\n        ...Money\n      }\n      maxVariantPrice {\n        ...Money\n      }\n    }\n    compareAtPriceRange {\n      minVariantPrice {\n        ...Money\n      }\n      maxVariantPrice {\n        ...Money\n      }\n    }\n    beybladeType: metafield(namespace: "beyblade", key: "type") { value }\n    modelNumber: metafield(namespace: "beyblade", key: "model_number") { value }\n    series: metafield(namespace: "beyblade", key: "series") { value }\n    handlingDays: metafield(namespace: "shipping", key: "handling_days") { value }\n    expectedShipDate: metafield(namespace: "custom", key: "expected_ship_date") { value }\n  }\n\n  query Catalog(\n    $query: String\n    $country: CountryCode\n    $language: LanguageCode\n    $first: Int\n    $last: Int\n    $startCursor: String\n    $endCursor: String\n  ) @inContext(country: $country, language: $language) {\n    products(first: $first, last: $last, before: $startCursor, after: $endCursor, query: $query) {\n      nodes {\n        ...ProductItem\n      }\n      pageInfo {\n        hasPreviousPage\n        hasNextPage\n        startCursor\n        endCursor\n      }\n    }\n  }\n': {
     return: CatalogQuery;
     variables: CatalogQueryVariables;
   };
@@ -2318,15 +2510,15 @@ interface GeneratedQueryTypes {
     return: VariantStockQuery;
     variables: VariantStockQueryVariables;
   };
-  '#graphql\n  #graphql\n  fragment Money on MoneyV2 {\n    amount\n    currencyCode\n  }\n\n  #graphql\n  fragment ProductItem on Product {\n    id\n    handle\n    title\n    vendor\n    tags\n    availableForSale\n    featuredImage {\n      id\n      altText\n      url\n      width\n      height\n    }\n    priceRange {\n      minVariantPrice {\n        ...Money\n      }\n      maxVariantPrice {\n        ...Money\n      }\n    }\n    compareAtPriceRange {\n      minVariantPrice {\n        ...Money\n      }\n      maxVariantPrice {\n        ...Money\n      }\n    }\n    beybladeType: metafield(namespace: "beyblade", key: "type") { value }\n    modelNumber: metafield(namespace: "beyblade", key: "model_number") { value }\n    series: metafield(namespace: "beyblade", key: "series") { value }\n    handlingDays: metafield(namespace: "shipping", key: "handling_days") { value }\n  }\n\n  query ShelfProducts(\n    $handle: String!\n    $country: CountryCode\n    $language: LanguageCode\n  ) @inContext(country: $country, language: $language) {\n    collection(handle: $handle) {\n      products(first: 9, sortKey: CREATED, reverse: true) {\n        nodes {\n          ...ProductItem\n        }\n      }\n    }\n  }\n': {
+  '#graphql\n  #graphql\n  fragment Money on MoneyV2 {\n    amount\n    currencyCode\n  }\n\n  #graphql\n  fragment ProductItem on Product {\n    id\n    handle\n    title\n    vendor\n    tags\n    availableForSale\n    featuredImage {\n      id\n      altText\n      url\n      width\n      height\n    }\n    priceRange {\n      minVariantPrice {\n        ...Money\n      }\n      maxVariantPrice {\n        ...Money\n      }\n    }\n    compareAtPriceRange {\n      minVariantPrice {\n        ...Money\n      }\n      maxVariantPrice {\n        ...Money\n      }\n    }\n    beybladeType: metafield(namespace: "beyblade", key: "type") { value }\n    modelNumber: metafield(namespace: "beyblade", key: "model_number") { value }\n    series: metafield(namespace: "beyblade", key: "series") { value }\n    handlingDays: metafield(namespace: "shipping", key: "handling_days") { value }\n    expectedShipDate: metafield(namespace: "custom", key: "expected_ship_date") { value }\n  }\n\n  query ShelfProducts(\n    $handle: String!\n    $country: CountryCode\n    $language: LanguageCode\n  ) @inContext(country: $country, language: $language) {\n    collection(handle: $handle) {\n      products(first: 9, sortKey: CREATED, reverse: true) {\n        nodes {\n          ...ProductItem\n        }\n      }\n    }\n  }\n': {
     return: ShelfProductsQuery;
     variables: ShelfProductsQueryVariables;
   };
-  '#graphql\n  #graphql\n  fragment Money on MoneyV2 {\n    amount\n    currencyCode\n  }\n\n  #graphql\n  fragment ProductItem on Product {\n    id\n    handle\n    title\n    vendor\n    tags\n    availableForSale\n    featuredImage {\n      id\n      altText\n      url\n      width\n      height\n    }\n    priceRange {\n      minVariantPrice {\n        ...Money\n      }\n      maxVariantPrice {\n        ...Money\n      }\n    }\n    compareAtPriceRange {\n      minVariantPrice {\n        ...Money\n      }\n      maxVariantPrice {\n        ...Money\n      }\n    }\n    beybladeType: metafield(namespace: "beyblade", key: "type") { value }\n    modelNumber: metafield(namespace: "beyblade", key: "model_number") { value }\n    series: metafield(namespace: "beyblade", key: "series") { value }\n    handlingDays: metafield(namespace: "shipping", key: "handling_days") { value }\n  }\n\n  query RelatedProducts(\n    $productId: ID!\n    $country: CountryCode\n    $language: LanguageCode\n  ) @inContext(country: $country, language: $language) {\n    productRecommendations(productId: $productId) {\n      ...ProductItem\n    }\n  }\n': {
+  '#graphql\n  #graphql\n  fragment Money on MoneyV2 {\n    amount\n    currencyCode\n  }\n\n  #graphql\n  fragment ProductItem on Product {\n    id\n    handle\n    title\n    vendor\n    tags\n    availableForSale\n    featuredImage {\n      id\n      altText\n      url\n      width\n      height\n    }\n    priceRange {\n      minVariantPrice {\n        ...Money\n      }\n      maxVariantPrice {\n        ...Money\n      }\n    }\n    compareAtPriceRange {\n      minVariantPrice {\n        ...Money\n      }\n      maxVariantPrice {\n        ...Money\n      }\n    }\n    beybladeType: metafield(namespace: "beyblade", key: "type") { value }\n    modelNumber: metafield(namespace: "beyblade", key: "model_number") { value }\n    series: metafield(namespace: "beyblade", key: "series") { value }\n    handlingDays: metafield(namespace: "shipping", key: "handling_days") { value }\n    expectedShipDate: metafield(namespace: "custom", key: "expected_ship_date") { value }\n  }\n\n  query RelatedProducts(\n    $productId: ID!\n    $country: CountryCode\n    $language: LanguageCode\n  ) @inContext(country: $country, language: $language) {\n    productRecommendations(productId: $productId) {\n      ...ProductItem\n    }\n  }\n': {
     return: RelatedProductsQuery;
     variables: RelatedProductsQueryVariables;
   };
-  '#graphql\n  query RegularSearch(\n    $country: CountryCode\n    $endCursor: String\n    $first: Int\n    $language: LanguageCode\n    $last: Int\n    $term: String!\n    $productQuery: String!\n    $partsQuery: String!\n    $partsLimit: Int!\n    $startCursor: String\n  ) @inContext(country: $country, language: $language) {\n    articles: search(\n      query: $term,\n      types: [ARTICLE],\n      first: $first,\n    ) {\n      nodes {\n        ...on Article {\n          ...SearchArticle\n        }\n      }\n    }\n    pages: search(\n      query: $term,\n      types: [PAGE],\n      first: $first,\n    ) {\n      nodes {\n        ...on Page {\n          ...SearchPage\n        }\n      }\n    }\n    products: products(\n      after: $endCursor,\n      before: $startCursor,\n      first: $first,\n      last: $last,\n      query: $productQuery,\n      sortKey: RELEVANCE,\n    ) {\n      nodes {\n        ...on Product {\n          ...SearchProduct\n        }\n      }\n      pageInfo {\n        ...PageInfoFragment\n      }\n    }\n    parts: products(\n      first: $partsLimit,\n      query: $partsQuery,\n      sortKey: RELEVANCE,\n    ) {\n      nodes {\n        ...on Product {\n          ...SearchProduct\n        }\n      }\n    }\n  }\n  #graphql\n  fragment SearchProduct on Product {\n    __typename\n    handle\n    id\n    tags\n    publishedAt\n    title\n    trackingParameters\n    vendor\n    selectedOrFirstAvailableVariant(\n      selectedOptions: []\n      ignoreUnknownOptions: true\n      caseInsensitiveMatch: true\n    ) {\n      id\n      image {\n        url\n        altText\n        width\n        height\n      }\n      price {\n        amount\n        currencyCode\n      }\n      compareAtPrice {\n        amount\n        currencyCode\n      }\n      selectedOptions {\n        name\n        value\n      }\n      product {\n        handle\n        title\n      }\n    }\n  }\n\n  #graphql\n  fragment SearchPage on Page {\n     __typename\n     handle\n    id\n    title\n    trackingParameters\n  }\n\n  #graphql\n  fragment SearchArticle on Article {\n    __typename\n    handle\n    blog {\n      handle\n    }\n    id\n    title\n    trackingParameters\n  }\n\n  #graphql\n  fragment PageInfoFragment on PageInfo {\n    hasNextPage\n    hasPreviousPage\n    startCursor\n    endCursor\n  }\n\n': {
+  '#graphql\n  query RegularSearch(\n    $country: CountryCode\n    $endCursor: String\n    $first: Int\n    $language: LanguageCode\n    $last: Int\n    $term: String!\n    $productQuery: String!\n    $partsQuery: String!\n    $partsLimit: Int!\n    $startCursor: String\n  ) @inContext(country: $country, language: $language) {\n    articles: search(\n      query: $term,\n      types: [ARTICLE],\n      first: $first,\n    ) {\n      nodes {\n        ...on Article {\n          ...SearchArticle\n        }\n      }\n    }\n    pages: search(\n      query: $term,\n      types: [PAGE],\n      first: $first,\n    ) {\n      nodes {\n        ...on Page {\n          ...SearchPage\n        }\n      }\n    }\n    products: products(\n      after: $endCursor,\n      before: $startCursor,\n      first: $first,\n      last: $last,\n      query: $productQuery,\n      sortKey: RELEVANCE,\n    ) {\n      nodes {\n        ...on Product {\n          ...SearchProduct\n        }\n      }\n      pageInfo {\n        ...PageInfoFragment\n      }\n    }\n    parts: products(\n      first: $partsLimit,\n      query: $partsQuery,\n      sortKey: RELEVANCE,\n    ) {\n      nodes {\n        ...on Product {\n          ...SearchProduct\n        }\n      }\n    }\n  }\n  #graphql\n  fragment SearchProduct on Product {\n    __typename\n    handle\n    id\n    tags\n    publishedAt\n    title\n    trackingParameters\n    vendor\n    priceRange {\n      minVariantPrice {\n        amount\n        currencyCode\n      }\n      maxVariantPrice {\n        amount\n        currencyCode\n      }\n    }\n    selectedOrFirstAvailableVariant(\n      selectedOptions: []\n      ignoreUnknownOptions: true\n      caseInsensitiveMatch: true\n    ) {\n      id\n      image {\n        url\n        altText\n        width\n        height\n      }\n      price {\n        amount\n        currencyCode\n      }\n      compareAtPrice {\n        amount\n        currencyCode\n      }\n      selectedOptions {\n        name\n        value\n      }\n      product {\n        handle\n        title\n      }\n    }\n  }\n\n  #graphql\n  fragment SearchPage on Page {\n     __typename\n     handle\n    id\n    title\n    trackingParameters\n  }\n\n  #graphql\n  fragment SearchArticle on Article {\n    __typename\n    handle\n    blog {\n      handle\n    }\n    id\n    title\n    trackingParameters\n  }\n\n  #graphql\n  fragment PageInfoFragment on PageInfo {\n    hasNextPage\n    hasPreviousPage\n    startCursor\n    endCursor\n  }\n\n': {
     return: RegularSearchQuery;
     variables: RegularSearchQueryVariables;
   };
@@ -2334,7 +2526,7 @@ interface GeneratedQueryTypes {
     return: SearchPartNamesQuery;
     variables: SearchPartNamesQueryVariables;
   };
-  '#graphql\n  query PredictiveSearch(\n    $country: CountryCode\n    $language: LanguageCode\n    $limit: Int!\n    $limitScope: PredictiveSearchLimitScope!\n    $term: String!\n    $productQuery: String!\n    $types: [PredictiveSearchType!]\n  ) @inContext(country: $country, language: $language) {\n    predictiveSearch(\n      limit: $limit,\n      limitScope: $limitScope,\n      query: $term,\n      types: $types,\n    ) {\n      articles {\n        ...PredictiveArticle\n      }\n      collections {\n        ...PredictiveCollection\n      }\n      pages {\n        ...PredictivePage\n      }\n      products {\n        ...PredictiveProduct\n      }\n      queries {\n        ...PredictiveQuery\n      }\n    }\n    scopedProducts: products(first: $limit, query: $productQuery, sortKey: RELEVANCE) {\n      nodes {\n        ...PredictiveProduct\n      }\n    }\n  }\n  #graphql\n  fragment PredictiveArticle on Article {\n    __typename\n    id\n    title\n    handle\n    blog {\n      handle\n    }\n    image {\n      url\n      altText\n      width\n      height\n    }\n    trackingParameters\n  }\n\n  #graphql\n  fragment PredictiveCollection on Collection {\n    __typename\n    id\n    title\n    handle\n    image {\n      url\n      altText\n      width\n      height\n    }\n    trackingParameters\n  }\n\n  #graphql\n  fragment PredictivePage on Page {\n    __typename\n    id\n    title\n    handle\n    trackingParameters\n  }\n\n  #graphql\n  fragment PredictiveProduct on Product {\n    __typename\n    id\n    tags\n    title\n    handle\n    trackingParameters\n    selectedOrFirstAvailableVariant(\n      selectedOptions: []\n      ignoreUnknownOptions: true\n      caseInsensitiveMatch: true\n    ) {\n      id\n      image {\n        url\n        altText\n        width\n        height\n      }\n      price {\n        amount\n        currencyCode\n      }\n    }\n  }\n\n  #graphql\n  fragment PredictiveQuery on SearchQuerySuggestion {\n    __typename\n    text\n    styledText\n    trackingParameters\n  }\n\n': {
+  '#graphql\n  query PredictiveSearch(\n    $country: CountryCode\n    $language: LanguageCode\n    $limit: Int!\n    $limitScope: PredictiveSearchLimitScope!\n    $term: String!\n    $productQuery: String!\n    $types: [PredictiveSearchType!]\n  ) @inContext(country: $country, language: $language) {\n    predictiveSearch(\n      limit: $limit,\n      limitScope: $limitScope,\n      query: $term,\n      types: $types,\n    ) {\n      articles {\n        ...PredictiveArticle\n      }\n      collections {\n        ...PredictiveCollection\n      }\n      pages {\n        ...PredictivePage\n      }\n      products {\n        ...PredictiveProduct\n      }\n      queries {\n        ...PredictiveQuery\n      }\n    }\n    scopedProducts: products(first: $limit, query: $productQuery, sortKey: RELEVANCE) {\n      nodes {\n        ...PredictiveProduct\n      }\n    }\n  }\n  #graphql\n  fragment PredictiveArticle on Article {\n    __typename\n    id\n    title\n    handle\n    blog {\n      handle\n    }\n    image {\n      url\n      altText\n      width\n      height\n    }\n    trackingParameters\n  }\n\n  #graphql\n  fragment PredictiveCollection on Collection {\n    __typename\n    id\n    title\n    handle\n    image {\n      url\n      altText\n      width\n      height\n    }\n    trackingParameters\n  }\n\n  #graphql\n  fragment PredictivePage on Page {\n    __typename\n    id\n    title\n    handle\n    trackingParameters\n  }\n\n  #graphql\n  fragment PredictiveProduct on Product {\n    __typename\n    id\n    tags\n    title\n    handle\n    trackingParameters\n    priceRange {\n      minVariantPrice {\n        amount\n        currencyCode\n      }\n      maxVariantPrice {\n        amount\n        currencyCode\n      }\n    }\n    selectedOrFirstAvailableVariant(\n      selectedOptions: []\n      ignoreUnknownOptions: true\n      caseInsensitiveMatch: true\n    ) {\n      id\n      image {\n        url\n        altText\n        width\n        height\n      }\n      price {\n        amount\n        currencyCode\n      }\n    }\n  }\n\n  #graphql\n  fragment PredictiveQuery on SearchQuerySuggestion {\n    __typename\n    text\n    styledText\n    trackingParameters\n  }\n\n': {
     return: PredictiveSearchQuery;
     variables: PredictiveSearchQueryVariables;
   };
