@@ -52,6 +52,15 @@ export interface FeedProduct {
   googleProductCategory?: string;
 }
 
+/**
+ * Label of the Merchant Center return policy for items that cannot be returned
+ * (owner 2026-12-27): the policy for "used-no-returns" has to exist there. A
+ * label it does not know falls back to the default policy (Google answer/14994078).
+ * The test is the one of the product page's structured data (offerPolicies:
+ * condition New = 14 days, any other condition = no returns).
+ */
+export const NO_RETURNS_LABEL = 'used-no-returns';
+
 export interface FeedChannel {
   title: string;
   /** Production origin, e.g. https://tokyospinvault.com (no trailing /). */
@@ -164,6 +173,9 @@ function buildItem(
     tag('g:price', price),
     salePrice ? tag('g:sale_price', salePrice) : '',
     tag('g:condition', p.condition ?? ''),
+    p.condition === 'used'
+      ? tag('g:return_policy_label', NO_RETURNS_LABEL)
+      : '',
     brand ? tag('g:brand', brand) : '',
     gtin ? tag('g:gtin', gtin) : tag('g:identifier_exists', 'no'),
     p.googleProductCategory
