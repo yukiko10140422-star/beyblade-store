@@ -79,7 +79,10 @@ export function CartMain({layout, cart: originalCart}: CartMainProps) {
       </div>
       {cartHasItems && layout === 'aside' && (
         <div className="border-t border-vault-700 pt-3">
-          <CartCheckoutActions checkoutUrl={cart?.checkoutUrl} />
+          <CartCheckoutActions
+            checkoutUrl={cart?.checkoutUrl}
+            cost={cart?.cost}
+          />
         </div>
       )}
     </section>

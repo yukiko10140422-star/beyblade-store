@@ -12,7 +12,9 @@ import {
   expressRegionFor,
   PARTS_DISCOUNT,
   orderTotalAfterDiscounts,
+  type CartCostLike,
   ukCartNotice,
+  usDutyCartNotice,
 } from '~/lib/shipping';
 import type {CurrencyCode} from '@shopify/hydrogen/storefront-api-types';
 import type {CartApiQueryFragment} from 'storefrontapi.generated';
@@ -135,7 +137,10 @@ export function CartSummary({cart, layout}: CartSummaryProps) {
         giftCardInputId={giftCardInputId}
       />
       {layout === 'page' && (
-        <CartCheckoutActions checkoutUrl={cart?.checkoutUrl} />
+        <CartCheckoutActions
+          checkoutUrl={cart?.checkoutUrl}
+          cost={cart?.cost}
+        />
       )}
     </div>
   );
@@ -157,10 +162,26 @@ function Fact({label, children}: {label: string; children: React.ReactNode}) {
   );
 }
 
-export function CartCheckoutActions({checkoutUrl}: {checkoutUrl?: string}) {
+export function CartCheckoutActions({
+  checkoutUrl,
+  cost,
+}: {
+  checkoutUrl?: string;
+  cost?: CartCostLike | null;
+}) {
+  const root = useRouteLoaderData<{buyerCountry?: string | null}>('root');
   if (!checkoutUrl) return null;
+  const dutyNotice = usDutyCartNotice(root?.buyerCountry, cost);
   return (
     <div>
+      {dutyNotice && (
+        <p
+          role="note"
+          className="mb-2 mt-0 rounded-[4px] border border-[#8F897D] bg-white px-3 py-2 text-center text-sm font-semibold text-chrome-200"
+        >
+          {dutyNotice}
+        </p>
+      )}
       <a
         href={checkoutUrl}
         target="_self"

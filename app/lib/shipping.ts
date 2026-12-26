@@ -394,6 +394,19 @@ export function ukCartNotice(
   return `UK orders start at £${UK_MIN_ORDER_GBP} (order total after discounts). Your order is £${amount.toFixed(2)} — add £${left} more to see shipping options at checkout.`;
 }
 
+/**
+ * Right above the checkout button when this cart's US import duty is the
+ * buyer's (US_DUTY_LIMIT_USD), so nobody reaches checkout without seeing it.
+ * null for every other cart.
+ */
+export function usDutyCartNotice(
+  country: string | null | undefined,
+  cost: CartCostLike | null | undefined,
+): string | null {
+  const [line] = dutiesLinesFor(country, orderTotalAfterDiscounts(cost)) ?? [];
+  return line === DUTIES.usOver ? DUTIES.usOver : null;
+}
+
 /** Show the UK minimum-order notice for this cart? (display only) */
 export function showUkCartNotice(
   country: string | null | undefined,
