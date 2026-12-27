@@ -148,10 +148,55 @@ export function DeliveryBox({
             : s?.around && ` Estimated delivery: ${s.around}.`}
         </Row>
       )}
+      {/* Express stays visible, not folded (site report 2026-12-27 #3; the other stores show it too). */}
+      {EXPRESS_OPTIONS.length > 0 && (
+        <ul className="m-0 flex list-none flex-col gap-1 p-0 pl-[30px]">
+          {EXPRESS_OPTIONS.filter(
+            // Priority handling is packed within its own days: named only when
+            // that is sooner than this item ships anyway.
+            (o) =>
+              o.handling === 'item' ||
+              (!preOrder &&
+                estimate.handlingDays != null &&
+                estimate.handlingDays > o.handling),
+          ).map((o) => {
+            const days = preOrder
+              ? null
+              : optionHandlingDays(o, estimate.handlingDays);
+            const around = preOrder
+              ? null
+              : arrivalAround(days, estimate.emsTransitDays);
+            const carrier =
+              estimate.express?.carrierLabel ?? SHIPPING_METHODS.ems.label;
+            return (
+              <li key={o.label}>
+                <b className="font-semibold text-chrome-200">{o.label}</b> (
+                {carrier}):{' '}
+                {expressFromText(
+                  o,
+                  estimate.express ? estimate.countryCode : null,
+                )}
+                {estimate.express
+                  ? ` to ${estimate.destination}`
+                  : ', depending on destination'}
+                {days != null &&
+                  (o.handling === 'item'
+                    ? `, ships within ${days} business days`
+                    : `, ships within ${days} business days instead of ${estimate.handlingDays}`)}
+                {around ? `, estimated delivery ${around}` : ''}.
+              </li>
+            );
+          })}
+          <li className="text-chrome-400">
+            Exact price at checkout (depends on destination and parcel weight).
+          </li>
+          <ExpressUpgradeNote />
+        </ul>
+      )}
       <DutiesRow price={price} />
       <details className="group rounded-[4px] border border-vault-700 bg-white">
         <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3 px-3 text-sm font-semibold text-holo-500 [&::-webkit-details-marker]:hidden">
-          Express, other countries and shipping details
+          Other countries and shipping details
           <span aria-hidden="true" className="transition-transform group-open:rotate-180">
             &#9662;
           </span>
@@ -186,50 +231,6 @@ export function DeliveryBox({
                 )}
               </span>
             </Row>
-          )}
-          {EXPRESS_OPTIONS.length > 0 && (
-            <ul className="m-0 flex list-none flex-col gap-1 p-0 pl-[30px]">
-              {EXPRESS_OPTIONS.filter(
-                // Priority handling is packed within its own days: named only when
-                // that is sooner than this item ships anyway.
-                (o) =>
-                  o.handling === 'item' ||
-                  (!preOrder &&
-                    estimate.handlingDays != null &&
-                    estimate.handlingDays > o.handling),
-              ).map((o) => {
-                const days = preOrder
-                  ? null
-                  : optionHandlingDays(o, estimate.handlingDays);
-                const around = preOrder
-                  ? null
-                  : arrivalAround(days, estimate.emsTransitDays);
-                const carrier =
-                  estimate.express?.carrierLabel ?? SHIPPING_METHODS.ems.label;
-                return (
-                  <li key={o.label}>
-                    <b className="font-semibold text-chrome-200">{o.label}</b> (
-                    {carrier}):{' '}
-                    {expressFromText(
-                      o,
-                      estimate.express ? estimate.countryCode : null,
-                    )}
-                    {estimate.express
-                      ? ` to ${estimate.destination}`
-                      : ', depending on destination'}
-                    {days != null &&
-                      (o.handling === 'item'
-                        ? `, ships within ${days} business days`
-                        : `, ships within ${days} business days instead of ${estimate.handlingDays}`)}
-                    {around ? `, estimated delivery ${around}` : ''}.
-                  </li>
-                );
-              })}
-              <li className="text-chrome-400">
-                Exact price at checkout (depends on destination and parcel weight).
-              </li>
-              <ExpressUpgradeNote />
-            </ul>
           )}
           <Row icon={<ReturnIcon />}>
             <span>
