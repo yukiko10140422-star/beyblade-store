@@ -1,19 +1,18 @@
 /**
  * Pre-order wording (owner 2026-12-26). The release date comes from the
  * product (`custom.expected_ship_date`), the shipping time only from the
- * sentence in the product's own description ("Pre-orders ship …"). Nothing is
- * worked out from the dispatch days: those count from today.
- * No imports, so `node --test` can load it.
+ * sentence in the product's own description ("Pre-orders ship …") and the day
+ * in `custom.ships_by` (~/lib/pre-order-state, also used by the structured data
+ * and the feed; it wins over the sentence). Nothing is worked out from the dispatch days: those count from
+ * today.
  */
+import {shipsByDay} from './pre-order-state';
+
+export {japanDay} from './pre-order-state';
 
 /** Asked to the owner 2026-12-26: kept as is. The one place to change them. */
 export const PREORDER_BUTTON = 'Pre-order now';
 export const PREORDER_LABEL = 'Pre-order';
-
-/** YYYY-MM-DD of `now` in Japan. */
-export function japanDay(now: number): string {
-  return new Date(now + 9 * 3_600_000).toISOString().slice(0, 10);
-}
 
 const DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
 
@@ -55,6 +54,45 @@ export function shipsSentence(
   return `Pre-orders ship ${m[1].replace(/^from our shop /i, '').trim()}.`;
 }
 
+/** Said when no day can be named. */
+const SHIPS_WHEN_HERE = 'Pre-orders ship after the item arrives at our shop.';
+
+/**
+ * The shipping sentence from `custom.ships_by`: the day, or, once that day has
+ * passed, no day at all. null when the field is empty (then the description's
+ * own sentence is used).
+ */
+export function shipsText(
+  shipsBy: string | null | undefined,
+  today: string,
+): string | null {
+  if (!shipsBy?.trim()) return null;
+  const day = shipsByDay(shipsBy, today);
+  if (!day) return SHIPS_WHEN_HERE;
+  const long = new Date(`${day}T00:00:00Z`).toLocaleDateString('en-US', {
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+  return `Pre-orders ship by ${long}.`;
+}
+
+/**
+ * The description with its "Pre-orders ship …" sentences saying the same as the
+ * box above the button, also after the day has passed (owner 2026-12-27).
+ */
+export function freshDescription(
+  html: string,
+  shipsBy: string | null | undefined,
+  today: string,
+): string {
+  const text = shipsText(shipsBy, today);
+  return text
+    ? html.replace(/\bPre-orders ship [^.<>]{3,90}\./gi, () => text)
+    : html;
+}
+
 /** Tile line under the price. */
 export function preOrderCardLine(
   value: string | null | undefined,
@@ -71,17 +109,20 @@ export function preOrderCardLine(
 export function preOrderText({
   releaseDate,
   description,
+  shipsBy,
   today,
 }: {
   releaseDate: string | null | undefined;
   description: string | null | undefined;
+  /** `custom.ships_by`. */
+  shipsBy?: string | null;
   today: string;
 }): {heading: string; ships: string} {
-  const ships = shipsSentence(description);
+  const ships = shipsText(shipsBy, today) ?? shipsSentence(description);
   if (isReleased(releaseDate, today)) {
     return {
       heading: 'Released in Japan',
-      ships: ships ?? 'Pre-orders ship after the item arrives at our shop.',
+      ships: ships ?? SHIPS_WHEN_HERE,
     };
   }
   return {
