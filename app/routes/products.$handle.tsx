@@ -19,6 +19,7 @@ import {
 import type {RootLoader} from '~/root';
 import {Suspense} from 'react';
 import type {Route} from './+types/products.$handle';
+import {withoutOnlyVersion} from '~/lib/only-version';
 import {
   japanDay,
   offerAvailability,
@@ -49,7 +50,7 @@ import {
 } from '~/components/PartPicker';
 import {splitPartName} from '~/lib/part-groups';
 import {partPageNote} from '~/lib/part-fit';
-import {preOrderText} from '~/lib/pre-order';
+import {freshDescription, preOrderText} from '~/lib/pre-order';
 import {StickyAtcBar} from '~/components/StickyAtcBar';
 import {useOptionChoice} from '~/lib/option-choice';
 import {ProductCard} from '~/components/ProductCard';
@@ -319,6 +320,10 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
   const {handle} = params;
   const {storefront} = context;
 
+  // Old addresses with ?Title=Default+Title go to the plain one.
+  const plain = withoutOnlyVersion(request.url);
+  if (plain) throw redirect(plain, 301);
+
   if (!handle) {
     throw new Error('Expected product handle to be defined');
   }
@@ -386,10 +391,17 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
   const partChosen =
     !!asked && !!shown && asked.trim().toLowerCase() === shown.toLowerCase();
 
+  const japanToday = japanDay(campaignNow(request));
+  const fresh = (text: string) =>
+    freshDescription(text, product.shipsBy?.value, japanToday);
   return {
-    product,
+    product: {
+      ...product,
+      description: fresh(product.description),
+      descriptionHtml: fresh(product.descriptionHtml),
+    },
     // Today in Japan: a pre-order changes on its release day.
-    japanToday: japanDay(campaignNow(request)),
+    japanToday,
     shelf,
     campaignCode,
     partLabel: partDef?.label ?? null,
@@ -599,7 +611,11 @@ export default function Product() {
             </p>
           )}
 
-          <div data-primary-atc>
+          {/* data-ships-by: read by nexsus scripts/shopify/after-listing-check.mjs --preorders. */}
+          <div
+            data-primary-atc
+            data-ships-by={isPreOrder ? (product.shipsBy?.value ?? 'none') : undefined}
+          >
             <Suspense
               fallback={
                 <ProductForm

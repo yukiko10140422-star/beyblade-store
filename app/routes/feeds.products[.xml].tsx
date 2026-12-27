@@ -1,5 +1,6 @@
 import type {Route} from './+types/feeds.products[.xml]';
 import {campaignNow} from '~/lib/campaign';
+import {freshDescription} from '~/lib/pre-order';
 import {japanDay, preOrderState} from '~/lib/pre-order-state';
 import {htmlToPlainText} from '~/lib/plain-text';
 import {SITE_URL} from '~/lib/constants';
@@ -113,7 +114,9 @@ function toFeedProduct(p: FeedProductNode, today: string): FeedProduct {
     handle: p.handle,
     title: p.title,
     // Shopify の description はタグを消しただけで段落の切れ目がつながる → HTML から作る (2026-11-26)
-    description: htmlToPlainText(p.descriptionHtml),
+    description: htmlToPlainText(
+      freshDescription(p.descriptionHtml ?? '', p.shipsBy?.value, today),
+    ),
     vendor: p.vendor,
     images: p.images.nodes.map((i) => i.url),
     variants: p.variants.nodes,

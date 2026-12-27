@@ -3,7 +3,7 @@
  * product (`custom.expected_ship_date`), the shipping time only from the
  * sentence in the product's own description ("Pre-orders ship …") and the day
  * in `custom.ships_by` (~/lib/pre-order-state, also used by the structured data
- * and the feed). Nothing is worked out from the dispatch days: those count from
+ * and the feed; it wins over the sentence). Nothing is worked out from the dispatch days: those count from
  * today.
  */
 import {shipsByDay} from './pre-order-state';
@@ -54,6 +54,45 @@ export function shipsSentence(
   return `Pre-orders ship ${m[1].replace(/^from our shop /i, '').trim()}.`;
 }
 
+/** Said when no day can be named. */
+const SHIPS_WHEN_HERE = 'Pre-orders ship after the item arrives at our shop.';
+
+/**
+ * The shipping sentence from `custom.ships_by`: the day, or, once that day has
+ * passed, no day at all. null when the field is empty (then the description's
+ * own sentence is used).
+ */
+export function shipsText(
+  shipsBy: string | null | undefined,
+  today: string,
+): string | null {
+  if (!shipsBy?.trim()) return null;
+  const day = shipsByDay(shipsBy, today);
+  if (!day) return SHIPS_WHEN_HERE;
+  const long = new Date(`${day}T00:00:00Z`).toLocaleDateString('en-US', {
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+  return `Pre-orders ship by ${long}.`;
+}
+
+/**
+ * The description with its "Pre-orders ship …" sentences saying the same as the
+ * box above the button, also after the day has passed (owner 2026-12-27).
+ */
+export function freshDescription(
+  html: string,
+  shipsBy: string | null | undefined,
+  today: string,
+): string {
+  const text = shipsText(shipsBy, today);
+  return text
+    ? html.replace(/\bPre-orders ship [^.<>]{3,90}\./gi, () => text)
+    : html;
+}
+
 /** Tile line under the price. */
 export function preOrderCardLine(
   value: string | null | undefined,
@@ -79,18 +118,11 @@ export function preOrderText({
   shipsBy?: string | null;
   today: string;
 }): {heading: string; ships: string} {
-  const said = shipsSentence(description);
-  const by = releaseDay(shipsByDay(shipsBy, today));
-  // "Pre-orders ship in early January 2027 (by Jan 10, 2027)."
-  const ships = by
-    ? said
-      ? `${said.replace(/\.$/, '')} (by ${by}).`
-      : `Pre-orders ship by ${by}.`
-    : said;
+  const ships = shipsText(shipsBy, today) ?? shipsSentence(description);
   if (isReleased(releaseDate, today)) {
     return {
       heading: 'Released in Japan',
-      ships: ships ?? 'Pre-orders ship after the item arrives at our shop.',
+      ships: ships ?? SHIPS_WHEN_HERE,
     };
   }
   return {
