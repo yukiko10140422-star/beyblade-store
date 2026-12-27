@@ -5,6 +5,7 @@ import {ARTICLE_UPDATED} from '~/lib/article-guides';
 import {
   PARTS_BUILDER,
   SPIN_BLOG_HANDLES,
+  blogPath,
   SPIN_PAGE_HANDLES,
   SPIN_PAGE_REDIRECTS,
 } from '~/lib/site';
@@ -143,7 +144,7 @@ async function fetchBlogUrls(
 ): Promise<SitemapUrl[]> {
   const out: SitemapUrl[] = [];
   for (const blogHandle of SPIN_BLOG_HANDLES) {
-    const base = `${origin}/blogs/${encodeURIComponent(blogHandle)}`;
+    const base = `${origin}/blogs/${blogPath(blogHandle)}`;
     const articles: SitemapUrl[] = [];
     let after: string | null = null;
     let found = false;

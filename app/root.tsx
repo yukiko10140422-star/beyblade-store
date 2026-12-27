@@ -1,6 +1,8 @@
 import {loadShelfCounts} from '~/lib/shelf-counts';
 import {partsBuilderReady} from '~/lib/parts-builder';
 import {detectedCountry} from '~/lib/buyer-country';
+import {growthFlags} from '~/lib/growth';
+import {GrowthMount} from '~/components/growth/GrowthMount';
 import {CHECKOUT_DOMAIN_FALLBACK} from '~/lib/shipping';
 import {Analytics, getShopAnalytics, useNonce} from '@shopify/hydrogen';
 import {
@@ -106,6 +108,8 @@ export async function loader(args: Route.LoaderArgs) {
     }),
     // The buyer's country only when actually known (cookie / Oxygen geo).
     buyerCountry: detectedCountry(args.request),
+    // Signup / mystery popup switches (no secrets), growth-1227.
+    growth: growthFlags(env, detectedCountry(args.request), args.request.url),
     // Christmas & New Year campaign: 0 once it is over (checked per request).
     campaignMsLeft: campaignMsLeft(args.request),
     // Today in Japan: pre-order texts change on the release day.
@@ -290,6 +294,7 @@ export default function App() {
       <PageLayout {...data}>
         <Outlet />
       </PageLayout>
+      <GrowthMount growth={data.growth} />
     </Analytics.Provider>
   );
 }

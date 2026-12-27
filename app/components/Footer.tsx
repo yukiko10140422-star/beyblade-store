@@ -2,6 +2,7 @@ import {NavLink} from 'react-router';
 import type {FooterQuery, HeaderQuery} from 'storefrontapi.generated';
 import {PaymentMethods} from '~/components/PaymentMethods';
 import {CountryPicker} from '~/components/CountryPicker';
+import {FooterGrowth} from '~/components/growth/FooterGrowth';
 import {
   COMPANY,
   EBAY_RECORD,
@@ -40,7 +41,7 @@ export function Footer({header}: FooterProps) {
           <FooterLink to="/shipping">Shipping</FooterLink>
           <FooterLink to="/returns">Returns</FooterLink>
           <FooterLink to="/faq">FAQ</FooterLink>
-          <FooterLink to="/blogs/ニュース">Beyblade Guides</FooterLink>
+          <FooterLink to="/blogs/news">Beyblade Guides</FooterLink>
           <FooterLink to="/contact">Contact</FooterLink>
           <li>
             <a
@@ -93,6 +94,7 @@ export function Footer({header}: FooterProps) {
           ))}
         </FooterColumn>
       </div>
+      <FooterGrowth />
       <div className="mx-auto flex max-w-[1200px] flex-col gap-3 border-t border-vault-700 px-4 py-4 text-[12.5px] text-chrome-400 md:flex-row md:items-center md:justify-between md:px-10">
         <span>
           {COMPANY.displayName} · {COMPANY.city} · Corporate number{' '}

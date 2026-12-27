@@ -1,12 +1,15 @@
 import {useEffect, useMemo, useRef, useState} from 'react';
-import {Link, useFetcher, useLoaderData} from 'react-router';
+import {Link, redirect, useFetcher, useLoaderData} from 'react-router';
 import type {Route} from './+types/blogs.$blogHandle.$articleHandle';
 import {Image} from '@shopify/hydrogen';
 import {SITE_URL} from '~/lib/constants';
 import {redirectIfHandleIsLocalized} from '~/lib/redirect';
 import {
   SITE,
+  blogHandleFromPath,
   blogLabel,
+  blogMovedTo,
+  blogPath,
   isOwnBlog,
   isOwnProduct,
   normalizeHandle,
@@ -51,7 +54,7 @@ export const meta: Route.MetaFunction = ({data}) => {
   if (!article) return [{title: `Not found | ${SITE.name}`}];
   const title = `${article.seo?.title?.trim() || article.title} | ${SITE.name}`;
   const description = article.seo?.description?.trim() || '';
-  const url = `${SITE_URL}/blogs/${encodeURIComponent(data.blogHandle)}/${encodeURIComponent(article.handle)}`;
+  const url = `${SITE_URL}/blogs/${blogPath(data.blogHandle)}/${encodeURIComponent(article.handle)}`;
   const image = data.shareImage;
   return [
     {title},
@@ -85,7 +88,7 @@ export const meta: Route.MetaFunction = ({data}) => {
       siteName: SITE.name,
       siteUrl: SITE_URL,
       blogTitle: data.blogTitle,
-      blogUrl: `${SITE_URL}/blogs/${encodeURIComponent(data.blogHandle)}`,
+      blogUrl: `${SITE_URL}/blogs/${blogPath(data.blogHandle)}`,
     }),
   ];
 };
@@ -95,7 +98,10 @@ export async function loader(args: Route.LoaderArgs) {
 }
 
 async function loadCriticalData({context, request, params}: Route.LoaderArgs) {
-  const blogHandle = normalizeHandle(params.blogHandle);
+  // Old Japanese blog URL → English one (301), see BLOG_PATHS in site.ts.
+  const moved = blogMovedTo(request);
+  if (moved) throw redirect(moved, 301);
+  const blogHandle = blogHandleFromPath(params.blogHandle);
   const articleHandle = normalizeHandle(params.articleHandle);
 
   // Shared store: only Spin's own blogs (allowlist in site.ts).
@@ -271,7 +277,7 @@ function GuideArticle({
             </Link>
             {' / '}
             <Link
-              to={`/blogs/${encodeURIComponent(blogHandle)}`}
+              to={`/blogs/${blogPath(blogHandle)}`}
               prefetch="intent"
             >
               {blogTitle}

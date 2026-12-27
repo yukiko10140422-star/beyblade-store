@@ -3,7 +3,7 @@ import {hasPriceRange} from '~/lib/card-labels';
 import {Image, Money, Pagination} from '@shopify/hydrogen';
 import {urlWithTrackingParams, type RegularSearchReturn} from '~/lib/search';
 import {SearchIcon24} from '~/components/icons';
-import {PART_SHELF_LINKS, PARTS_BUILDER} from '~/lib/site';
+import {PART_SHELF_LINKS, PARTS_BUILDER, blogPath} from '~/lib/site';
 
 type SearchItems = RegularSearchReturn['result']['items'];
 type PartialSearchResult<ItemType extends keyof SearchItems> = Pick<
@@ -50,7 +50,7 @@ function SearchResultsArticles({
       <div className="space-y-2">
         {articles?.nodes?.map((article) => {
           const articleUrl = urlWithTrackingParams({
-            baseUrl: `/blogs/${encodeURIComponent(article.blog.handle)}/${encodeURIComponent(article.handle)}`,
+            baseUrl: `/blogs/${blogPath(article.blog.handle)}/${encodeURIComponent(article.handle)}`,
             trackingParams: article.trackingParameters,
             term,
           });

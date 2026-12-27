@@ -2,6 +2,7 @@ import {Link, useFetcher, type Fetcher} from 'react-router';
 import {hasPriceRange} from '~/lib/card-labels';
 import {Image, Money} from '@shopify/hydrogen';
 import React, {useRef, useEffect} from 'react';
+import {blogPath} from '~/lib/site';
 import {
   getEmptyPredictiveSearchResult,
   urlWithTrackingParams,
@@ -97,7 +98,7 @@ function SearchResultsPredictiveArticles({
       <ul className="space-y-1">
         {articles.map((article) => {
           const articleUrl = urlWithTrackingParams({
-            baseUrl: `/blogs/${encodeURIComponent(article.blog.handle)}/${encodeURIComponent(article.handle)}`,
+            baseUrl: `/blogs/${blogPath(article.blog.handle)}/${encodeURIComponent(article.handle)}`,
             trackingParams: article.trackingParameters,
             term: term.current ?? '',
           });

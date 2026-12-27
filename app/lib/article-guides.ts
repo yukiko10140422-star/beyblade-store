@@ -1,4 +1,4 @@
-import {SCOPE_QUERY} from '~/lib/site';
+import {SCOPE_QUERY, blogPath} from '~/lib/site';
 
 /**
  * Which products, shelf links and related guides each article shows
@@ -49,7 +49,7 @@ export const ARTICLE_UPDATED: Readonly<Record<string, string>> = {
 };
 
 export function articleHref(handle: string): string {
-  return `/blogs/${encodeURIComponent(GUIDE_BLOG)}/${handle}`;
+  return `/blogs/${blogPath(GUIDE_BLOG)}/${handle}`;
 }
 
 export const ARTICLE_GUIDES: Readonly<Record<string, ArticleGuide>> = {

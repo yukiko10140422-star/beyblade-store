@@ -4,7 +4,7 @@ import {getPaginationVariables} from '@shopify/hydrogen';
 import {PaginatedResourceSection} from '~/components/PaginatedResourceSection';
 import type {BlogsQuery} from 'storefrontapi.generated';
 import {Breadcrumbs} from '~/components/Breadcrumbs';
-import {SITE, blogLabel, isOwnBlog, normalizeHandle} from '~/lib/site';
+import {SITE, blogLabel, blogPath, isOwnBlog, normalizeHandle} from '~/lib/site';
 
 type BlogNode = BlogsQuery['blogs']['nodes'][0];
 
@@ -76,7 +76,7 @@ export default function Blogs() {
             <Link
               key={blog.handle}
               prefetch="intent"
-              to={`/blogs/${encodeURIComponent(blog.handle)}`}
+              to={`/blogs/${blogPath(blog.handle)}`}
               className="surface-vault block rounded-[4px] p-5 transition-colors hover:border-chrome-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-holo-500"
             >
               <h2 className="m-0 text-base font-bold text-chrome-200">

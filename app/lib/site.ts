@@ -79,6 +79,44 @@ export function blogLabel(handle: string, fallback: string): string {
 }
 
 /**
+ * English URL segment for a blog whose Shopify handle is not ASCII
+ * (2026-12-27 brief: /blogs/ニュース → /blogs/news). The Shopify handle is
+ * unchanged (queries keep using it); the old URLs answer 301 to the new ones
+ * (blogMovedTo), articles included. Add a pair here to move another blog.
+ */
+export const BLOG_PATHS: Readonly<Record<string, string>> = {
+  ニュース: 'news',
+};
+
+/** URL segment to link to for a blog handle (encode-safe). */
+export function blogPath(handle: string | null | undefined): string {
+  const h = normalizeHandle(handle);
+  return encodeURIComponent(BLOG_PATHS[h] ?? h);
+}
+
+/** Shopify blog handle for a URL segment (/blogs/news → ニュース). */
+export function blogHandleFromPath(segment: string | null | undefined): string {
+  const s = normalizeHandle(segment);
+  const hit = Object.entries(BLOG_PATHS).find(([, p]) => p === s);
+  return hit ? hit[0] : s;
+}
+
+/**
+ * The new URL (path + query) when the request used a blog's old handle in
+ * the path, else null. Callers answer 301.
+ */
+export function blogMovedTo(request: Request): string | null {
+  const url = new URL(request.url);
+  const parts = url.pathname.split('/');
+  const i = parts.indexOf('blogs');
+  if (i < 0 || i + 1 >= parts.length) return null;
+  const to = BLOG_PATHS[normalizeHandle(parts[i + 1])];
+  if (!to) return null;
+  parts[i + 1] = to;
+  return parts.join('/') + url.search;
+}
+
+/**
  * Old Shopify pages whose text predates the site (e.g. contact page with
  * support@tokyospinvault.com and "24 hours"): sent to the site's own pages,
  * which hold the current facts (contact = /contact, info@xon-corp.com).

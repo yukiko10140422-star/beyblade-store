@@ -27,6 +27,7 @@
 import {getDeliveryEstimate} from './delivery-estimate';
 import {FREE_STANDARD_COUNTRIES, RETURNS, SHIP_TO_COUNTRIES} from './shipping';
 import {COMPANY, CONTACT_EMAIL, CONTACT_PHONE, EBAY_RECORD, SITE} from './site';
+import {socialProfileUrls} from './growth';
 
 const NEW_CONDITION = 'https://schema.org/NewCondition';
 const USED_CONDITION = 'https://schema.org/UsedCondition';
@@ -241,7 +242,7 @@ export function organizationJsonLd(siteUrl: string, logo?: string) {
       email: CONTACT_EMAIL,
       telephone: CONTACT_PHONE.schema,
     },
-    sameAs: [EBAY_RECORD.url],
+    sameAs: [EBAY_RECORD.url, ...socialProfileUrls()],
     hasMerchantReturnPolicy: merchantReturnPolicy(siteUrl),
   };
 }

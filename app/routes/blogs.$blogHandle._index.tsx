@@ -1,4 +1,4 @@
-import {Link, useLoaderData} from 'react-router';
+import {Link, redirect, useLoaderData} from 'react-router';
 import type {Route} from './+types/blogs.$blogHandle._index';
 import {getPaginationVariables} from '@shopify/hydrogen';
 import type {ArticleItemFragment} from 'storefrontapi.generated';
@@ -7,7 +7,15 @@ import {PaginatedResourceSection} from '~/components/PaginatedResourceSection';
 import {SITE_URL} from '~/lib/constants';
 import {ARTICLE_UPDATED} from '~/lib/article-guides';
 import {redirectIfHandleIsLocalized} from '~/lib/redirect';
-import {SITE, blogLabel, isOwnBlog, normalizeHandle} from '~/lib/site';
+import {
+  SITE,
+  blogHandleFromPath,
+  blogLabel,
+  blogMovedTo,
+  blogPath,
+  isOwnBlog,
+  normalizeHandle,
+} from '~/lib/site';
 
 export const meta: Route.MetaFunction = ({data}) => {
   if (!data) return [{title: `Not found | ${SITE.name}`}];
@@ -21,7 +29,7 @@ export const meta: Route.MetaFunction = ({data}) => {
     {property: 'og:type', content: 'website'},
     {
       property: 'og:url',
-      content: `${SITE_URL}/blogs/${encodeURIComponent(data.blog.handle)}`,
+      content: `${SITE_URL}/blogs/${blogPath(data.blog.handle)}`,
     },
     {property: 'og:image', content: `${SITE_URL}/images/og-home.png`},
     {property: 'og:site_name', content: SITE.name},
@@ -33,7 +41,10 @@ export async function loader(args: Route.LoaderArgs) {
 }
 
 async function loadCriticalData({context, request, params}: Route.LoaderArgs) {
-  const blogHandle = normalizeHandle(params.blogHandle);
+  // Old Japanese blog URL → English one (301), see BLOG_PATHS in site.ts.
+  const moved = blogMovedTo(request);
+  if (moved) throw redirect(moved, 301);
+  const blogHandle = blogHandleFromPath(params.blogHandle);
   // Shared store: only Spin's own blogs (allowlist in site.ts).
   if (!blogHandle || !isOwnBlog(blogHandle)) {
     throw new Response('Not found', {status: 404});
@@ -109,7 +120,7 @@ function ArticleItem({
   const summary = article.seo?.description?.trim();
   return (
     <Link
-      to={`/blogs/${encodeURIComponent(blogHandle)}/${encodeURIComponent(article.handle)}`}
+      to={`/blogs/${blogPath(blogHandle)}/${encodeURIComponent(article.handle)}`}
       prefetch="intent"
       className="surface-vault group flex h-full flex-col rounded-[4px] p-5 transition-colors hover:border-chrome-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-holo-500"
     >
