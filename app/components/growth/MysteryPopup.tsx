@@ -9,7 +9,7 @@ import {useEffect, useId, useRef, useState} from 'react';
 import {useFetcher} from 'react-router';
 import {MysteryArt} from '~/components/growth/MysteryArt';
 import {SocialLinks} from '~/components/growth/SocialLinks';
-import {SHOP_FOLLOW_URL, consentText} from '~/lib/growth';
+import {SHOP_FOLLOW_URL, consentText, whatsappChannelUrl} from '~/lib/growth';
 import {GROWTH_STORE} from '~/lib/growth-store';
 import {MYSTERY_CODE_RULES} from '~/lib/mystery-odds';
 import {SITE} from '~/lib/site';
@@ -200,6 +200,16 @@ export default function MysteryPopup({
                 >
                   Follow us on Shop
                 </a>
+                {whatsappChannelUrl() && (
+                  <a
+                    href={whatsappChannelUrl() ?? undefined}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex h-11 items-center justify-center rounded-[6px] border border-vault-700 bg-white px-4 text-[14px] font-semibold text-chrome-200 hover:bg-vault-950"
+                  >
+                    Follow us on WhatsApp
+                  </a>
+                )}
                 <SocialLinks className="justify-center" />
                 <button
                   type="button"

@@ -121,7 +121,7 @@ export default function Contact() {
               ? [['WhatsApp', <a key="wa" href={chat} target="_blank" rel="noopener noreferrer" className={link}>Chat on WhatsApp</a>] as const]
               : []),
             ...(channel
-              ? [['WhatsApp channel', <a key="wac" href={channel} target="_blank" rel="noopener noreferrer" className={link}>Follow for new drops</a>] as const]
+              ? [['WhatsApp channel', <a key="wac" href={channel} target="_blank" rel="noopener noreferrer" className={link}>Follow us on WhatsApp</a>] as const]
               : []),
             ['Reply time', REPLY_TIME],
             ['Operated by', COMPANY.displayName],

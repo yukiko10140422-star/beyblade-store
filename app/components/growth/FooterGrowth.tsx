@@ -49,7 +49,7 @@ export function FooterGrowth() {
               rel="noopener noreferrer"
               className="inline-flex h-11 items-center rounded-[6px] border border-vault-700 bg-white px-4 text-[14px] font-semibold text-chrome-200 hover:bg-vault-950"
             >
-              WhatsApp channel
+              Follow us on WhatsApp
             </a>
           )}
         </div>

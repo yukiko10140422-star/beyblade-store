@@ -42,7 +42,8 @@ export const GROWTH_STORE = {
    */
   whatsapp: {
     number: null as string | null,
-    channelUrl: null as string | null,
+    // One-way channel (no DMs). Created 2026-12-27 (owner).
+    channelUrl: 'https://whatsapp.com/channel/0029VbEALZe8PgsOFyba2g08' as string | null,
   },
   socials: [
     {network: 'instagram', handle: '@tsv_2026', url: 'https://www.instagram.com/tsv_2026/', dmUrl: 'https://ig.me/m/tsv_2026'},

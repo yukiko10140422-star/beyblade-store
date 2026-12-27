@@ -28,7 +28,7 @@ function reply(body: ContactResponse, status = 200) {
 
 function text(form: FormData, key: string, max: number): string {
   const v = form.get(key);
-  return typeof v === 'string' ? v.replace(/\u0000/g, '').trim().slice(0, max) : '';
+  return typeof v === 'string' ? v.replaceAll(String.fromCharCode(0), '').trim().slice(0, max) : '';
 }
 
 const URLS_RE = /https?:\/\/|www\./gi;
