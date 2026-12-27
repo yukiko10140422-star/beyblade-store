@@ -14,7 +14,8 @@ export type EbayReview = {
   user: string;
   userScore: number | null;
   text: string;
-  item: string;
+  /** Our product title, only when the item is sold in this store; else null. */
+  item: string | null;
   lid: string;
   handle: string | null;
   photos: EbayReviewPhoto[];

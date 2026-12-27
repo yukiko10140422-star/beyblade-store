@@ -84,21 +84,18 @@ function Byline({review}: {review: EbayReview}) {
   );
 }
 
+/** Only for items we sell in this store, with our own product title. */
 function ItemLine({review}: {review: EbayReview}) {
+  if (!review.item || !review.handle) return null;
   return (
     <p className="m-0 text-[12.5px] text-chrome-400">
-      Item on eBay: {review.item}
-      {review.handle && (
-        <>
-          {' '}
-          <Link
-            to={`/products/${review.handle}`}
-            className="font-semibold text-holo-500 hover:underline"
-          >
-            See it here
-          </Link>
-        </>
-      )}
+      Item:{' '}
+      <Link
+        to={`/products/${review.handle}`}
+        className="font-semibold text-holo-500 hover:underline"
+      >
+        {review.item}
+      </Link>
     </p>
   );
 }
@@ -137,9 +134,11 @@ function EbayReviewCompact({review}: {review: EbayReview}) {
           {review.text}
         </blockquote>
         <Byline review={review} />
-        <p className="m-0 truncate text-[12px] text-chrome-400" title={review.item}>
-          Item on eBay: {review.item}
-        </p>
+        {review.item && (
+          <p className="m-0 truncate text-[12px] text-chrome-400" title={review.item}>
+            Item: {review.item}
+          </p>
+        )}
       </div>
     </article>
   );
