@@ -89,6 +89,7 @@ export async function createHydrogenRouterContext(
     AppSession.init(request, [env.SESSION_SECRET]),
   ]);
 
+  const locale = getLocaleFromRequest(request);
   const hydrogenContext = createHydrogenContext(
     {
       env,
@@ -98,8 +99,9 @@ export async function createHydrogenRouterContext(
       session,
       // Detect country from cookie / Oxygen buyer-country header so Markets-covered
       // countries see localized currency. Defaults to US.
-      i18n: getLocaleFromRequest(request),
+      i18n: locale,
       cart: {
+        ...(locale.country === 'SG' ? {buyerIdentity: {countryCode: locale.country}} : {}),
         queryFragment: `${MONEY_FRAGMENT}\n${CART_QUERY_FRAGMENT}`,
         // Keep the cart after the browser is closed (owner 2026-12-26). The
         // cookie holds only Shopify's cart id; no other data is added.

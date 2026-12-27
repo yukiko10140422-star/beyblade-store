@@ -1,4 +1,11 @@
 /**
+ * THE SLOT FOR THE SHOW (swap this file per store for a custom gimmick, e.g.
+ * a stadium launch on Spin — gimmick-1227). Contract: props `state`
+ * ('closed' before the draw, 'opening' while the server draws, at least
+ * MIN_OPENING_MS, 'open' with the result) and `percent` (the prize, 0 = none,
+ * known only when state is 'open'). Keep a fixed-size frame (no layout shift),
+ * load nothing before the popup opens, and stop motion for reduced-motion.
+ *
  * The box picture of the popup. Real art (Blender, 3D team) is set in
  * ~/lib/growth-store `art`: WebP 640 / 960 wide (≤120 KB each) and an
  * optional 2–3 s opening clip (WebM / MP4). Until then a drawn placeholder.
@@ -16,7 +23,7 @@ function prefersReducedMotion() {
   );
 }
 
-export function MysteryArt({state}: {state: ArtState}) {
+export function MysteryArt({state}: {state: ArtState; percent?: number | null}) {
   const art = GROWTH_STORE.art;
   const still = state === 'open' ? art.open : art.closed;
   const showClip =

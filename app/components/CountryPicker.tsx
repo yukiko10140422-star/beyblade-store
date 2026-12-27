@@ -139,7 +139,13 @@ export function CountryPicker({
     }
     writeCookie('customerCountry', code);
     setOpen(false);
-    window.location.reload();
+    const destination = new URL(window.location.href);
+    if (destination.searchParams.get('market') === 'SG' && code !== 'SG') {
+      destination.searchParams.delete('market');
+      window.location.assign(destination.href);
+    } else {
+      window.location.reload();
+    }
   };
 
   const currentMeta = COUNTRIES.find((c) => c.code === current) ?? null;

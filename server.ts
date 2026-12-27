@@ -284,6 +284,18 @@ Sitemap: ${origin}/sitemap/collections/1.xml
         });
       }
 
+      // Google Shopping links keep their SG context even on a US crawler.
+      // Apply this only to product requests, never to cart or other markets.
+      const sgLanding = request.method === 'GET' &&
+        url.pathname.startsWith('/products/') && url.searchParams.get('market') === 'SG';
+      if (sgLanding) {
+        const headers = new Headers(request.headers);
+        const cookies = (headers.get('cookie') ?? '').split(';')
+          .filter((v) => v.trim() && !v.trim().startsWith('customerCountry='));
+        headers.set('cookie', ['customerCountry=SG', ...cookies].join('; '));
+        request = new Request(request, {headers});
+      }
+
       const hydrogenContext = await createHydrogenRouterContext(
         request,
         env,
@@ -322,6 +334,14 @@ Sitemap: ${origin}/sitemap/collections/1.xml
         });
       }
 
+      if (sgLanding && response.status === 200) {
+        response.headers.set('Cache-Control', 'private, no-store');
+        if (response.headers.get('content-type')?.includes('text/html') &&
+            !request.headers.get('purpose')?.includes('prefetch') &&
+            !request.headers.get('sec-purpose')?.includes('prefetch')) {
+          response.headers.append('Set-Cookie', 'customerCountry=SG; Path=/; Secure; SameSite=Lax');
+        }
+      }
       return response;
     } catch (error) {
       console.error(error);

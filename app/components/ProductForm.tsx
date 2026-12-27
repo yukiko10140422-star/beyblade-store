@@ -1,3 +1,4 @@
+import {useChineseShopping} from './SgShopping';
 import {useState} from 'react';
 import {Link, useNavigate} from 'react-router';
 import {type MappedProductOptions} from '@shopify/hydrogen';
@@ -45,6 +46,7 @@ export function ProductForm({
 }) {
   const navigate = useNavigate();
   const {open} = useAside();
+  const zh = useChineseShopping();
   const isPreOrder = Boolean(preOrder);
   const day = preOrder ? releaseDay(releaseDate) : null;
   const [quantity, setQuantity] = useState(1);
@@ -257,10 +259,10 @@ export function ProductForm({
             }
           >
             {isPreOrder
-              ? PREORDER_BUTTON
+              ? (zh ? '立即预购' : PREORDER_BUTTON)
               : selectedVariant?.availableForSale
-                ? 'Add to cart'
-                : 'Sold Out'}
+                ? (zh ? '加入购物车' : 'Add to cart')
+                : (zh ? '已售罄' : 'Sold Out')}
           </AddToCartButton>
         </div>
       </div>

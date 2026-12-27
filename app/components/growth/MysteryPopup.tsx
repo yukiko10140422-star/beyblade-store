@@ -91,7 +91,10 @@ export default function MysteryPopup({
         <p className="m-0 text-center text-[12px] font-semibold uppercase tracking-[0.12em] text-holo-600">
           {GROWTH_STORE.clubName}
         </p>
-        <MysteryArt state={step === 'result' ? (reveal ? 'open' : 'opening') : busy ? 'opening' : 'closed'} />
+        <MysteryArt
+          state={step === 'result' ? (reveal ? 'open' : 'opening') : busy ? 'opening' : 'closed'}
+          percent={reveal ? (res?.percent ?? 0) : null}
+        />
 
         {step === 'offer' && (
           <div className="text-center">
