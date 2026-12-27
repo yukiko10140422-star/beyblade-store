@@ -6,9 +6,12 @@ import {adminCtx} from '~/lib/admin.server';
 import {SocialIcon, SocialLinks} from '~/components/growth/SocialLinks';
 import {
   REPLY_TIME,
+  WHOLESALE,
+  contactFormAllowed,
   socialDmLinks,
   whatsappChannelUrl,
   whatsappChatUrl,
+  wholesaleChatUrl,
 } from '~/lib/growth';
 import {
   COMPANY,
@@ -32,8 +35,9 @@ export const meta: Route.MetaFunction = () => [
   },
 ];
 
-export async function loader({context}: Route.LoaderArgs) {
-  return {formEnabled: Boolean(adminCtx(context.env))};
+export async function loader({context, request}: Route.LoaderArgs) {
+  // Form only with the Admin token AND the CONTACT_FORM switch (~/lib/growth).
+  return {formEnabled: Boolean(adminCtx(context.env)) && contactFormAllowed(request.url)};
 }
 
 const COMPANY_REPS = REPRESENTATIVES.join(', ');
@@ -44,6 +48,7 @@ export default function Contact() {
   const chat = whatsappChatUrl();
   const channel = whatsappChannelUrl();
   const dms = socialDmLinks();
+  const wholesaleChat = wholesaleChatUrl();
   return (
     <InfoPage title="Contact us" intro={`Questions about an order or a product? ${REPLY_TIME}`}>
       <section aria-labelledby="quick-help">
@@ -109,6 +114,29 @@ export default function Contact() {
           <ContactForm />
         </section>
       )}
+
+      <section id="wholesale" aria-labelledby="wholesale-h">
+        <h2 id="wholesale-h">Wholesale / bulk orders</h2>
+        <p className="text-[14px]">
+          Buying for a shop or in bulk? Tell us what you are looking for and
+          the quantities.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {wholesaleChat && (
+            <a href={wholesaleChat} target="_blank" rel="noopener noreferrer" className="inline-flex h-11 items-center gap-2 rounded-[6px] border border-vault-700 bg-white px-4 text-[14px] font-semibold text-chrome-200 hover:border-holo-500">
+              <span className="text-holo-600"><SocialIcon network="whatsapp" /></span>
+              Chat with us on WhatsApp
+            </a>
+          )}
+          <a href={WHOLESALE.channelUrl} target="_blank" rel="noopener noreferrer" className="inline-flex h-11 items-center gap-2 rounded-[6px] border border-vault-700 bg-white px-4 text-[14px] font-semibold text-chrome-200 hover:border-holo-500">
+            <span className="text-holo-600"><SocialIcon network="whatsapp" /></span>
+            Wholesale channel on WhatsApp
+          </a>
+          <a href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('Wholesale inquiry')}`} className="inline-flex h-11 items-center gap-2 rounded-[6px] border border-vault-700 bg-white px-4 text-[14px] font-semibold text-chrome-200 hover:border-holo-500">
+            {CONTACT_EMAIL}
+          </a>
+        </div>
+      </section>
 
       <section aria-labelledby="other-ways">
         <h2 id="other-ways">Other ways to reach us</h2>

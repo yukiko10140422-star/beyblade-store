@@ -72,6 +72,12 @@ export function FooterGrowth() {
             <span className="block text-[12px] text-chrome-400">{REPLY_TIME}</span>
           </p>
         )}
+        <p className="m-0 text-[12.5px] text-chrome-400">
+          Wholesale:{' '}
+          <a href="/contact#wholesale" className="font-semibold text-holo-600 hover:underline">
+            bulk orders and the wholesale channel
+          </a>
+        </p>
       </div>
     </div>
   );

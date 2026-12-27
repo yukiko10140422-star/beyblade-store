@@ -84,15 +84,49 @@ export function whatsappChannelUrl(): string | null {
  */
 export const MYSTERY_CODES = 'preview' as 'off' | 'preview' | 'on';
 
-export function mysteryAllowed(requestUrl: string): boolean {
-  if (MYSTERY_CODES === 'on') return true;
-  if (MYSTERY_CODES === 'off') return false;
+function isPreviewHost(requestUrl: string): boolean {
   try {
     const host = new URL(requestUrl).hostname;
     return host.endsWith('.myshopify.dev') || host === 'localhost' || host === '127.0.0.1';
   } catch {
     return false;
   }
+}
+
+export function mysteryAllowed(requestUrl: string): boolean {
+  if (MYSTERY_CODES === 'on') return true;
+  if (MYSTERY_CODES === 'off') return false;
+  return isPreviewHost(requestUrl);
+}
+
+/**
+ * THE SWITCH for the contact form (one place), same values as MYSTERY_CODES.
+ * Stays 'preview' until the Shopify Flow "Metaobject entry created" →
+ * internal email to info@ is on and one test message has arrived, so no
+ * message sits unread behind the "reply within 24 hours" promise.
+ * Off → the page shows e-mail, phone, WhatsApp and SNS only.
+ */
+export const CONTACT_FORM = 'preview' as 'off' | 'preview' | 'on';
+
+export function contactFormAllowed(requestUrl: string): boolean {
+  if (CONTACT_FORM === 'on') return true;
+  if (CONTACT_FORM === 'off') return false;
+  return isPreviewHost(requestUrl);
+}
+
+/**
+ * Wholesale (owner 2026-12-27): one WhatsApp channel for all 4 stores, a chat
+ * with a fixed first line, and the shop e-mail. No prices or terms (not set).
+ */
+export const WHOLESALE = {
+  channelUrl: 'https://whatsapp.com/channel/0029VbEWkNd5PO13FAFcgu3R',
+  chatFirstLine: 'Hi Tokyo Vault, wholesale inquiry: ',
+} as const;
+
+export function wholesaleChatUrl(): string | null {
+  const n = GROWTH_STORE.whatsapp.number?.replace(/[^0-9]/g, '');
+  if (!n || n.length < 8) return null;
+  return `https://wa.me/${n}?text=${encodeURIComponent(WHOLESALE.chatFirstLine)}`;
 }
 
 /** What the root loader passes to the page (no secrets). */

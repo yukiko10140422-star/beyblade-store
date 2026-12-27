@@ -17,7 +17,9 @@ import type {NewsletterResponse} from '~/routes/api.newsletter';
 
 type Step = 'offer' | 'email' | 'result';
 
-const MIN_OPENING_MS = 2200;
+/** The opening clip is 3 s; without it the drawn box shakes ~2 s. */
+const MIN_OPENING_MS =
+  GROWTH_STORE.art.motionWebm || GROWTH_STORE.art.motionMp4 ? 3000 : 2200;
 
 export default function MysteryPopup({
   consentTick,

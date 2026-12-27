@@ -12,7 +12,7 @@ import {
   rateLimited,
   sameOrigin,
 } from '~/lib/form-guard.server';
-import {REPLY_TIME} from '~/lib/growth';
+import {REPLY_TIME, contactFormAllowed} from '~/lib/growth';
 import {GROWTH_STORE} from '~/lib/growth-store';
 import {CONTACT_EMAIL, SITE} from '~/lib/site';
 
@@ -42,7 +42,7 @@ export async function action({request, context}: Route.ActionArgs) {
     return reply({ok: false, message: 'Method not allowed'}, 405);
   }
   const fallback = `Please e-mail us at ${CONTACT_EMAIL} instead.`;
-  const ctx = adminCtx(context.env);
+  const ctx = contactFormAllowed(request.url) ? adminCtx(context.env) : null;
   if (!ctx) return reply({ok: false, message: `The form is not available right now. ${fallback}`}, 503);
   const form = await request.formData();
   if (looksLikeBot(form, 4000)) return reply({ok: true, message: `Thanks — message received. ${REPLY_TIME}`});

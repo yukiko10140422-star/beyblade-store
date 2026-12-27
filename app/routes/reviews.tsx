@@ -49,7 +49,7 @@ export default function Reviews() {
         {total} reviews with photos{pages > 1 ? ` · page ${page} of ${pages}` : ''}.
       </p>
       <EbayReviewsNote />
-      <div className="mt-6 grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-6 grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {reviews.map((r) => (
           <EbayReviewCard key={r.id} review={r} />
         ))}

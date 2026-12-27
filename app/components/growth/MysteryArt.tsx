@@ -53,7 +53,8 @@ export function MysteryArt({state}: {state: ArtState}) {
           autoPlay
           muted
           playsInline
-          poster={art.closed?.w640 ?? undefined}
+          poster={art.poster ?? art.closed?.w640 ?? undefined}
+          preload="auto"
           aria-hidden="true"
         >
           {art.motionWebm && <source src={art.motionWebm} type="video/webm" />}
