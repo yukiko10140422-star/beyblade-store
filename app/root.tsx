@@ -26,6 +26,7 @@ import {campaignMsLeft, campaignNow} from '~/lib/campaign';
 import {japanDay} from '~/lib/pre-order';
 import {useCampaignActive} from '~/components/Campaign';
 import {PageLayout} from './components/PageLayout';
+import {SgShopping, SgGuide} from './components/SgShopping';
 import {GoogleTagManager} from './components/GoogleTagManager';
 import {MetaPixel} from './components/MetaPixel';
 
@@ -287,9 +288,12 @@ export default function App() {
     >
       <GoogleTagManager />
       <MetaPixel />
-      <PageLayout {...data}>
-        <Outlet />
-      </PageLayout>
+      <SgShopping country={data.buyerCountry} cart={data.cart}>
+        <PageLayout {...data}>
+          <SgGuide />
+          <Outlet />
+        </PageLayout>
+      </SgShopping>
     </Analytics.Provider>
   );
 }

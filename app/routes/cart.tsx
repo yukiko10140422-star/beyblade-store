@@ -90,6 +90,17 @@ export async function action({request, context}: Route.ActionArgs) {
       throw new Error(`${action} cart action is not defined`);
   }
 
+  // A visitor can change country with an existing cart. Never replace cart lines.
+  const countryCode = context.storefront.i18n.country;
+  const current = result?.cart?.buyerIdentity?.countryCode;
+  if (action === CartForm.ACTIONS.LinesAdd && result?.cart && !result.errors?.length &&
+      current !== countryCode && (current === 'SG' || countryCode === 'SG')) {
+    const localized = await cart.updateBuyerIdentity({countryCode}, {cartId: result.cart.id});
+    if (localized.cart && !localized.errors?.length) {
+      result = {...result, cart: localized.cart};
+    }
+  }
+
   const cartId = result?.cart?.id;
   const headers = cartId ? cart.setCartId(result.cart.id) : new Headers();
   const {cart: cartResult, errors, warnings} = result;

@@ -1,3 +1,4 @@
+import {useChineseShopping} from './SgShopping';
 import {
   CART_CHECKOUT_NOTE,
   cartDelivery,
@@ -206,6 +207,7 @@ export function CartCheckoutActions({
   codes?: readonly CartCode[] | null;
 }) {
   const root = useRouteLoaderData<{buyerCountry?: string | null}>('root');
+  const zh = useChineseShopping();
   if (!checkoutUrl) return null;
   const dutyNotice = usDutyCartNotice(root?.buyerCountry, cost, codes);
   return (
@@ -223,7 +225,7 @@ export function CartCheckoutActions({
         target="_self"
         className="block w-full py-4 text-center rounded-[4px] font-heading font-semibold text-base bg-holo-500 hover:bg-holo-600 text-white transition-all duration-200"
       >
-        Secure Checkout &rarr;
+        {zh ? '安全结账' : 'Secure Checkout'} &rarr;
       </a>
       <p className="mb-0 mt-2 text-center text-[13px] text-chrome-400">
         {CART_CHECKOUT_NOTE}

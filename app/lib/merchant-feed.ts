@@ -144,6 +144,8 @@ function buildItem(
 ): string {
   const multi = p.variants.length > 1;
   const link = productLink(channel.origin, p.handle, multi ? v : null);
+  const singapore = v.price.currencyCode === 'SGD';
+  const landing = singapore ? link + (link.includes('?') ? '&' : '?') + 'market=SG' : link;
   const main = https(multi && v.image?.url ? v.image.url : p.images[0]);
   const additional = p.images
     .map(https)
@@ -181,7 +183,7 @@ function buildItem(
     multi ? tag('g:item_group_id', gidNumber(p.id)) : '',
     tag('title', title),
     tag('description', description),
-    tag('link', link),
+    tag('link', landing),
     main ? tag('g:image_link', main) : '',
     ...additional.map((u) => tag('g:additional_image_link', u)),
     tag('g:availability', availability),
@@ -198,6 +200,9 @@ function buildItem(
       ? tag('g:google_product_category', p.googleProductCategory)
       : '',
     weight ? tag('g:shipping_weight', weight) : '',
+    ...(singapore ? ['<g:shipping><g:country>SG</g:country><g:service>Tracked standard</g:service><g:price>0.00 SGD</g:price>' +
+      (p.preOrder ? '' : '<g:min_transit_time>9</g:min_transit_time><g:max_transit_time>9</g:max_transit_time>') + '</g:shipping>'] : []),
+    ...(singapore && !p.preOrder ? [tag('g:min_handling_time', '5'), tag('g:max_handling_time', '5')] : []),
   ].filter(Boolean);
   return `<item>\n  ${lines.join('\n  ')}\n</item>`;
 }
