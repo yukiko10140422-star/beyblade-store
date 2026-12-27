@@ -30,8 +30,15 @@ export const GROWTH_STORE = {
    * Shopify Files). null → drawn placeholder. WebP ≤ 120 KB each.
    */
   art: {
-    closed: null as ArtImage | null,
-    open: null as ArtImage | null,
+    // 3D team round 1 (assets-src/growth-1227/spin, Shopify Files 2026-12-27).
+    closed: {
+      w640: 'https://cdn.shopify.com/s/files/1/0675/6945/1074/files/growth-mystery-spin-popup-closed-640.webp?v=1798357980',
+      w960: 'https://cdn.shopify.com/s/files/1/0675/6945/1074/files/growth-mystery-spin-popup-closed-960.webp?v=1798357983',
+    } as ArtImage | null,
+    open: {
+      w640: 'https://cdn.shopify.com/s/files/1/0675/6945/1074/files/growth-mystery-spin-popup-open-640.webp?v=1798357987',
+      w960: 'https://cdn.shopify.com/s/files/1/0675/6945/1074/files/growth-mystery-spin-popup-open-960.webp?v=1798357990',
+    } as ArtImage | null,
     motionWebm: null as string | null,
     motionMp4: null as string | null,
   },

@@ -22,6 +22,14 @@ export function MysteryArt({state}: {state: ArtState}) {
   const showClip =
     state === 'opening' && (art.motionWebm || art.motionMp4) && !prefersReducedMotion();
   const frame = useRef<HTMLDivElement>(null);
+  // Fetch the opened picture while the box shakes, so the reveal is instant.
+  useEffect(() => {
+    if (state !== 'opening' || !art.open) return;
+    const img = new Image();
+    img.srcset = `${art.open.w640} 640w, ${art.open.w960} 960w`;
+    img.sizes = '(min-width: 768px) 320px, 70vw';
+    img.src = art.open.w640;
+  }, [state, art.open]);
   // Shake while opening (Web Animations API: no stylesheet, CSP-safe).
   useEffect(() => {
     if (state !== 'opening' || showClip || prefersReducedMotion()) return;
@@ -38,7 +46,7 @@ export function MysteryArt({state}: {state: ArtState}) {
     return () => anim?.cancel();
   }, [state, showClip]);
   return (
-    <div ref={frame} className="relative mx-auto aspect-[4/3] w-full max-w-[320px] overflow-hidden">
+    <div ref={frame} className="relative mx-auto my-3 aspect-[4/3] w-full max-w-[320px] overflow-hidden rounded-[10px] bg-silver-50">
       {showClip ? (
         <video
           className="h-full w-full object-contain"
