@@ -54,6 +54,21 @@ export function shipsSentence(
   return `Pre-orders ship ${m[1].replace(/^from our shop /i, '').trim()}.`;
 }
 
+/**
+ * A shipping sentence written for one product by the owner, kept word for word
+ * (2026-12-27, Meteor Dragoon Orange): "Pre-order: ships early January 2027
+ * from Japan with tracking. We will email you if the date changes." It wins
+ * over the sentence made from `custom.ships_by` until that day has passed.
+ */
+const OWN_SHIPS =
+  /\bPre-order: ships [^.<>]{3,120}\.(?:\s*We will email you if the date changes\.)?/i;
+
+export function ownShipsSentence(description: string | null | undefined): string | null {
+  const text = (description ?? '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  const m = OWN_SHIPS.exec(text);
+  return m ? m[0].trim() : null;
+}
+
 /** Said when no day can be named. */
 const SHIPS_WHEN_HERE = 'Pre-orders ship after the item arrives at our shop.';
 
@@ -65,10 +80,13 @@ const SHIPS_WHEN_HERE = 'Pre-orders ship after the item arrives at our shop.';
 export function shipsText(
   shipsBy: string | null | undefined,
   today: string,
+  description?: string | null,
 ): string | null {
   if (!shipsBy?.trim()) return null;
   const day = shipsByDay(shipsBy, today);
   if (!day) return SHIPS_WHEN_HERE;
+  const own = ownShipsSentence(description);
+  if (own) return own;
   const long = new Date(`${day}T00:00:00Z`).toLocaleDateString('en-US', {
     month: 'long',
     day: 'numeric',
@@ -87,10 +105,11 @@ export function freshDescription(
   shipsBy: string | null | undefined,
   today: string,
 ): string {
-  const text = shipsText(shipsBy, today);
-  return text
-    ? html.replace(/\bPre-orders ship [^.<>]{3,90}\./gi, () => text)
-    : html;
+  const text = shipsText(shipsBy, today, html);
+  if (!text) return html;
+  return html
+    .replace(/\bPre-orders ship [^.<>]{3,90}\./gi, () => text)
+    .replace(new RegExp(OWN_SHIPS.source, 'gi'), () => text);
 }
 
 /** Tile line under the price. */
@@ -118,7 +137,10 @@ export function preOrderText({
   shipsBy?: string | null;
   today: string;
 }): {heading: string; ships: string} {
-  const ships = shipsText(shipsBy, today) ?? shipsSentence(description);
+  const ships =
+    shipsText(shipsBy, today, description) ??
+    ownShipsSentence(description) ??
+    shipsSentence(description);
   if (isReleased(releaseDate, today)) {
     return {
       heading: 'Released in Japan',

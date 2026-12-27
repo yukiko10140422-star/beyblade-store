@@ -266,8 +266,10 @@ function WonResult({
         </button>
       </div>
       <p className="mb-0 mt-3 text-[12px] text-chrome-400">
-        One use{until ? `, until ${until}` : ''}. Orders of US${Number(MYSTERY_CODE_RULES.minSubtotal)}+.
-        Works only with the email you entered. Not for pre-orders or sale
+        One use{until ? `, until ${until}` : ''}. Orders of US${Number(MYSTERY_CODE_RULES.minSubtotal)}+.{' '}
+        {res.code?.startsWith('DEMO-')
+          ? 'Preview demo: this code is not real and does not work at checkout.'
+          : 'Works only with the email you entered.'} Not for pre-orders or sale
         items, and not combined with other discounts. Shipping is not
         discounted.
         {ukMinimumGbp != null &&

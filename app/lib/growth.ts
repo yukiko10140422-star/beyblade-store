@@ -93,6 +93,18 @@ function isPreviewHost(requestUrl: string): boolean {
   }
 }
 
+/**
+ * Preview hosts run the draw as a DEMO (owner trial, 2026-12-27): the result
+ * is shown with a DEMO- code that is not created in Shopify, and the customer
+ * gets the tag mystery-demo:<result> (not mystery:<result>, so no Flow email).
+ * false → preview creates real one-time codes (for testing the whole path).
+ */
+export const MYSTERY_DEMO_ON_PREVIEW = true;
+
+export function mysteryDemo(requestUrl: string): boolean {
+  return MYSTERY_DEMO_ON_PREVIEW && MYSTERY_CODES !== 'on' && isPreviewHost(requestUrl);
+}
+
 export function mysteryAllowed(requestUrl: string): boolean {
   if (MYSTERY_CODES === 'on') return true;
   if (MYSTERY_CODES === 'off') return false;

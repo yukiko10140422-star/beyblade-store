@@ -14,7 +14,7 @@ import {
   rateLimited,
   sameOrigin,
 } from '~/lib/form-guard.server';
-import {consentTickRequired, mysteryAllowed} from '~/lib/growth';
+import {consentTickRequired, mysteryAllowed, mysteryDemo} from '~/lib/growth';
 import {GROWTH_STORE} from '~/lib/growth-store';
 import {runMysteryDraw} from '~/lib/mystery.server';
 import {subscribeEmail} from '~/lib/newsletter.server';
@@ -86,6 +86,7 @@ export async function action({request, context}: Route.ActionArgs) {
     const out = await runMysteryDraw(ctx, signup.customer, {
       prefix: GROWTH_STORE.codePrefix,
       storeName: SITE.name,
+      demo: mysteryDemo(request.url),
     });
     if (out.status === 'error') {
       return reply({

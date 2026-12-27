@@ -75,6 +75,19 @@ export function GrowthMount({growth}: {growth?: GrowthFlags | null}) {
     return true;
   }, [growth?.mystery]);
 
+  // Try-out: ?popup=1 forgets the 7-day / signed-up record and opens now.
+  useEffect(() => {
+    if (!growth?.mystery) return;
+    if (new URLSearchParams(window.location.search).get('popup') !== '1') return;
+    try {
+      window.localStorage.removeItem(GROWTH_STORAGE_KEY);
+    } catch {
+      /* ignore */
+    }
+    writeGrowthStored({shownAt: Date.now()});
+    setOpen(true);
+  }, [growth?.mystery]);
+
   useEffect(() => {
     if (!growth?.mystery || open) return;
     const desktop = window.matchMedia('(hover: hover) and (pointer: fine)').matches;

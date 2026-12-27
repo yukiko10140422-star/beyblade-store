@@ -30,8 +30,11 @@ export interface MysteryOutcome {
   expiresAt: string | null;
 }
 
-export function existingOutcome(c: SignupCustomer): MysteryOutcome | null {
-  const tag = c.tags.find((t) => t.startsWith('mystery:'));
+export function existingOutcome(
+  c: SignupCustomer,
+  demo = false,
+): MysteryOutcome | null {
+  const tag = c.tags.find((t) => t.startsWith(demo ? 'mystery-demo:' : 'mystery:'));
   if (!tag) return null;
   const expired =
     !c.mysteryExpiresAt || Date.parse(c.mysteryExpiresAt) < Date.now();
@@ -128,10 +131,24 @@ async function createCode(
 export async function runMysteryDraw(
   ctx: AdminCtx,
   customer: SignupCustomer,
-  opts: {prefix: string; storeName: string},
+  opts: {prefix: string; storeName: string; demo?: boolean},
 ): Promise<MysteryOutcome> {
-  const earlier = existingOutcome(customer);
+  const earlier = existingOutcome(customer, opts.demo);
   if (earlier) return earlier;
+
+  if (opts.demo) {
+    // Preview trial: same odds, no discount in Shopify, no Flow tag.
+    const p = drawPrize(secureRandom());
+    await addTags(ctx, customer.id, [`mystery-demo:${p === 0 ? 'none' : p}`]);
+    return p === 0
+      ? {status: 'none', percent: 0, code: null, expiresAt: null}
+      : {
+          status: 'won',
+          percent: p,
+          code: makeCode('DEMO'),
+          expiresAt: new Date(Date.now() + MYSTERY_CODE_RULES.expiryDays * 86_400_000).toISOString(),
+        };
+  }
 
   if (customer.numberOfOrders > 0) {
     await addTags(ctx, customer.id, ['mystery:returning']);
