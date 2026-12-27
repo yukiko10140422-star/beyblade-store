@@ -41,7 +41,8 @@ export const GROWTH_STORE = {
    * is set here. Do not guess.
    */
   whatsapp: {
-    number: null as string | null,
+    // Shop phone (same as CONTACT_PHONE). Owner 2026-12-27: may be used for WhatsApp chat.
+    number: '+81 80-2071-8587' as string | null,
     // One-way channel (no DMs). Created 2026-12-27 (owner).
     channelUrl: 'https://whatsapp.com/channel/0029VbEALZe8PgsOFyba2g08' as string | null,
   },

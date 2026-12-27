@@ -7,12 +7,14 @@ import {useEffect, useId, useRef, useState} from 'react';
 import {useFetcher, useRouteLoaderData} from 'react-router';
 import {writeGrowthStored} from '~/components/growth/GrowthMount';
 import {
+  REPLY_TIME,
   SHOP_FOLLOW_URL,
   consentText,
   whatsappChannelUrl,
+  whatsappChatUrl,
   type GrowthFlags,
 } from '~/lib/growth';
-import {SocialLinks} from '~/components/growth/SocialLinks';
+import {SocialIcon, SocialLinks} from '~/components/growth/SocialLinks';
 import {GROWTH_STORE} from '~/lib/growth-store';
 import {SITE} from '~/lib/site';
 import type {NewsletterResponse} from '~/routes/api.newsletter';
@@ -21,6 +23,7 @@ export function FooterGrowth() {
   const root = useRouteLoaderData('root') as {growth?: GrowthFlags} | undefined;
   const growth = root?.growth;
   const channel = whatsappChannelUrl();
+  const chat = whatsappChatUrl();
   return (
     <div className="mx-auto grid max-w-[1200px] grid-cols-1 gap-6 border-t border-vault-700 px-4 py-6 md:grid-cols-[1.4fr_1fr] md:px-10">
       {growth?.enabled ? (
@@ -54,6 +57,21 @@ export function FooterGrowth() {
           )}
         </div>
         <SocialLinks className="mt-1" />
+        {chat && (
+          <p className="m-0 mt-2 text-chrome-300">
+            Questions?{' '}
+            <a
+              href={chat}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 font-semibold text-holo-600 hover:underline"
+            >
+              <SocialIcon network="whatsapp" className="h-4 w-4" />
+              Chat with us on WhatsApp
+            </a>
+            <span className="block text-[12px] text-chrome-400">{REPLY_TIME}</span>
+          </p>
+        )}
       </div>
     </div>
   );

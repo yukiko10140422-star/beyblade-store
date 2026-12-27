@@ -91,7 +91,7 @@ export default function Contact() {
                 className="inline-flex h-11 items-center gap-2 rounded-[6px] border border-vault-700 bg-white px-4 text-[14px] font-semibold text-chrome-200 hover:border-holo-500"
               >
                 <span className="text-holo-600"><SocialIcon network="whatsapp" /></span>
-                Chat on WhatsApp
+                Chat with us on WhatsApp
               </a>
             )}
           </div>
@@ -118,7 +118,7 @@ export default function Contact() {
             ['Email', <a key="mail" href={`mailto:${CONTACT_EMAIL}`} className={link}>{CONTACT_EMAIL}</a>],
             ['Phone', <a key="tel" href={CONTACT_PHONE.href} className={link}>{CONTACT_PHONE.display}</a>],
             ...(chat
-              ? [['WhatsApp', <a key="wa" href={chat} target="_blank" rel="noopener noreferrer" className={link}>Chat on WhatsApp</a>] as const]
+              ? [['WhatsApp', <a key="wa" href={chat} target="_blank" rel="noopener noreferrer" className={link}>Chat with us on WhatsApp</a>] as const]
               : []),
             ...(channel
               ? [['WhatsApp channel', <a key="wac" href={channel} target="_blank" rel="noopener noreferrer" className={link}>Follow us on WhatsApp</a>] as const]

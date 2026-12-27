@@ -7,6 +7,7 @@
  * (club name, code prefix, art, WhatsApp) live in ~/lib/growth-store.
  */
 import {GROWTH_STORE, type SocialNetwork} from '~/lib/growth-store';
+import {SITE} from '~/lib/site';
 
 /** When the popup may open. */
 export const POPUP_TIMING = {
@@ -52,10 +53,18 @@ export function consentText(storeName: string) {
   return `By signing up you agree to receive marketing emails from ${storeName}. Unsubscribe anytime.`;
 }
 
-/** WhatsApp chat link, only once a real number is set in growth-store. */
-export function whatsappChatUrl(): string | null {
+/**
+ * WhatsApp chat link, only once a real number is set in growth-store. The
+ * first line names the store (one number for 4 stores) and, from a product
+ * page, the product: "Hi Tokyo Spin Vault! I have a question about … <url>".
+ */
+export function whatsappChatUrl(about?: {title: string; url: string}): string | null {
   const n = GROWTH_STORE.whatsapp.number?.replace(/[^0-9]/g, '');
-  return n && n.length >= 8 ? `https://wa.me/${n}` : null;
+  if (!n || n.length < 8) return null;
+  const text = about
+    ? `Hi ${SITE.name}! I have a question about ${about.title} ${about.url}`
+    : `Hi ${SITE.name}! `;
+  return `https://wa.me/${n}?text=${encodeURIComponent(text)}`;
 }
 
 export function whatsappChannelUrl(): string | null {
