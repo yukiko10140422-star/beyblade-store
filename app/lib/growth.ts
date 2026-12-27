@@ -7,6 +7,7 @@
  * (club name, code prefix, art, WhatsApp) live in ~/lib/growth-store.
  */
 import {GROWTH_STORE, type SocialNetwork} from '~/lib/growth-store';
+import {UK_MIN_ORDER_GBP} from '~/lib/shipping';
 import {SITE} from '~/lib/site';
 
 /** When the popup may open. */
@@ -102,6 +103,11 @@ export interface GrowthFlags {
   mystery: boolean;
   /** Show the explicit consent tick (EU / EEA / UK / CH visitor). */
   consentTick: boolean;
+  /**
+   * UK visitor: checkout offers no shipping under £140 after discounts, so
+   * the won code says so (a 10% code can take a £150 cart under the line).
+   */
+  ukMinimumGbp: number | null;
 }
 
 export function growthFlags(
@@ -116,6 +122,7 @@ export function growthFlags(
     enabled,
     mystery: enabled && mysteryAllowed(requestUrl),
     consentTick: consentTickRequired(country),
+    ukMinimumGbp: (country ?? '').toUpperCase() === 'GB' ? UK_MIN_ORDER_GBP : null,
   };
 }
 

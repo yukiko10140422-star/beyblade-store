@@ -97,6 +97,7 @@ export function GrowthMount({growth}: {growth?: GrowthFlags | null}) {
     <Suspense fallback={null}>
       <MysteryPopup
         consentTick={growth.consentTick}
+        ukMinimumGbp={growth.ukMinimumGbp}
         onClose={() => setOpen(false)}
         onJoined={() => writeGrowthStored({joined: true})}
       />

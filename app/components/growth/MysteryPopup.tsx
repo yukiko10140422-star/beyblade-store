@@ -21,10 +21,12 @@ const MIN_OPENING_MS = 2200;
 
 export default function MysteryPopup({
   consentTick,
+  ukMinimumGbp,
   onClose,
   onJoined,
 }: {
   consentTick: boolean;
+  ukMinimumGbp: number | null;
   onClose: () => void;
   onJoined: () => void;
 }) {
@@ -44,12 +46,13 @@ export default function MysteryPopup({
       if (e.key === 'Escape') onClose();
     };
     document.addEventListener('keydown', onKey);
-    dialogRef.current?.querySelector<HTMLElement>('button, input')?.focus();
+    // First real choice (not the close button) gets focus.
+    dialogRef.current?.querySelector<HTMLElement>('input, button:not([aria-label="Close"])')?.focus();
     return () => document.removeEventListener('keydown', onKey);
   }, [onClose]);
 
   useEffect(() => {
-    dialogRef.current?.querySelector<HTMLElement>('input, button')?.focus();
+    dialogRef.current?.querySelector<HTMLElement>('input, button:not([aria-label="Close"])')?.focus();
   }, [step]);
 
   // Keep the box shaking at least MIN_OPENING_MS, then reveal.
@@ -181,7 +184,7 @@ export default function MysteryPopup({
                 Opening your box…
               </h2>
             ) : won ? (
-              <WonResult res={res} titleId={titleId} />
+              <WonResult res={res} titleId={titleId} ukMinimumGbp={ukMinimumGbp} />
             ) : (
               <>
                 <h2 id={titleId} className="m-0 text-[20px] font-bold text-chrome-200">
@@ -227,7 +230,15 @@ export default function MysteryPopup({
   );
 }
 
-function WonResult({res, titleId}: {res: NewsletterResponse; titleId: string}) {
+function WonResult({
+  res,
+  titleId,
+  ukMinimumGbp,
+}: {
+  res: NewsletterResponse;
+  titleId: string;
+  ukMinimumGbp: number | null;
+}) {
   const [copied, setCopied] = useState(false);
   const until = res.expiresAt
     ? new Date(res.expiresAt).toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'})
@@ -257,6 +268,8 @@ function WonResult({res, titleId}: {res: NewsletterResponse; titleId: string}) {
         Works only with the email you entered. Not for pre-orders or sale
         items, and not combined with other discounts. Shipping is not
         discounted.
+        {ukMinimumGbp != null &&
+          ` UK orders need £${ukMinimumGbp}+ after the discount for shipping to show at checkout.`}
       </p>
     </>
   );
