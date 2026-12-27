@@ -56,6 +56,8 @@ import {
   ReturnsNote,
   StockNote,
 } from '~/components/PurchaseInfo';
+import {ProductEbayReviews} from '~/components/EbayReviews';
+import {reviewTotal, reviewsForProduct} from '~/lib/ebay-reviews.server';
 import {GuideLinkLine} from '~/components/article/ArticleExtras';
 import {guideForProduct} from '~/lib/article-guides';
 import {getDeliveryEstimate, parseHandlingDays} from '~/lib/delivery-estimate';
@@ -207,7 +209,13 @@ export async function loader(args: Route.LoaderArgs) {
     productHandle: criticalData.product.handle,
   });
 
-  return {...criticalData, ...deferredData};
+  return {
+    ...criticalData,
+    ...deferredData,
+    // eBay photo reviews: same item, then same line, then newest (owner 2026-12-27)
+    ebayReviews: reviewsForProduct(criticalData.product, 3),
+    ebayReviewTotal: reviewTotal(),
+  };
 }
 
 /**
@@ -401,6 +409,7 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
 }
 
 export default function Product() {
+  const {ebayReviews, ebayReviewTotal} = useLoaderData<typeof loader>();
   const {
     product,
     relatedProducts,
@@ -632,6 +641,7 @@ export default function Product() {
           )}
           <PaymentMethods settings={rootData?.header?.shop.paymentSettings} />
           <EbayTrustLine />
+          <ProductEbayReviews reviews={ebayReviews} total={ebayReviewTotal} />
           <KeyFacts product={product} />
 
           <DeliveryBox
