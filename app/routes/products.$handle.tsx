@@ -1,4 +1,4 @@
-import {campaignMsLeft, isCodeProduct} from '~/lib/campaign';
+import {campaignMsLeft, campaignNow, isCodeProduct} from '~/lib/campaign';
 import {CampaignCodeNote} from '~/components/Campaign';
 import {detectedCountry, hasChosenCountry} from '~/lib/buyer-country';
 import {
@@ -19,6 +19,14 @@ import {
 import type {RootLoader} from '~/root';
 import {Suspense} from 'react';
 import type {Route} from './+types/products.$handle';
+import {withoutOnlyVersion} from '~/lib/only-version';
+import {
+  japanDay,
+  offerAvailability,
+  ogAvailability,
+  preOrderState,
+  type PreOrderState,
+} from '~/lib/pre-order-state';
 import {
   getSelectedProductOptions,
   Analytics,
@@ -42,7 +50,7 @@ import {
 } from '~/components/PartPicker';
 import {splitPartName} from '~/lib/part-groups';
 import {partPageNote} from '~/lib/part-fit';
-import {preOrderText} from '~/lib/pre-order';
+import {freshDescription, preOrderText} from '~/lib/pre-order';
 import {StickyAtcBar} from '~/components/StickyAtcBar';
 import {useOptionChoice} from '~/lib/option-choice';
 import {ProductCard} from '~/components/ProductCard';
@@ -115,6 +123,13 @@ export const meta: Route.MetaFunction = ({data}) => {
     product?.selectedOrFirstAvailableVariant?.price?.currencyCode ?? 'USD';
   const available =
     product?.selectedOrFirstAvailableVariant?.availableForSale ?? false;
+  const preOrder = isPreOrderProduct(product)
+    ? preOrderState({
+        releaseDate: product?.expectedShipDate?.value,
+        shipsBy: product?.shipsBy?.value,
+        today: data?.japanToday ?? '',
+      })
+    : null;
 
   return [
     {title},
@@ -131,11 +146,7 @@ export const meta: Route.MetaFunction = ({data}) => {
     {property: 'product:price:currency', content: currency},
     {
       property: 'product:availability',
-      content: !available
-        ? 'out of stock'
-        : isPreOrderProduct(product)
-          ? 'preorder'
-          : 'in stock',
+      content: ogAvailability(available, preOrder),
     },
     ...(condition
       ? [{property: 'product:condition', content: condition.og}]
@@ -165,6 +176,7 @@ export const meta: Route.MetaFunction = ({data}) => {
             price,
             currency,
             available,
+            preOrder,
             compareAtPrice:
               product?.selectedOrFirstAvailableVariant?.compareAtPrice?.amount,
             siteUrl: SITE_URL,
@@ -308,6 +320,10 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
   const {handle} = params;
   const {storefront} = context;
 
+  // Old addresses with ?Title=Default+Title go to the plain one.
+  const plain = withoutOnlyVersion(request.url);
+  if (plain) throw redirect(plain, 301);
+
   if (!handle) {
     throw new Error('Expected product handle to be defined');
   }
@@ -375,8 +391,17 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
   const partChosen =
     !!asked && !!shown && asked.trim().toLowerCase() === shown.toLowerCase();
 
+  const japanToday = japanDay(campaignNow(request));
+  const fresh = (text: string) =>
+    freshDescription(text, product.shipsBy?.value, japanToday);
   return {
-    product,
+    product: {
+      ...product,
+      description: fresh(product.description),
+      descriptionHtml: fresh(product.descriptionHtml),
+    },
+    // Today in Japan: a pre-order changes on its release day.
+    japanToday,
     shelf,
     campaignCode,
     partLabel: partDef?.label ?? null,
@@ -412,6 +437,7 @@ export default function Product() {
     campaignCode,
     partLabel,
     partChosen,
+    japanToday,
   } = useLoaderData<typeof loader>();
   const rootData = useRouteLoaderData<RootLoader>('root');
   const isPreOrder = isPreOrderProduct(product);
@@ -419,7 +445,8 @@ export default function Product() {
     ? preOrderText({
         releaseDate: product.expectedShipDate?.value,
         description: product.descriptionHtml,
-        today: rootData?.japanToday ?? '',
+        shipsBy: product.shipsBy?.value,
+        today: japanToday,
       })
     : null;
   // Days after dispatch, for a buyer in a country we ship to (US by default).
@@ -584,7 +611,11 @@ export default function Product() {
             </p>
           )}
 
-          <div data-primary-atc>
+          {/* data-ships-by: read by nexsus scripts/shopify/after-listing-check.mjs --preorders. */}
+          <div
+            data-primary-atc
+            data-ships-by={isPreOrder ? (product.shipsBy?.value ?? 'none') : undefined}
+          >
             <Suspense
               fallback={
                 <ProductForm
@@ -894,6 +925,7 @@ const PRODUCT_FRAGMENT = `#graphql
       }
     }
     expectedShipDate: metafield(namespace: "custom", key: "expected_ship_date") { value }
+    shipsBy: metafield(namespace: "custom", key: "ships_by") { value }
     shippingService: metafield(namespace: "shipping", key: "service") { value }
     beybladeType: metafield(namespace: "beyblade", key: "type") { value }
     bladeName: metafield(namespace: "beyblade", key: "blade_name") { value }
@@ -988,6 +1020,7 @@ function buildProductJsonLd({
   price,
   currency,
   available,
+  preOrder,
   compareAtPrice,
   siteUrl,
 }: {
@@ -1010,6 +1043,8 @@ function buildProductJsonLd({
   price: string;
   currency: string;
   available: boolean;
+  /** Pre-orders only (~/lib/pre-order-state). */
+  preOrder: PreOrderState | null;
   /** The price before a sale, when the version has one. */
   compareAtPrice?: string | null;
   siteUrl: string;
@@ -1050,11 +1085,7 @@ function buildProductJsonLd({
       priceCurrency: currency,
       ...strikethroughPrice(price, compareAtPrice, currency),
       ...(condition && {itemCondition: condition.schema}),
-      availability: !available
-        ? 'https://schema.org/OutOfStock'
-        : isPreOrderProduct(product)
-          ? 'https://schema.org/PreOrder'
-          : 'https://schema.org/InStock',
+      ...offerAvailability(available, preOrder),
       ...offerPolicies({
         siteUrl,
         currency,

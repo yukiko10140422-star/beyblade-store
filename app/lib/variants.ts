@@ -1,3 +1,4 @@
+import {isOnlyVersion} from './only-version';
 import {useLocation} from 'react-router';
 import type {SelectedOption} from '@shopify/hydrogen/storefront-api-types';
 import {useMemo} from 'react';
@@ -37,6 +38,7 @@ export function getVariantUrl({
     : `/products/${handle}`;
 
   selectedOptions?.forEach((option) => {
+    if (isOnlyVersion(option)) return;
     searchParams.set(option.name, option.value);
   });
 

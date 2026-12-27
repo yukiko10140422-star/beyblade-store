@@ -62,6 +62,7 @@ export function CartSummary({cart, layout}: CartSummaryProps) {
           ? preOrderText({
               releaseDate: product.expectedShipDate?.value,
               description: product.description,
+              shipsBy: product.shipsBy?.value,
               today: root?.japanToday ?? '',
             }).ships
           : null,

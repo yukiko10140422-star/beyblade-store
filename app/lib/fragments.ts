@@ -150,6 +150,9 @@ export const CART_QUERY_FRAGMENT = `#graphql
           expectedShipDate: metafield(namespace: "custom", key: "expected_ship_date") {
             value
           }
+          shipsBy: metafield(namespace: "custom", key: "ships_by") {
+            value
+          }
           description(truncateAt: 700)
           condition: metafield(namespace: "beyblade", key: "condition") {
             value
@@ -223,6 +226,9 @@ export const CART_QUERY_FRAGMENT = `#graphql
             value
           }
           expectedShipDate: metafield(namespace: "custom", key: "expected_ship_date") {
+            value
+          }
+          shipsBy: metafield(namespace: "custom", key: "ships_by") {
             value
           }
           description(truncateAt: 700)
