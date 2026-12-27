@@ -1,19 +1,18 @@
 /**
  * Pre-order wording (owner 2026-12-26). The release date comes from the
  * product (`custom.expected_ship_date`), the shipping time only from the
- * sentence in the product's own description ("Pre-orders ship …"). Nothing is
- * worked out from the dispatch days: those count from today.
- * No imports, so `node --test` can load it.
+ * sentence in the product's own description ("Pre-orders ship …") and the day
+ * in `custom.ships_by` (~/lib/pre-order-state, also used by the structured data
+ * and the feed). Nothing is worked out from the dispatch days: those count from
+ * today.
  */
+import {shipsByDay} from './pre-order-state';
+
+export {japanDay} from './pre-order-state';
 
 /** Asked to the owner 2026-12-26: kept as is. The one place to change them. */
 export const PREORDER_BUTTON = 'Pre-order now';
 export const PREORDER_LABEL = 'Pre-order';
-
-/** YYYY-MM-DD of `now` in Japan. */
-export function japanDay(now: number): string {
-  return new Date(now + 9 * 3_600_000).toISOString().slice(0, 10);
-}
 
 const DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
 
@@ -71,13 +70,23 @@ export function preOrderCardLine(
 export function preOrderText({
   releaseDate,
   description,
+  shipsBy,
   today,
 }: {
   releaseDate: string | null | undefined;
   description: string | null | undefined;
+  /** `custom.ships_by`. */
+  shipsBy?: string | null;
   today: string;
 }): {heading: string; ships: string} {
-  const ships = shipsSentence(description);
+  const said = shipsSentence(description);
+  const by = releaseDay(shipsByDay(shipsBy, today));
+  // "Pre-orders ship in early January 2027 (by Jan 10, 2027)."
+  const ships = by
+    ? said
+      ? `${said.replace(/\.$/, '')} (by ${by}).`
+      : `Pre-orders ship by ${by}.`
+    : said;
   if (isReleased(releaseDate, today)) {
     return {
       heading: 'Released in Japan',

@@ -14,6 +14,7 @@
  * Spec: https://support.google.com/merchants/answer/7052112
  */
 import {brandName} from './brand';
+import {dayAsTime, type PreOrderState} from './pre-order-state';
 import {SHARED_BARCODES} from './shared-barcodes';
 
 export interface FeedVariant {
@@ -40,8 +41,8 @@ export interface FeedProduct {
   variants: FeedVariant[];
   /** Same test as the product page (`pre-order` tag). */
   preOrder: boolean;
-  /** `custom.expected_ship_date` (YYYY-MM-DD), when set. */
-  expectedShipDate?: string | null;
+  /** Pre-orders only: the same answer as the product page (~/lib/pre-order-state). */
+  preOrderState?: PreOrderState | null;
   /**
    * From the same helper as the product page's itemCondition. Products
    * whose condition is not stated are left out of the feed (2026-11-26:
@@ -126,13 +127,14 @@ export function countFeedItems(products: readonly FeedProduct[]): number {
 
 /**
  * A product goes into the feed only when its condition is stated and, for a
- * pre-order (tag pre-order), its release date (custom.expected_ship_date)
- * is set — Merchant Center needs g:availability_date for preorder, and the
- * date is never guessed (owner decision 2026-11-26, ops journal #1265).
+ * pre-order (tag pre-order), its day is known: Merchant Center needs
+ * g:availability_date for preorder and backorder, and the day is never guessed
+ * (owner decision 2026-11-26, ops journal #1265; a released item without
+ * custom.ships_by is left out, 2026-12-27).
  */
 function isFeedable(p: FeedProduct): boolean {
   if (p.condition !== 'new' && p.condition !== 'used') return false;
-  return !p.preOrder || Boolean(isoDate(p.expectedShipDate));
+  return !p.preOrder || Boolean(p.preOrderState?.day);
 }
 
 function buildItem(
@@ -159,10 +161,12 @@ function buildItem(
   const availability = !v.availableForSale
     ? 'out_of_stock'
     : p.preOrder
-      ? 'preorder'
+      ? (p.preOrderState?.availability ?? 'preorder')
       : 'in_stock';
   const availabilityDate =
-    availability === 'preorder' ? isoDate(p.expectedShipDate) : undefined;
+    v.availableForSale && p.preOrder && p.preOrderState?.day
+      ? dayAsTime(p.preOrderState.day)
+      : undefined;
   const barcode = (v.barcode ?? '').trim();
   // 複数の商品で同じ JAN は GTIN として出さない (g:identifier_exists は no)
   const gtin = GTIN.test(barcode) && !SHARED_BARCODES.has(barcode) ? barcode : undefined;
@@ -233,12 +237,6 @@ function prices(v: FeedVariant): {price: string; salePrice?: string} {
 
 function money(amount: string, currency: string): string {
   return `${Number(amount).toFixed(2)} ${currency}`;
-}
-
-/** YYYY-MM-DD → ISO 8601 at 00:00 Japan time; anything else → undefined. */
-function isoDate(d: string | null | undefined): string | undefined {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec((d ?? '').trim());
-  return m ? `${m[1]}-${m[2]}-${m[3]}T00:00+09:00` : undefined;
 }
 
 function https(url: string | null | undefined): string | undefined {

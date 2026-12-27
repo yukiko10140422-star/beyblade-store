@@ -1,4 +1,6 @@
 import type {Route} from './+types/feeds.products[.xml]';
+import {campaignNow} from '~/lib/campaign';
+import {japanDay, preOrderState} from '~/lib/pre-order-state';
 import {htmlToPlainText} from '~/lib/plain-text';
 import {SITE_URL} from '~/lib/constants';
 import {
@@ -25,14 +27,23 @@ import {
  * Prices are always the US / USD context (no $country variable, so Hydrogen
  * does not swap in the visitor's country).
  */
-const PAGE_SIZE = 100;
+/**
+ * The API maximum. 2026-12-27: with 250 a page and without the plain
+ * `description` (Shopify makes it from the HTML; every product has HTML text)
+ * the 11,004 Character items are read in about half the time.
+ */
+const PAGE_SIZE = 250;
+const MAX_VARIANTS = 100;
 // 2026-12-15: 100 ページ (1 万件) で止まり、Character が 1 万件を超えてフィードが 503 になった → 300 ページ (3 万件)
 const MAX_PAGES = 300;
 
-export async function loader({context}: Route.LoaderArgs) {
+export async function loader({context, request}: Route.LoaderArgs) {
   let products: FeedProduct[];
   try {
-    products = await fetchAllFeedProducts(context.storefront);
+    products = await fetchAllFeedProducts(
+      context.storefront,
+      campaignNow(request),
+    );
   } catch {
     return new Response('Feed temporarily unavailable', {
       status: 503,
@@ -58,8 +69,11 @@ export async function loader({context}: Route.LoaderArgs) {
 
 async function fetchAllFeedProducts(
   storefront: Route.LoaderArgs['context']['storefront'],
+  /** The time, or ?campaign-now= on a preview. */
+  now: number,
 ): Promise<FeedProduct[]> {
   const out: FeedProduct[] = [];
+  const today = japanDay(now);
   let after: string | null = null;
   for (let page = 0; page < MAX_PAGES; page++) {
     const res: FeedProductsResult = await storefront.query(
@@ -80,9 +94,9 @@ async function fetchAllFeedProducts(
       // and they are sold through the builder (/build-your-beyblade).
       if (isPartsHandle(p.handle)) continue;
       if (p.variants.pageInfo.hasNextPage) {
-        throw new Error(`More than ${PAGE_SIZE} variants: ${p.handle}`);
+        throw new Error(`More than ${MAX_VARIANTS} variants: ${p.handle}`);
       }
-      out.push(toFeedProduct(p));
+      out.push(toFeedProduct(p, today));
     }
     if (!conn.pageInfo.hasNextPage) return out;
     after = conn.pageInfo.endCursor ?? null;
@@ -92,18 +106,25 @@ async function fetchAllFeedProducts(
   throw new Error('Product list not read to the last page');
 }
 
-function toFeedProduct(p: FeedProductNode): FeedProduct {
+function toFeedProduct(p: FeedProductNode, today: string): FeedProduct {
+  const preOrder = p.tags.some((t) => t.toLowerCase() === 'pre-order');
   return {
     id: p.id,
     handle: p.handle,
     title: p.title,
     // Shopify の description はタグを消しただけで段落の切れ目がつながる → HTML から作る (2026-11-26)
-    description: htmlToPlainText(p.descriptionHtml) || p.description,
+    description: htmlToPlainText(p.descriptionHtml),
     vendor: p.vendor,
     images: p.images.nodes.map((i) => i.url),
     variants: p.variants.nodes,
-    preOrder: p.tags.some((t) => t.toLowerCase() === 'pre-order'),
-    expectedShipDate: p.expectedShipDate?.value ?? null,
+    preOrder,
+    preOrderState: preOrder
+      ? preOrderState({
+          releaseDate: p.expectedShipDate?.value,
+          shipsBy: p.shipsBy?.value,
+          today,
+        })
+      : null,
     // Same source as the product page (beyblade.condition, else
     // ebay.condition). Not stated → left out of the feed (merchant-feed.ts).
     condition: getItemCondition(p)?.og,
@@ -115,7 +136,6 @@ interface FeedProductNode {
   id: string;
   handle: string;
   title: string;
-  description: string;
   descriptionHtml?: string | null;
   vendor: string;
   tags: string[];
@@ -125,6 +145,7 @@ interface FeedProductNode {
     pageInfo: {hasNextPage: boolean};
   };
   expectedShipDate?: {value: string} | null;
+  shipsBy?: {value: string} | null;
   condition?: {value: string} | null;
   ebayCondition?: {value: string} | null;
 }
@@ -145,7 +166,6 @@ const FEED_PRODUCTS_QUERY = `#graphql
         id
         handle
         title
-        description
         descriptionHtml
         vendor
         tags
@@ -183,6 +203,9 @@ const FEED_PRODUCTS_QUERY = `#graphql
           }
         }
         expectedShipDate: metafield(namespace: "custom", key: "expected_ship_date") {
+          value
+        }
+        shipsBy: metafield(namespace: "custom", key: "ships_by") {
           value
         }
         condition: metafield(namespace: "beyblade", key: "condition") {
