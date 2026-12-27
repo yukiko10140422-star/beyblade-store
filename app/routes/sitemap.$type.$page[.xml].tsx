@@ -38,7 +38,7 @@ const SITEMAP_TYPES = ['products', 'collections', 'pages', 'blogs'] as const;
 type SitemapType = (typeof SITEMAP_TYPES)[number];
 
 /** The site's own info pages (app/routes/*.tsx), not Shopify pages. */
-const INFO_ROUTES = ['/about', '/shipping', '/returns', '/faq', '/contact'];
+const INFO_ROUTES = ['/about', '/reviews', '/shipping', '/returns', '/faq', '/contact'];
 
 type SitemapUrl = {loc: string; lastmod?: string};
 

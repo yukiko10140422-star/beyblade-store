@@ -7,6 +7,8 @@ import {
   HomeHero,
   ProductGridSection,
 } from '~/components/home/HomeSections';
+import {HomeEbayReviews} from '~/components/EbayReviews';
+import {latestReviews, reviewTotal} from '~/lib/ebay-reviews.server';
 import {PartsBuilderPromo} from '~/components/PartsBuilderPromo';
 import {CampaignHome} from '~/components/Campaign';
 import {CAMPAIGN, campaignMsLeft} from '~/lib/campaign';
@@ -101,7 +103,14 @@ export async function loader({context, request}: Route.LoaderArgs) {
   const onSale =
     campaignMsLeft(request) > 0 ? await loadOnSale(storefront) : null;
 
-  return {featured, bestSellers, partsShowcase, onSale};
+  return {
+    featured,
+    bestSellers,
+    partsShowcase,
+    onSale,
+    ebayReviews: latestReviews(4),
+    ebayReviewTotal: reviewTotal(),
+  };
 }
 
 /** Four sale products in stock: the owner's picks first, then the shelf's order. */
@@ -142,6 +151,10 @@ export default function Homepage() {
         viewAllHref="/collections/all-beyblades"
       />
       <CategoryTiles />
+      <HomeEbayReviews
+        reviews={data.ebayReviews}
+        total={data.ebayReviewTotal}
+      />
       <EbayRecord />
       <FactsBand />
     </div>

@@ -62,6 +62,7 @@ export function Footer({header}: FooterProps) {
         </FooterColumn>
         <FooterColumn title="Company">
           <FooterLink to="/about">About us</FooterLink>
+          <FooterLink to="/reviews">eBay reviews</FooterLink>
           <FooterLink to="/policies/terms-of-service">
             Terms of service
           </FooterLink>
