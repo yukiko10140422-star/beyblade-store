@@ -172,6 +172,7 @@ async function fetchBlogUrls(
     }
     if (found) out.push({loc: base}, ...articles);
   }
+  out.push({loc: origin + '/guides/beyblade-x-singapore-bx-53-first-set', lastmod: '2026-12-28'});
   return out;
 }
 

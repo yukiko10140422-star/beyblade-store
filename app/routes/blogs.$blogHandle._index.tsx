@@ -1,3 +1,4 @@
+import {detectedCountry} from '~/lib/buyer-country';
 import {Link, redirect, useLoaderData} from 'react-router';
 import type {Route} from './+types/blogs.$blogHandle._index';
 import {getPaginationVariables} from '@shopify/hydrogen';
@@ -66,13 +67,14 @@ async function loadCriticalData({context, request, params}: Route.LoaderArgs) {
   });
 
   return {
+    sg: detectedCountry(request) === 'SG',
     blog: {...blog, handle: normalizeHandle(blog.handle)},
     blogTitle: blogLabel(blogHandle, blog.title),
   };
 }
 
 export default function Blog() {
-  const {blog, blogTitle} = useLoaderData<typeof loader>();
+  const {blog, blogTitle, sg} = useLoaderData<typeof loader>();
 
   return (
     <div className="mx-auto max-w-[1120px] px-4 pb-14 pt-[18px] md:px-10">
@@ -83,6 +85,13 @@ export default function Blog() {
       <h1 className="m-0 text-[24px] font-bold text-chrome-200 md:text-[30px]">
         {blogTitle}
       </h1>
+      {sg && (
+        <p className="mt-5">
+          <Link className="underline" to="/guides/beyblade-x-singapore-bx-53-first-set">
+            Singapore guide · Which BX-53 set do you need for two players?
+          </Link>
+        </p>
+      )}
       <div className="mt-8">
         <PaginatedResourceSection<ArticleItemFragment>
           connection={blog.articles}
