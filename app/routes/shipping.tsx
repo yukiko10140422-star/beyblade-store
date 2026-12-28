@@ -1,3 +1,4 @@
+import {daySpan, transitRange} from '~/lib/transit-window';
 import {Link} from 'react-router';
 import type {Route} from './+types/shipping';
 import {FactTable, InfoPage} from '~/components/InfoPage';
@@ -217,9 +218,8 @@ export default function Shipping() {
       <section>
         <h2>Delivery time after dispatch</h2>
         <p>
-          Japan Post’s standard delivery days from our area (Minami-Kanto).
-          These are Japan Post’s estimates, not guarantees. A dash means Japan
-          Post does not publish a single number for that destination.
+          Estimated calendar days after dispatch from Kanagawa. Add the processing time shown on each product page.
+          Dates can vary with customs, destination and local delivery. A dash means no reliable estimate.
         </p>
         <div className="overflow-x-auto rounded-[4px] border border-vault-700 bg-white">
           <table className="w-full border-collapse text-sm">
@@ -247,15 +247,15 @@ export default function Shipping() {
                       .replace(/^the /, '')
                       .replace(/^./, (c) => c.toUpperCase())}
                   </td>
-                  <td className="px-4 py-2">{r.air ?? '–'}</td>
-                  <td className="px-4 py-2">{r.ems ?? '–'}</td>
+                  <td className="px-4 py-2">{transitLabel(code, false, r.air)}</td>
+                  <td className="px-4 py-2">{transitLabel(code, true, r.ems)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
         <p className="mt-2 text-[13px] text-chrome-400">
-          Source: Japan Post delivery-day tables (
+          Japan Post delivery tables (
           <a href={SOURCE_AIR} className="text-holo-500 hover:underline">
             airmail
           </a>
@@ -263,9 +263,9 @@ export default function Shipping() {
           <a href={SOURCE_EMS} className="text-holo-500 hover:underline">
             EMS
           </a>
-          ), read Nov 17, 2026. The Airpacket column shows Japan Post’s airmail
-          delivery days. For the United States, Japan Post does not publish one
-          number for EMS (it depends on the city), so we show a dash.
+          ) and the{' '}
+          <a href="https://www.post.japanpost.jp/cgi-charge/" className="text-holo-500 hover:underline">regional calculator</a>.
+          US EMS estimates use past deliveries from Japan. Estimates are not guaranteed.
         </p>
       </section>
 
@@ -284,4 +284,9 @@ export default function Shipping() {
       </section>
     </InfoPage>
   );
+}
+
+function transitLabel(code: string, ems: boolean, days: number | null) {
+  const range = transitRange(code, ems, days);
+  return range ? daySpan(range) : '–';
 }

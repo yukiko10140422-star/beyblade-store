@@ -1,3 +1,4 @@
+import {transitRange} from './transit-window';
 /**
  * schema.org structured data shared by the product, home, about and FAQ
  * pages (2026-11-25, for Google and AI search: ChatGPT / Bing).
@@ -51,11 +52,11 @@ export function offerSku(
   return gidNumber(variantGid);
 }
 
-function days(n: number) {
+function days(n: readonly [number, number]) {
   return {
     '@type': 'QuantitativeValue' as const,
-    minValue: n,
-    maxValue: n,
+    minValue: n[0],
+    maxValue: n[1],
     unitCode: 'DAY',
   };
 }
@@ -137,8 +138,9 @@ export function freeShippingDetails({
   return shipsTo(excludeCountries).map((cc) => {
     const transit = getDeliveryEstimate(cc, handlingDays, serviceValue).standard
       ?.transitDays;
+    const span = transitRange(cc, false, transit ?? null);
     const deliveryTime =
-      !preorder && handlingDays != null && transit != null
+      !preorder && handlingDays != null && span != null
         ? {
             '@type': 'ShippingDeliveryTime' as const,
             handlingTime: {
@@ -147,7 +149,7 @@ export function freeShippingDetails({
               maxValue: handlingDays,
               unitCode: 'DAY',
             },
-            transitTime: days(transit),
+            transitTime: days(span),
           }
         : undefined;
     return {

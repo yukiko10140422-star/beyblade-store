@@ -1,4 +1,5 @@
-import {arrivalAround} from './japan-business-days';
+import {etaText, transitRange, type TransitRange} from './transit-window';
+import type {cartService} from './cart-service';
 import {
   type MoneyLike,
   RETURNS,
@@ -6,6 +7,7 @@ import {
   destinationName,
   freeStandardTo,
   transitDays,
+  expressRegionFor,
 } from './shipping';
 
 /**
@@ -63,37 +65,38 @@ export function cartShipping(
     : {label: 'Shipping', value: 'Calculated at checkout'};
 }
 
-/**
- * Delivery row by standard shipping. A date only when every item has a known
- * dispatch time and none is a pre-order; a pre-order gets the days after it
- * ships. null: no figure for this country or cart.
- */
-export function cartDelivery(
+/** Both estimates use the slowest item's handling time. Never date a pre-order from today. */
+export function deliveryRows(
   country: string | null | undefined,
   lines: readonly CartFactLine[],
+  service: ReturnType<typeof cartService>,
   now: Date = new Date(),
-): {label: string; value: string} | null {
+): Array<{label: string; value: string}> {
   const cc = (country ?? '').toUpperCase();
-  if (!lines.length || !SHIP_TO_COUNTRIES.has(cc)) return null;
-  if (expressOnlyCart(cc, lines)) return null;
-  const transit = transitDays(cc, 'epacket');
-  if (transit == null) return null;
+  if (!lines.length || !SHIP_TO_COUNTRIES.has(cc) || service.dhlOnly) return [];
   const waiting = lines.filter(isPreOrderLine);
+  const dated = !waiting.length && lines.every(l => l.handlingDays != null);
+  const handling = dated ? Math.max(...lines.map(l => l.handlingDays ?? 0)) : null;
+  const rows: Array<{label: string; value: string}> = [];
   if (waiting.length) {
-    const ships = [...new Set(waiting.map((l) => l.ships ?? ''))];
-    const when =
-      ships.length > 1
-        ? 'Pre-orders ship at different times. Each product page says when.'
-        : ships[0] || 'Pre-orders ship after the item arrives at our shop.';
-    return {
-      label: 'Pre-order',
-      value: `${when} After it ships: about ${transit} days to ${shortName(cc)} (estimate).`,
-    };
+    const ships = [...new Set(waiting.map(l => l.ships || ''))];
+    rows.push({label: 'Pre-order', value: ships.length > 1
+      ? 'See each product for its dispatch date.'
+      : ships[0] || 'Transit starts when the item ships.'});
   }
-  const days = lines.map((l) => l.handlingDays ?? null);
-  if (days.some((d) => d == null)) return null;
-  const around = arrivalAround(Math.max(...(days as number[])), transit, now);
-  return around ? {label: 'Estimated delivery', value: around} : null;
+  const air = transitRange(cc, false, transitDays(cc, 'epacket'));
+  const ems = expressRegionFor(cc)?.carrier === 'ems' ? transitRange(cc, true, transitDays(cc, 'ems')) : null;
+  const add = (label: string, range: TransitRange | null) => {
+    const value = etaText(handling, range, now);
+    if (value) rows.push({label, value});
+  };
+  if (service.heavy || service.expressOnly || service.meets) {
+    add(service.meets ? 'Free EMS estimate' : 'EMS estimate', ems);
+  } else {
+    add('Standard estimate', air);
+    add('EMS estimate', ems);
+  }
+  return rows;
 }
 
 const NEW_RETURNS = `${RETURNS.windowDays}-day returns on unused new items`;

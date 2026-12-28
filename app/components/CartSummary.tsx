@@ -1,7 +1,8 @@
+import {cartService} from '~/lib/cart-service';
 import {useChineseShopping} from './SgShopping';
 import {
   CART_CHECKOUT_NOTE,
-  cartDelivery,
+  deliveryRows,
   cartReturns,
   cartShipping,
   codeProblem,
@@ -50,7 +51,7 @@ export function CartSummary({cart, layout}: CartSummaryProps) {
   // UK: checkout offers shipping only from £140 after discounts (2026-12-09).
   const ukNotice = ukCartNotice(buyerCountry, cart?.cost);
   const lines: CartFactLine[] = (cart?.lines?.nodes ?? [])
-    .filter((l) => l.quantity > 0)
+    .filter((l) => l.quantity > 0 && l.merchandise.requiresShipping !== false)
     .map(({merchandise: {product}}) => ({
       tags: product.tags,
       // Missing for a moment on a line that is still being added.
@@ -75,7 +76,6 @@ export function CartSummary({cart, layout}: CartSummaryProps) {
     cart?.cost?.subtotalAmount,
   );
   const {close} = useAside();
-  const delivery = cartDelivery(buyerCountry, lines);
   const discounts = discountRows(cart ?? null);
   const before = discounts.length
     ? itemsTotal((cart?.lines?.nodes ?? []).filter((l) => l.quantity > 0) as Parameters<typeof itemsTotal>[0])
@@ -85,6 +85,12 @@ export function CartSummary({cart, layout}: CartSummaryProps) {
   const subtotal = cart?.discountAllocations?.length
     ? orderTotalAfterDiscounts(cart.cost)
     : cart?.cost?.subtotalAmount;
+  const service = cartService(buyerCountry, cart?.lines?.nodes ?? [], subtotal);
+  const estimates = deliveryRows(buyerCountry, lines, service);
+  if (service.dhlOnly) shipping.value = 'DHL Express only · price at checkout';
+  else if (service.heavy && !service.expressOnly)
+    shipping.value = 'Japan Post EMS · see checkout';
+  else if (service.meets) shipping.value = 'Free EMS via Airpacket at checkout';
 
   return (
     <div
@@ -131,13 +137,14 @@ export function CartSummary({cart, layout}: CartSummaryProps) {
         </span>
       </div>
 
-      <Fact label={shipping.label}>{shipping.value}</Fact>
-      {delivery && (
-        <Fact label={delivery.label}>
-          {/* The date can turn over between the server and the browser. */}
-          <span suppressHydrationWarning>{delivery.value}</span>
-        </Fact>
-      )}
+      {lines.length > 0 && <Fact label={shipping.label}>{shipping.value}</Fact>}
+      <div aria-live="polite" data-arrival="cart" className="space-y-2">
+        {estimates.map(({label, value}) => (
+          <Fact key={label} label={label}>
+            <span suppressHydrationWarning>{value}</span>
+          </Fact>
+        ))}
+      </div>
       <Fact label="Duties">
         {/* US: by the cart after discounts (US_DUTY_LIMIT_USD). */}
         {cartDutiesLine(buyerCountry, cart?.cost, cart?.discountCodes)}

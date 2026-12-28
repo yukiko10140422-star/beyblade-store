@@ -129,6 +129,8 @@ export const CART_QUERY_FRAGMENT = `#graphql
           ...Money
         }
         requiresShipping
+        weight
+        weightUnit
         title
         image {
           id
@@ -208,6 +210,8 @@ export const CART_QUERY_FRAGMENT = `#graphql
           ...Money
         }
         requiresShipping
+        weight
+        weightUnit
         title
         image {
           id

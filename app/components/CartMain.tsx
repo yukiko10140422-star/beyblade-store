@@ -1,3 +1,4 @@
+import {cartService} from '~/lib/cart-service';
 import {orderTotalAfterDiscounts} from '~/lib/shipping';
 import {useRouteLoaderData} from 'react-router';
 import {type ShelfCounts, visibleShelves} from '~/lib/shelf-counts';
@@ -45,6 +46,8 @@ export function CartMain({layout, cart: originalCart}: CartMainProps) {
   const merchandiseTotal = cart?.discountAllocations?.length
     ? orderTotalAfterDiscounts(cart.cost)
     : cart?.cost?.subtotalAmount;
+  const shippingRoot = useRouteLoaderData<{buyerCountry?: string | null}>('root');
+  const service = cartService(shippingRoot?.buyerCountry, lines, merchandiseTotal);
   const cartHasItems = cart?.totalQuantity ? cart.totalQuantity > 0 : false;
   const childrenMap = getLineItemChildrenMap(lines);
 
@@ -72,11 +75,13 @@ export function CartMain({layout, cart: originalCart}: CartMainProps) {
         </ul>
         {cartHasItems && (
           <>
-            <ExpressUpgradeBar
-              subtotal={Number(merchandiseTotal?.amount)}
-              currencyCode={merchandiseTotal?.currencyCode}
-              quantity={cart?.totalQuantity ?? 0}
-            />
+            {service.show && (
+              <ExpressUpgradeBar
+                subtotal={Number(merchandiseTotal?.amount)}
+                currencyCode={merchandiseTotal?.currencyCode}
+                quantity={service.quantity}
+              />
+            )}
             <CartSummary cart={cart} layout={layout} />
           </>
         )}

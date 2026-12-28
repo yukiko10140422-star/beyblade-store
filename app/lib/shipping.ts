@@ -937,7 +937,7 @@ export const STANDARD_COST_ROWS: ReadonlyArray<readonly [string, string]> =
  * reader elsewhere does not take it as their own terms.
  */
 const US_FREE = FREE_STANDARD_COUNTRIES.has('US');
-const US_DAYS = JAPAN_POST_DAYS.US.air;
+const US_TRANSIT = 'Estimated transit after dispatch to the US: 18 days by standard mail and 6–14 days by EMS. The EMS estimate is based on previous deliveries. Customs may take longer.';
 const US_EXPRESS_FROM = expressRegionFor('US')?.fromUsd ?? null;
 const US_EXPRESS_TEXT =
   US_EXPRESS_FROM == null ? '' : `Express starts at US$${US_EXPRESS_FROM}.`;
@@ -950,7 +950,7 @@ export const US_ORDERS_LINE = `US orders: ${US_SHIP_TEXT}, ${US_DUTY_SHORT}.`;
 
 /** First paragraph of the Shipping page. */
 export const US_SHIPPING_LINE = [
-  `Shipping to the United States: tracked${US_DAYS == null ? '' : `, about ${US_DAYS} days after dispatch by standard mail`}.`,
+  US_TRANSIT,
   US_DUTY_RULE,
   US_EXPRESS_TEXT,
 ]
@@ -966,9 +966,7 @@ export const US_FAQ_ITEMS: ReadonlyArray<readonly [string, string]> = [
   [
     'How long does shipping to the US take?',
     [
-      US_DAYS == null
-        ? 'Shipping to the United States: the time depends on the method you choose at checkout.'
-        : `Shipping to the United States: about ${US_DAYS} days after dispatch by standard mail. This is Japan Post’s estimate, not a guarantee.`,
+      US_TRANSIT,
       'The product page shows how soon the item ships.',
       US_EXPRESS_TEXT,
     ]

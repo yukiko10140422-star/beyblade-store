@@ -1,7 +1,8 @@
 import {Suspense} from 'react';
 import {Await, Link, useRouteLoaderData} from 'react-router';
 import {CountryPicker} from '~/components/CountryPicker';
-import {arrivalAround, type DeliveryEstimate} from '~/lib/delivery-estimate';
+import {ArrivalComparison} from './ArrivalComparison';
+import type {DeliveryEstimate} from '~/lib/delivery-estimate';
 import {
   dutiesLinesFor,
   EXPRESS_OPTIONS,
@@ -142,12 +143,13 @@ export function DeliveryBox({
               `Standard shipping to ${estimate.destination}`}
             .
           </b>
-          {preOrder
-            ? s?.transitDays != null &&
-              ` About ${s.transitDays} days after it ships (estimate).`
-            : s?.around && ` Estimated delivery: ${s.around}.`}
         </Row>
       )}
+      <ArrivalComparison
+        estimate={estimate}
+        preOrder={preOrder}
+        priorityDays={EXPRESS_OPTIONS.find(o => o.handling !== 'item')?.handling}
+      />
       {/* Express stays visible, not folded (site report 2026-12-27 #3; the other stores show it too). */}
       {EXPRESS_OPTIONS.length > 0 && (
         <ul className="m-0 flex list-none flex-col gap-1 p-0 pl-[30px]">
@@ -163,9 +165,6 @@ export function DeliveryBox({
             const days = preOrder
               ? null
               : optionHandlingDays(o, estimate.handlingDays);
-            const around = preOrder
-              ? null
-              : arrivalAround(days, estimate.emsTransitDays);
             const carrier =
               estimate.express?.carrierLabel ?? SHIPPING_METHODS.ems.label;
             return (
@@ -182,8 +181,7 @@ export function DeliveryBox({
                 {days != null &&
                   (o.handling === 'item'
                     ? `, ships within ${days} business days`
-                    : `, ships within ${days} business days instead of ${estimate.handlingDays}`)}
-                {around ? `, estimated delivery ${around}` : ''}.
+                    : `, ships within ${days} business days instead of ${estimate.handlingDays}`)}.
               </li>
             );
           })}
@@ -210,28 +208,7 @@ export function DeliveryBox({
           <Row icon={<TruckIcon />}>
             <ShipToPicker />
           </Row>
-          {s && (
-            <Row icon={<CalendarIcon />}>
-              <span>
-                Standard: {s.methodLabel}
-                {s.transitDays != null && (
-                  <>
-                    {' '}
-                    about {s.transitDays} days to {estimate.destination} after
-                    dispatch (Japan Post standard)
-                  </>
-                )}
-                .
-                {!preOrder && s.around && (
-                  <>
-                    {' '}
-                    Estimated delivery:{' '}
-                    <b className="font-semibold text-chrome-200">{s.around}</b>.
-                  </>
-                )}
-              </span>
-            </Row>
-          )}
+
           <Row icon={<ReturnIcon />}>
             <span>
               Shipping options and costs for your country are shown at checkout,

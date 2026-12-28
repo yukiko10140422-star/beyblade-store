@@ -1,3 +1,4 @@
+import {daySpan, transitRange} from '~/lib/transit-window';
 import {campaignMsLeft, campaignNow, isCodeProduct} from '~/lib/campaign';
 import {CampaignCodeNote} from '~/components/Campaign';
 import {detectedCountry, hasChosenCountry} from '~/lib/buyer-country';
@@ -459,10 +460,10 @@ export default function Product() {
       })
     : null;
   // Days after dispatch, for a buyer in a country we ship to (US by default).
-  const transit = deliveryEstimate.standard?.transitDays;
+  const transit = deliveryEstimate.standard && transitRange(deliveryEstimate.countryCode, false, deliveryEstimate.standard.transitDays);
   const afterShip =
     deliveryEstimate.shipsHere && transit != null
-      ? `about ${transit} days to ${deliveryEstimate.countryCode === 'US' ? 'the US' : deliveryEstimate.destination} (estimate)`
+      ? `about ${daySpan(transit)} days by standard mail to ${deliveryEstimate.countryCode === 'US' ? 'the US' : deliveryEstimate.destination} (estimate)`
       : null;
   const isRandom =
     product.tags?.some((t) => t.toLowerCase() === 'random-assortment') ?? false;
