@@ -38,8 +38,8 @@ export function ArrivalComparison({
         {preOrder ? 'Transit starts when your pre-order ships.' : handling == null
           ? 'Add processing time before dispatch.' : 'Includes processing time in Japan.'}
         {' '}Customs may take longer.
-        {['US','CA','AU','NZ','HK','KR','SG','TW','CH','TH','SM'].includes(countryCode) && (
-          <span className="mt-1 block">Check availability and price for paid DHL Express at checkout.</span>
+        {['US','CA','AU','NZ','HK','KR','SG','TW','CH','TH','SM','IS'].includes(countryCode) && (
+          <span className="mt-1 block"><strong>DHL Express</strong> · Typically 1–3 business days after dispatch, where available. Check price at checkout.</span>
         )}
       </p>
     </section>

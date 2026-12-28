@@ -39,7 +39,7 @@ const TEXT_ITEMS: ReadonlyArray<readonly [string, string]> = [
   ],
   [
     'How much is Express?',
-    `${SHIPPING_METHODS.ems.label}: ${expressFromText(EXPRESS_OPTIONS[0])}. DHL rates depend on the order and destination. The free EMS upgrade does not cover DHL. Express + priority handling costs US$${EXPRESS_OPTIONS[1].extraUsd} more and ships within ${EXPRESS_OPTIONS[1].handling} business days. ${UK_EXPRESS_LINE} ${PRICE_AT_CHECKOUT} ${EXPRESS_UPGRADE_LINE_ALL}`,
+    `${SHIPPING_METHODS.ems.label}: ${expressFromText(EXPRESS_OPTIONS[0])}. DHL rates depend on the order and destination. DHL Express typically takes 1–3 business days after dispatch. Allow extra time for processing, customs and remote areas. The free EMS upgrade does not cover DHL. Express + priority handling costs US$${EXPRESS_OPTIONS[1].extraUsd} more and ships within ${EXPRESS_OPTIONS[1].handling} business days. ${UK_EXPRESS_LINE} ${PRICE_AT_CHECKOUT} ${EXPRESS_UPGRADE_LINE_ALL}`,
   ],
   ['Can I return an item?', RETURNS.summary],
   [

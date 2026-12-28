@@ -69,7 +69,7 @@ export default function Shipping() {
             ],
             [
               'Express',
-              `${SHIPPING_METHODS.ems.label}. For eligible orders, ${DHL_EXPRESS_LABEL} is priced separately at checkout. The free EMS upgrade does not cover DHL.`,
+              `${SHIPPING_METHODS.ems.label}. For eligible orders, ${DHL_EXPRESS_LABEL} is priced separately at checkout. DHL Express typically takes 1–3 business days after dispatch. Allow extra time for processing, customs and remote areas. The free EMS upgrade does not cover DHL.`,
             ],
             ['Cost', PRICE_AT_CHECKOUT],
             ['Where we ship', WHERE_WE_SHIP_LINE],

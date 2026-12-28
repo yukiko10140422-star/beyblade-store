@@ -87,7 +87,7 @@ export function CartSummary({cart, layout}: CartSummaryProps) {
     : cart?.cost?.subtotalAmount;
   const service = cartService(buyerCountry, cart?.lines?.nodes ?? [], subtotal);
   const estimates = deliveryRows(buyerCountry, lines, service);
-  if (service.dhlOnly) shipping.value = 'DHL Express only · price at checkout';
+  if (service.dhlOnly) shipping.value = 'DHL Express only · typically 1–3 business days after dispatch · price at checkout';
   else if (service.heavy && !service.expressOnly)
     shipping.value = 'Japan Post EMS · see checkout';
   else if (service.meets) shipping.value = 'Free EMS via Airpacket at checkout';
@@ -144,9 +144,9 @@ export function CartSummary({cart, layout}: CartSummaryProps) {
             <span suppressHydrationWarning>{value}</span>
           </Fact>
         ))}
-        {service.quantity > 0 && !service.dhlOnly && !service.heavy && !service.restricted &&
-          ['US','CA','AU','NZ','HK','KR','SG','TW','CH','TH','SM'].includes(buyerCountry ?? '') && (
-          <Fact label="DHL Express">If available, priced separately at checkout</Fact>
+        {service.quantity > 0 && !service.dhlOnly && !service.heavy && (!service.restricted || service.expressOnly) &&
+          ['US','CA','AU','NZ','HK','KR','SG','TW','CH','TH','SM','IS'].includes(buyerCountry ?? '') && (
+          <Fact label="DHL Express">Typically 1–3 business days after dispatch if available. Priced separately at checkout.</Fact>
         )}
       </div>
       <Fact label="Duties">
