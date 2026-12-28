@@ -1,3 +1,4 @@
+import {orderTotalAfterDiscounts} from '~/lib/shipping';
 import {useRouteLoaderData} from 'react-router';
 import {type ShelfCounts, visibleShelves} from '~/lib/shelf-counts';
 import {useOptimisticCart} from '@shopify/hydrogen';
@@ -41,6 +42,9 @@ export function CartMain({layout, cart: originalCart}: CartMainProps) {
   // A line Shopify lowered to 0 (no stock left) is not an item in the cart.
   const lines = (cart?.lines?.nodes ?? []).filter((l) => l.quantity > 0);
   const linesCount = lines.length > 0;
+  const merchandiseTotal = cart?.discountAllocations?.length
+    ? orderTotalAfterDiscounts(cart.cost)
+    : cart?.cost?.subtotalAmount;
   const cartHasItems = cart?.totalQuantity ? cart.totalQuantity > 0 : false;
   const childrenMap = getLineItemChildrenMap(lines);
 
@@ -69,8 +73,8 @@ export function CartMain({layout, cart: originalCart}: CartMainProps) {
         {cartHasItems && (
           <>
             <ExpressUpgradeBar
-              subtotal={parseFloat(cart?.cost?.subtotalAmount?.amount ?? '0')}
-              currencyCode={cart?.cost?.subtotalAmount?.currencyCode}
+              subtotal={Number(merchandiseTotal?.amount)}
+              currencyCode={merchandiseTotal?.currencyCode}
               quantity={cart?.totalQuantity ?? 0}
             />
             <CartSummary cart={cart} layout={layout} />

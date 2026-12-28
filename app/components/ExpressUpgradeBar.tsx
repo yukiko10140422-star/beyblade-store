@@ -32,12 +32,12 @@ export function ExpressUpgradeBar({
   ].filter(Boolean);
   const message = needs.length > 0
     ? 'Add ' + needs.join(' and ') + '.'
-    : inUsd ? 'Your cart meets both thresholds.' : 'We check the USD equivalent after discounts.';
+    : inUsd ? 'Your cart meets both requirements.' : 'We check the USD equivalent after discounts.';
 
   return (
     <div className="border-t border-vault-700 px-1 py-4 text-center text-[13px] text-chrome-300" aria-live="polite">
       <strong>Free EMS upgrade · {minItems}+ items and US${subtotalThreshold}+</strong>
-      <p className="mt-1 mb-0">{message} Choose free standard shipping. We upgrade eligible orders at dispatch based on the final discounted subtotal.{country === 'LI' ? ' Up to 1 kg.' : ''}</p>
+      <p className="mt-1 mb-0">{message} Choose free standard shipping (Airpacket). We upgrade eligible orders at dispatch based on the final discounted subtotal. No need to pay for Express.</p>
     </div>
   );
 }

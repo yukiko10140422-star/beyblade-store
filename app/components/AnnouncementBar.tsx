@@ -29,10 +29,9 @@ export function AnnouncementBar() {
       {/* US only (2026-12-08): other countries pay duties on delivery. */}
       {dutiesIncludedFor(root?.buyerCountry) && ` · ${US_DUTY_BAR}`}
       {EXPRESS_PROMO_LIVE && expressUpgradeFor(root?.buyerCountry) && (
-        <span className="hidden lg:inline">
-          {' '}
-          · Free EMS upgrade: {EXPRESS_UPGRADE.minItems}+ items and US${subtotalThreshold}+ with free standard shipping
-        </span>
+        <a className="block underline underline-offset-2 lg:inline lg:ml-2" href="/shipping#ems-upgrade">
+          Free EMS upgrade: {EXPRESS_UPGRADE.minItems}+ items and US${subtotalThreshold}+
+        </a>
       )}
     </>
   );

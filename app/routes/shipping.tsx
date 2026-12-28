@@ -114,7 +114,7 @@ export default function Shipping() {
           )}
         />
         {EXPRESS_PROMO_LIVE && (
-          <p className="mt-3">{EXPRESS_UPGRADE_LINE_ALL}</p>
+          <p className="mt-3 scroll-mt-32" id="ems-upgrade">{EXPRESS_UPGRADE_LINE_ALL}</p>
         )}
       </section>
 
