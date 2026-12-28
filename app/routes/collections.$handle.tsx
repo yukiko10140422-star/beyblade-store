@@ -128,6 +128,8 @@ export const meta: Route.MetaFunction = ({data}) => {
   ];
 };
 
+const SHOW_TYPE_FILTER = false;
+
 const SORT_OPTIONS = [
   {label: 'Featured', key: 'COLLECTION_DEFAULT', reverse: false},
   {label: 'Price: Low → High', key: 'PRICE', reverse: false},
@@ -225,9 +227,11 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
 
   redirectIfHandleIsLocalized(request, {handle, data: collection});
 
-  // The type buttons, only on a shelf where enough products have a type; a
-  // ?type= on any other shelf is ignored instead of emptying it.
-  const types = shelfTypes(all.map((p) => p.beybladeType?.value));
+  // Owner pause (2026-12-29): incomplete type data would hide valid products.
+  // An empty list also makes previously shared ?type= links show the whole shelf.
+  const types: ShelfType[] = SHOW_TYPE_FILTER
+    ? shelfTypes(all.map((p) => p.beybladeType?.value))
+    : [];
   const asked = readType(typeParam);
   const typeFilter = asked && types.includes(asked) ? asked : null;
   const byType = typeFilter
@@ -447,6 +451,7 @@ function FilterBar({
     } else {
       params.delete(key);
     }
+    if (!SHOW_TYPE_FILTER) params.delete('type');
     params.delete('cursor');
     params.delete('direction');
     void navigate(`?${params.toString()}`, {preventScrollReset: true});

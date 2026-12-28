@@ -90,6 +90,24 @@ function DesktopSearch() {
   );
 }
 
+const shelfNotes: Record<string, string> = {
+  'beyblade-x': 'Explore the X series',
+  'single-beys': 'Choose one Bey',
+  'starters': 'Bey & launcher',
+  'boosters': 'Expand your lineup',
+  'random-boosters': 'Browse by volume',
+  'beyblade-sets-bundles': 'Multi-Bey packs',
+  'beyblade-x-blades': 'The contact layer',
+  'beyblade-x-ratchets': 'Adjust the height',
+  'beyblade-x-bits': 'Change movement',
+  'parts-accessories': 'All components',
+  'launchers-accessories': 'Launch equipment',
+  'stadiums': 'Battle arenas',
+  'rare-exclusive': 'Exclusives & prizes',
+  'pre-order': 'Upcoming releases',
+  'all-beyblades': 'Browse the catalog',
+};
+
 export function HeaderMenu({
   viewport,
 }: {
@@ -145,6 +163,7 @@ export function HeaderMenu({
       {onSale && <NavLink onClick={leave} className="text-danger-500" to={SALE_URL}>Sale</NavLink>}
       {root?.partsReady && (
         <NavLink onClick={leave} className="spin-builder" to={PARTS_BUILDER.path}>
+          {isMobile && <span className="spin-art" data-art="builder" aria-hidden="true" />}
           {PARTS_BUILDER.navTitle}
         </NavLink>
       )}
@@ -157,7 +176,8 @@ export function HeaderMenu({
             onClick={leave}
             end
           >
-            {name}
+            <span className="spin-art" data-art={handle} aria-hidden="true" />
+            <span>{name}{!isMobile && <small aria-hidden="true">{shelfNotes[handle]}</small>}</span>
           </NavLink>
         ));
         return isMobile ? (

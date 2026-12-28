@@ -212,21 +212,58 @@
 
 /* Product discovery — scoped to the Spin navigation and shelf controls. */
 .spin-drawer, .spin-browse {color:#172337;font-size:14px;font-weight:600}
-.spin-drawer {display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px}
-.spin-drawer section {width:100%;border-top:1px solid #dedbd2;padding:10px 0 4px}
-.spin-drawer h3 {margin:0 0 5px;color:#725511;font-size:12px;text-transform:uppercase;letter-spacing:.09em}
-.spin-drawer section div {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
-.spin-drawer a,.spin-browse a,.spin-browse summary {display:flex;align-items:center;min-height:44px;line-height:1.25}
-.spin-drawer section a {border-radius:6px;background:#f2f0eb;padding:6px 9px;font-size:13px}
+.spin-drawer {display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin:-8px -8px 0}
+.spin-drawer section {width:100%;padding-top:7px}
+.spin-drawer h3 {display:flex;align-items:center;gap:10px;margin:0 0 6px;color:#775819;font-size:11px;font-weight:750;text-transform:uppercase;letter-spacing:.14em}
+.spin-drawer h3:after {content:'';height:1px;background:#dcd8ce;flex:1}
+.spin-drawer section div,.spin-browse details div {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.spin-drawer a,.spin-browse a,.spin-browse summary {display:flex;align-items:center;min-height:44px;line-height:1.23}
+.spin-drawer>a {padding-inline:4px}
+.spin-drawer .spin-builder {margin-left:auto;background:#172337;color:white;font-size:13px;padding:0 12px 0 6px;gap:4px;border-radius:8px}
+.spin-drawer .spin-builder .spin-art {width:36px}
+.spin-drawer section a,.spin-browse details a {gap:6px;border-radius:9px;border:1px solid #e4e4e1;background:linear-gradient(115deg,#f3f5f8,#fff 70%);padding:3px 6px 3px 1px;min-height:54px;font-size:13px}
+.spin-drawer section a:last-child:nth-child(odd),.spin-browse details a:last-child:nth-child(odd) {grid-column:1/-1}
+.spin-art {display:block;flex:none;width:46px;aspect-ratio:1;background:url('/images/spin-categories-1229.webp') no-repeat;background-size:400% 400%;filter:drop-shadow(0 3px 2px #142c4926)}
+.spin-art[data-art="beyblade-x"] {background-position:0 0}
+.spin-art[data-art="single-beys"] {background-position:33.333% 0}
+.spin-art[data-art="starters"] {background-position:66.667% 0}
+.spin-art[data-art="boosters"] {background-position:100% 0}
+.spin-art[data-art="random-boosters"] {background-position:0 33.333%}
+.spin-art[data-art="beyblade-sets-bundles"] {background-position:33.333% 33.333%}
+.spin-art[data-art="beyblade-x-blades"] {background-position:66.667% 33.333%}
+.spin-art[data-art="beyblade-x-ratchets"] {background-position:100% 33.333%}
+.spin-art[data-art="beyblade-x-bits"] {background-position:0 66.667%}
+.spin-art[data-art="parts-accessories"] {background-position:33.333% 66.667%}
+.spin-art[data-art="launchers-accessories"] {background-position:66.667% 66.667%}
+.spin-art[data-art="stadiums"] {background-position:100% 66.667%}
+.spin-art[data-art="rare-exclusive"] {background-position:0 100%}
+.spin-art[data-art="pre-order"] {background-position:33.333% 100%}
+.spin-art[data-art="all-beyblades"] {background-position:66.667% 100%}
+.spin-art[data-art="builder"] {background-position:100% 100%}
 .spin-browse {align-items:center;gap:18px;white-space:nowrap}
 .spin-browse details {position:relative}
 .spin-browse summary {cursor:pointer;list-style:none;gap:7px}
 .spin-browse summary::-webkit-details-marker {display:none}
 .spin-browse summary:after {content:'';width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
 .spin-browse details[open] summary:after {transform:translateY(2px) rotate(225deg)}
-.spin-browse details div {position:absolute;top:100%;left:-14px;min-width:212px;background:white;padding:6px;border:1px solid #dedbd2;border-radius:8px;box-shadow:0 12px 20px #12213814}
-.spin-browse details a {padding:0 12px;border-radius:5px}
-.spin-browse details a:hover,.spin-browse details a:focus-visible {background:#f3f0e9}
+.spin-browse details[open] summary,.spin-browse details:has(a[aria-current]) summary {color:#785914;box-shadow:inset 0 -2px #be963d}
+.spin-browse details div {position:absolute;top:calc(100% + 6px);left:-18px;width:478px;background:#fff;padding:10px;border:1px solid #dedbd2;border-top:3px solid #172337;border-radius:0 0 14px 14px;box-shadow:0 16px 32px #12213824}
+.spin-browse details:nth-last-child(-n+2) div {left:auto;right:-18px}
+.spin-browse details a {font-size:14px;gap:9px;padding:6px;white-space:normal}
+.spin-browse details small {display:block;margin-top:4px;font-size:12px;color:#566276;font-weight:400}
+.spin-browse details a[aria-current] small {color:#ebdfbe}
+.spin-browse .spin-art {width:58px}
+.spin-browse details a:hover,.spin-browse details a:focus-visible,.spin-drawer section a:hover {border-color:#b99546}
+.spin-browse :is(a,summary):focus-visible,.spin-drawer a:focus-visible {outline:2px solid #2b67c1;outline-offset:2px}
+@media(prefers-reduced-motion:no-preference) and (hover:hover) {
+ .spin-browse .spin-art {transition:transform .18s ease}
+ .spin-browse a:hover .spin-art {transform:translateY(-2px) scale(1.08)}
+}
+@media(max-width:370px) {
+ .spin-drawer {column-gap:6px}
+ .spin-drawer section a {font-size:12px;gap:2px;padding-right:2px}
+ .spin-drawer section .spin-art {width:34px}
+}
 .spin-pills {display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
 .spin-pills a {display:flex;align-items:center;min-height:40px;padding:5px 12px;border:1px solid #cdc8bf;border-radius:20px;font-size:13px;font-weight:600;color:#273448;background:white}
 .spin-pills a:hover {border-color:#182332}
