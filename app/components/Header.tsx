@@ -15,7 +15,7 @@ import {
 import type {HeaderQuery, CartApiQueryFragment} from 'storefrontapi.generated';
 import {useAside} from '~/components/Aside';
 import {AnnouncementBar} from '~/components/AnnouncementBar';
-import {SALE_URL, useCampaignActive} from '~/components/Campaign';
+import {CODE_URL, useCampaignActive} from '~/components/Campaign';
 import {MenuIcon, SearchIcon, UserIcon, CartIcon} from '~/components/icons';
 import {Wordmark} from '~/components/Wordmark';
 import {PARTS_BUILDER} from '~/lib/site';
@@ -160,7 +160,7 @@ export function HeaderMenu({
       className={isMobile ? 'spin-drawer' : 'hidden xl:flex spin-browse'}
     >
       {isMobile && <NavLink onClick={leave} to="/">Home</NavLink>}
-      {onSale && <NavLink onClick={leave} className="text-danger-500" to={SALE_URL}>Sale</NavLink>}
+      {onSale && <NavLink onClick={leave} className="text-danger-500" to={CODE_URL}>Offers</NavLink>}
       {root?.partsReady && (
         <NavLink onClick={leave} className="spin-builder" to={PARTS_BUILDER.path}>
           {isMobile && <span className="spin-art" data-art="builder" aria-hidden="true" />}

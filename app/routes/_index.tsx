@@ -11,7 +11,6 @@ import {HomeEbayReviews} from '~/components/EbayReviews';
 import {latestReviews, reviewTotal} from '~/lib/ebay-reviews.server';
 import {PartsBuilderPromo} from '~/components/PartsBuilderPromo';
 import {CampaignHome} from '~/components/Campaign';
-import {CAMPAIGN, campaignMsLeft} from '~/lib/campaign';
 import {loadPartsShowcase} from '~/lib/parts-builder';
 import {SITE_URL} from '~/lib/constants';
 import {MONEY_FRAGMENT, PRODUCT_ITEM_FRAGMENT} from '~/lib/fragments';
@@ -64,7 +63,7 @@ export const meta: Route.MetaFunction = () => {
   ];
 };
 
-export async function loader({context, request}: Route.LoaderArgs) {
+export async function loader({context}: Route.LoaderArgs) {
   const {storefront} = context;
   // Shared Shopify store: only Spin-tagged products are queried
   // and again after it.
@@ -99,56 +98,27 @@ export async function loader({context, request}: Route.LoaderArgs) {
   // The parts builder is the store's feature (owner 2026-12-09): top of home.
   const partsShowcase = loadPartsShowcase(storefront);
 
-  // Campaign row: awaited, so it is in the first HTML (no layout shift).
-  const onSale =
-    campaignMsLeft(request) > 0 ? await loadOnSale(storefront) : null;
-
   return {
     featured,
     bestSellers,
     partsShowcase,
-    onSale,
     ebayReviews: latestReviews(4),
     ebayReviewTotal: reviewTotal(),
   };
 }
 
-/** Four sale products in stock: the owner's picks first, then the shelf's order. */
-async function loadOnSale(
-  storefront: Route.LoaderArgs['context']['storefront'],
-) {
-  try {
-    const {collection} = await storefront.query(HOME_ON_SALE_QUERY, {
-      variables: {handle: CAMPAIGN.saleShelf},
-      cache: storefront.CacheShort(),
-    });
-    const pinned: readonly string[] = CAMPAIGN.pinned;
-    const rank = (handle: string) => {
-      const i = pinned.indexOf(handle);
-      return i < 0 ? pinned.length : i;
-    };
-    return (collection?.products.nodes ?? [])
-      .filter((p) => p.availableForSale && isOwnProduct(p))
-      .sort((a, b) => rank(a.handle) - rank(b.handle))
-      .slice(0, 4);
-  } catch (error) {
-    console.error(error);
-    return null; // the page still renders without the row
-  }
-}
-
 export default function Homepage() {
   const data = useLoaderData<typeof loader>();
   return (
-    <div>
-      <CampaignHome products={data.onSale} />
-      <PartsBuilderPromo showcase={data.partsShowcase} />
+    <div className="sv-home">
       <HomeHero />
+      <CampaignHome />
       <ProductGridSection title="Featured" products={data.featured} />
+      <PartsBuilderPromo showcase={data.partsShowcase} />
       <ProductGridSection
         title="Best sellers"
         products={data.bestSellers}
-        viewAllHref="/collections/all-beyblades"
+        viewAllHref="/collections/all-beyblades?sort=BEST_SELLING-asc"
       />
       <CategoryTiles />
       <HomeEbayReviews
@@ -172,25 +142,6 @@ const BEST_SELLERS_QUERY = `#graphql
     products(first: 12, sortKey: BEST_SELLING, query: $query) {
       nodes {
         ...ProductItem
-      }
-    }
-  }
-` as const;
-
-const HOME_ON_SALE_QUERY = `#graphql
-  ${MONEY_FRAGMENT}
-  ${PRODUCT_ITEM_FRAGMENT}
-  query HomeOnSale(
-    $handle: String!
-    $country: CountryCode
-    $language: LanguageCode
-  ) @inContext(country: $country, language: $language) {
-    collection(handle: $handle) {
-      products(first: 50, sortKey: COLLECTION_DEFAULT) {
-        nodes {
-          ...ProductItem
-          availableForSale
-        }
       }
     }
   }

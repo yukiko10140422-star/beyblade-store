@@ -1,8 +1,10 @@
 import {shelfGroups} from '~/lib/shelf-groups';
 import {dropPageParam} from '~/lib/drop-page-param';
-import {Link, useRouteLoaderData} from 'react-router';
+import {useEffect, useRef, useState} from 'react';
 import {type ShelfCounts, visibleShelves} from '~/lib/shelf-counts';
 import {
+  Link,
+  useRouteLoaderData,
   redirect,
   useLoaderData,
   useSearchParams,
@@ -18,7 +20,7 @@ import {Breadcrumbs} from '~/components/Breadcrumbs';
 import {readType, shelfTypes, type ShelfType} from '~/lib/type-filter';
 import {SITE_URL} from '~/lib/constants';
 import {SHELVES, SITE, isOwnProduct} from '~/lib/site';
-import {campaignShelfRedirect, isCampaignShelf} from '~/lib/campaign';
+import {CAMPAIGN, campaignShelfRedirect, isCampaignShelf} from '~/lib/campaign';
 import {PartsBuilderPromo} from '~/components/PartsBuilderPromo';
 import {GuideLinkLine} from '~/components/article/ArticleExtras';
 import {guidesForShelf} from '~/lib/article-guides';
@@ -157,6 +159,10 @@ export async function loader(args: Route.LoaderArgs) {
   // The sale and code shelves, once the campaign is over (before anything else).
   const over = campaignShelfRedirect(args.request, args.params.handle);
   if (over) throw over;
+  // The discontinued price-hold shelf is empty. Keep old campaign links useful.
+  if (args.params.handle === CAMPAIGN.saleShelf) {
+    throw redirect('/collections/' + CAMPAIGN.codeShelf, {status: 302});
+  }
   // ?page= is not how this shelf pages: 301 to the URL without it (no duplicate of page 1).
   const dropped = dropPageParam(args.request);
   if (dropped) throw dropped;
@@ -318,8 +324,38 @@ function pageOf(
   };
 }
 
+function ViewChoice({rows, onChange}: {rows: boolean; onChange: (next: boolean) => void}) {
+  return (
+    <div className="sv-view" role="group" aria-label="Product layout">
+      {[false, true].map((list) => (
+        <button
+          key={list ? 'rows' : 'grid'}
+          type="button"
+          aria-label={list ? 'List view' : 'Grid view'}
+          aria-pressed={list === rows}
+          onClick={() => onChange(list)}
+        >
+          <svg viewBox="0 0 20 20" width="18" height="18" fill="currentColor" aria-hidden="true">
+            {list ? <path d="M1 2h4v4H1zm6 1h12v2H7zM1 8h4v4H1zm6 1h12v2H7zM1 14h4v4H1zm6 1h12v2H7z" /> : <path d="M1 1h8v8H1zm10 0h8v8h-8zM1 11h8v8H1zm10 0h8v8h-8z" />}
+          </svg>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export default function Collection() {
+  const [rows, setRows] = useState(false);
+  const related = useRef<HTMLElement>(null);
   const {collection, types, activeType, stockOnly, resultCount} = useLoaderData<typeof loader>();
+  useEffect(() => {
+    const rail = related.current;
+    const selected = rail?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (rail && selected && rail.scrollWidth > rail.clientWidth) {
+      const offset = selected.getBoundingClientRect().left - rail.getBoundingClientRect().left;
+      rail.scrollLeft += offset - (rail.clientWidth - selected.offsetWidth) / 2;
+    }
+  }, [collection.handle]);
   const shelfInfo = SHELVES.find((sh) => sh.handle === collection.handle);
   const root = useRouteLoaderData<{shelfCounts?: ShelfCounts | null; partsReady?: boolean}>('root');
   const groups = shelfGroups(visibleShelves(root?.shelfCounts));
@@ -328,18 +364,19 @@ export default function Collection() {
     root?.partsReady === true && BUILDER_SHELVES.includes(collection.handle);
 
   return (
-    <div className="mx-auto max-w-[1200px] px-4 pb-10 pt-[18px] md:px-10">
+    <div className="sv-shelf mx-auto max-w-[1200px] px-4 pb-10 pt-[18px] md:px-10" data-layout={rows ? 'list' : 'grid'}>
       <Breadcrumbs
-        className="mb-4 md:mb-6"
+        className="sv-trail mb-4 md:mb-6"
         items={[{label: 'Home', href: '/'}, {label: collection.title}]}
       />
 
-      <div className="mb-4 md:mb-6">
-        <h1 className="m-0 text-[22px] font-bold text-chrome-200 md:text-[28px]">
-          {collection.title}
-        </h1>
+      <div className="sv-catalog">
+        <div className="sv-heading">
+          <h1>{collection.title}</h1>
+          <ViewChoice rows={rows} onChange={setRows} />
+        </div>
         {siblings && siblings.length > 1 && (
-          <nav aria-label="Related categories" className="spin-pills">
+          <nav ref={related} aria-label="Related categories" className="spin-pills">
             {siblings.map(({handle, name}) => (
               <Link key={handle} aria-current={handle === collection.handle ? 'page' : undefined} to={'/collections/' + handle}>
                 {name}
@@ -356,7 +393,7 @@ export default function Collection() {
       {/* Product Grid */}
       <PaginatedResourceSection<ProductItemFragment>
         connection={collection.products}
-        resourcesClassName="grid grid-cols-2 gap-2 md:grid-cols-3 md:gap-4 lg:grid-cols-4"
+        resourcesClassName="sv-items grid grid-cols-2 gap-2 md:grid-cols-3 md:gap-4 lg:grid-cols-4"
       >
         {({node: product, index}) => (
           <ProductCard

@@ -1,18 +1,12 @@
 import {Suspense, useEffect, useState} from 'react';
 import {Await, Link, useLocation, useRouteLoaderData} from 'react-router';
 import {CartForm} from '@shopify/hydrogen';
-import type {
-  CartApiQueryFragment,
-  ProductItemFragment,
-} from 'storefrontapi.generated';
-import {ProductCard} from '~/components/ProductCard';
+import type {CartApiQueryFragment} from 'storefrontapi.generated';
 import {CAMPAIGN} from '~/lib/campaign';
-import meteor from '~/assets/xmas/meteor.webp';
 
 /** Christmas & New Year campaign blocks. Styles: ~/styles/campaign.css. */
 
-export const SALE_URL = `/collections/${CAMPAIGN.saleShelf}`;
-const CODE_URL = `/collections/${CAMPAIGN.codeShelf}`;
+export const CODE_URL = `/collections/${CAMPAIGN.codeShelf}`;
 
 /** True while the campaign runs: decided on the server, ended by a timer in an open tab. */
 export function useCampaignActive(): boolean {
@@ -33,11 +27,11 @@ export function useCampaignActive(): boolean {
 export function CampaignBarLink() {
   return (
     <Link
-      to={SALE_URL}
+      to={CODE_URL}
       prefetch="intent"
       className="font-semibold text-[#F2C14E] hover:underline"
     >
-      Sale on {CAMPAIGN.itemCount} items. Ends{' '}
+      5% off 3 items. Ends{' '}
       <span className="whitespace-nowrap">{CAMPAIGN.endsShort}</span>
     </Link>
   );
@@ -47,7 +41,7 @@ export function CampaignBarLink() {
 export function CampaignGarland() {
   const {pathname} = useLocation();
   const active = useCampaignActive();
-  if (!active || !(pathname === '/' || /^\/(products|collections)(\/|$)/.test(pathname)))
+  if (!active || !pathname.startsWith('/products/'))
     return null;
   return (
     <div className="xm-garland" aria-hidden="true">
@@ -69,88 +63,18 @@ function Ends() {
   );
 }
 
-/** Home, first block. */
-export function CampaignHome({
-  products,
-}: {
-  products: ProductItemFragment[] | null;
-}) {
+/** Only the three products in the live code collection qualify. */
+export function CampaignHome() {
   if (!useCampaignActive()) return null;
   return (
-    <>
-      <section className="xm-wrap xm-camp" aria-labelledby="campaign-title">
-        <div className="xm-in">
-          <i className="xm-fl xm-f1" aria-hidden="true" />
-          <i className="xm-fl xm-f2" aria-hidden="true" />
-          <i className="xm-fl xm-f3" aria-hidden="true" />
-          <div className="xm-wr" aria-hidden="true">
-            <div className="xm-p">
-              <img src={meteor} alt="" width="400" height="400" />
-            </div>
-            <div className="xm-w" />
-            <div className="xm-g xm-a xm-glow" />
-            <div className="xm-g xm-b xm-glow" />
-          </div>
-          <div>
-            <p className="xm-eye">Christmas &amp; New Year</p>
-            <h2 id="campaign-title">
-              Japanese Beyblade X:{' '}
-              <span className="xm-nw">3 to 15% off</span> {CAMPAIGN.itemCount}{' '}
-              items
-            </h2>
-            <p className="xm-until">
-              Sale ends <Ends />.
-            </p>
-            <div className="xm-code">
-              <b>{CAMPAIGN.code}</b>
-              <strong>
-                Extra 5% off 3 selected <span className="xm-nw">releases</span>
-              </strong>
-              <p>
-                Meteor Dragoon Orange, Cyclops Eye Green and Bahamut Blitz
-                Black. One use per customer. Works on sale prices too.
-              </p>
-            </div>
-            <div className="xm-cta">
-              <Link className="xm-btn" to={SALE_URL} prefetch="intent">
-                See the sale items
-              </Link>
-              <Link
-                className="xm-btn xm-line"
-                to={CODE_URL}
-                prefetch="intent"
-              >
-                See the 3 eligible items
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
-      {products?.length ? (
-        <section className="xm-wrap pb-9 pt-1" aria-labelledby="on-sale">
-          <div className="mb-4 flex items-baseline justify-between">
-            <h2
-              id="on-sale"
-              className="m-0 text-base font-bold text-chrome-200 md:text-[22px]"
-            >
-              On sale
-            </h2>
-            <Link
-              to={SALE_URL}
-              prefetch="intent"
-              className="text-sm font-semibold text-holo-500 hover:text-holo-600 hover:underline"
-            >
-              See all {CAMPAIGN.itemCount}
-            </Link>
-          </div>
-          <div className="grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-4">
-            {products.map((product) => (
-              <ProductCard key={product.id} product={product} loading="eager" />
-            ))}
-          </div>
-        </section>
-      ) : null}
-    </>
+    <section className="xm-wrap sv-event" aria-label="Limited offer">
+      <Link className="sv-code" to={CODE_URL}>
+        <b>{CAMPAIGN.code}</b>
+        <span>5% off 3 releases</span>
+        <span className="sv-code-link">See the 3 eligible items</span>
+        <span aria-hidden="true">→</span>
+      </Link>
+    </section>
   );
 }
 

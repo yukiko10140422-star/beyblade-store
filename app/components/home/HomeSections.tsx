@@ -1,7 +1,8 @@
-import {useRouteLoaderData} from 'react-router';
+import pegasus from '~/assets/aero-pegasus.webp';
+import {SearchIcon} from '~/components/icons';
 import {type ShelfCounts, visibleShelves} from '~/lib/shelf-counts';
-import {Await, Link} from 'react-router';
-import {Suspense} from 'react';
+import {Await, Form, Link, useRouteLoaderData} from 'react-router';
+import {Suspense, useState} from 'react';
 import clsx from 'clsx';
 import type {ProductItemFragment} from 'storefrontapi.generated';
 import {ProductCard} from '~/components/ProductCard';
@@ -10,54 +11,60 @@ import {COMPANY, EBAY_RECORD} from '~/lib/site';
 
 const WRAP = 'mx-auto max-w-[1200px] px-4 md:px-10';
 
-/** Hero: one plain headline, one sentence, two buttons, one photo beside it. */
+const shortcuts: [string, string][] = [
+  ['starters', 'Starters'],
+  ['single-beys', 'Singles'],
+  ['boosters', 'Boosters'],
+  ['parts-accessories', 'Parts'],
+  ['rare-exclusive', 'Limited'],
+  ['launchers-accessories', 'Launchers'],
+  ['stadiums', 'Stadiums'],
+  ['pre-order', 'Pre-orders'],
+];
+
 export function HomeHero() {
+  const root = useRouteLoaderData<{shelfCounts?: ShelfCounts | null; partsReady?: boolean}>('root');
+  const available = new Set<string>(visibleShelves(root?.shelfCounts).map((s) => s.handle));
   return (
-    <section
-      className={clsx(
-        WRAP,
-        'grid grid-cols-1 items-center gap-6 pb-8 pt-0 md:grid-cols-2 md:gap-12 md:pb-9 md:pt-11',
-      )}
-    >
-      <figure className="order-first -mx-4 md:order-last md:mx-0">
-        <img
-          src="/images/hero-spin.jpg"
-          alt="Beyblade X BX-52 starter, BX-10 stadium and CX-20 customize set"
-          fetchPriority="high"
-          className="block h-[150px] w-full border-vault-700 bg-white object-contain md:h-[320px] md:rounded-[4px] md:border"
-        />
-      </figure>
-      <div className="flex flex-col gap-4">
-        <h1 className="m-0 text-[25px] font-bold leading-tight text-chrome-200 md:text-[38px]">
-          Japanese Beyblade X, shipped from Japan.
-        </h1>
-        <p className="m-0 max-w-[30em] text-[14px] md:text-[17px]">
-          Takara Tomy releases in their Japanese versions: starters, boosters,
-          stadiums and event-limited items. Every product page shows the model
-          number and when it ships.
-        </p>
-        <div className="mt-1 flex flex-col gap-3 sm:flex-row">
-          <Link
-            to="/collections/all-beyblades"
-            prefetch="intent"
-            className="flex h-[46px] items-center justify-center rounded-[4px] bg-holo-500 px-[22px] text-[15px] font-semibold text-white hover:bg-holo-600"
-          >
-            Shop new arrivals
-          </Link>
-          <Link
-            to="/collections/pre-order"
-            prefetch="intent"
-            className="hidden h-[46px] items-center justify-center rounded-[4px] border border-[#8F897D] bg-white px-[22px] text-[15px] font-semibold text-chrome-200 hover:border-holo-500 sm:flex"
-          >
-            Pre-orders
-          </Link>
+    <div className="sv-intro">
+      <Form method="get" action="/search" role="search" className="sv-lookup">
+        <input type="search" name="q" placeholder="Search by name or model" aria-label="Search the store" required />
+        <button type="submit" aria-label="Submit search"><SearchIcon className="h-5 w-5" /></button>
+      </Form>
+      <section className="sv-stage" aria-labelledby="sv-title">
+        <div className="sv-copy">
+          <p className="sv-kicker">Takara Tomy</p>
+          <h1 id="sv-title">Beyblade <span>X</span></h1>
+          <p className="sv-origin">Direct from Japan</p>
+          <div className="sv-actions">
+            <Link to="/collections/all-beyblades">Shop all <span aria-hidden="true">→</span></Link>
+            {root?.partsReady && <Link to="/build-your-beyblade">Build your own</Link>}
+          </div>
         </div>
-      </div>
-    </section>
+        <div className="sv-orbit">
+          <svg viewBox="0 0 400 400" aria-hidden="true" fill="none" stroke="currentColor">
+            <circle cx="200" cy="200" r="191" strokeDasharray="1 7" strokeWidth="7" />
+            <circle cx="200" cy="200" r="177" />
+            <circle cx="200" cy="200" r="177" stroke="#85e7ff" strokeWidth="3" strokeDasharray="68 230 164 270" />
+            <circle cx="200" cy="200" r="152" strokeWidth="16" opacity=".22" />
+          </svg>
+          <img src={pegasus} width="780" height="780" fetchPriority="high" alt="Aero Pegasus 3-70A, 3D illustration" />
+        </div>
+      </section>
+      <nav className="sv-shortcuts" aria-label="Shop by category">
+        {shortcuts.filter(([handle]) => available.has(handle)).map(([handle, label]) => (
+          <Link key={handle} to={'/collections/' + handle}>
+            <span aria-hidden="true" className="spin-art" data-art={handle} />
+            {label}
+          </Link>
+        ))}
+        <a href="#shop-categories"><span className="sv-more" aria-hidden="true">•••</span>View all</a>
+      </nav>
+    </div>
   );
 }
 
-/** Category tiles (text only). */
+/** Full catalog index, including shelves outside the quick links. */
 export function CategoryTiles({
   title = 'Shop by category',
   as: Heading = 'h2',
@@ -70,7 +77,7 @@ export function CategoryTiles({
     | undefined;
   const shelves = visibleShelves(root?.shelfCounts);
   return (
-    <section className={clsx(WRAP, 'pb-10 pt-2')}>
+    <section id="shop-categories" className={clsx(WRAP, 'sv-categories pb-10 pt-2')}>
       <Heading className="mb-4 mt-0 text-base font-bold text-chrome-200 md:text-[22px]">
         {title}
       </Heading>
@@ -81,10 +88,8 @@ export function CategoryTiles({
             to={`/collections/${s.handle}`}
             prefetch="intent"
             className={clsx(
-              'flex flex-col justify-end gap-1 rounded-[4px] border border-vault-700 bg-white hover:border-holo-500',
-              s.wide
-                ? 'p-3 md:col-span-2 md:min-h-[120px] md:p-5'
-                : 'p-3 md:p-[18px]',
+              'sv-cat',
+              s.wide && 'md:col-span-2',
             )}
           >
             <span
@@ -93,9 +98,10 @@ export function CategoryTiles({
                 s.wide ? 'text-sm md:text-lg' : 'text-sm md:text-base',
               )}
             >
+              <span aria-hidden="true" className="spin-art" data-art={s.handle} />
               {s.title}
             </span>
-            <span className="hidden text-[13px] text-chrome-400 md:block md:text-sm">
+            <span className="sv-desc">
               {s.description}
             </span>
           </Link>
@@ -115,13 +121,14 @@ export function ProductGridSection({
   products: Promise<ProductItemFragment[] | null>;
   viewAllHref?: string;
 }) {
+  const [expanded, setExpanded] = useState(false);
   return (
     <Suspense fallback={null}>
       <Await resolve={products} errorElement={null}>
         {(nodes) => {
           if (!nodes || nodes.length === 0) return null;
           return (
-            <section className={clsx(WRAP, 'pb-9 pt-1')}>
+            <section className={clsx(WRAP, 'sv-row pb-9 pt-1')}>
               <div className="mb-4 flex items-baseline justify-between">
                 <h2 className="m-0 text-base font-bold text-chrome-200 md:text-[22px]">
                   {title}
@@ -137,7 +144,7 @@ export function ProductGridSection({
                 ) : null}
               </div>
               <div className="grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-4">
-                {nodes.map((product, i) => (
+                {(expanded ? nodes : nodes.slice(0, 4)).map((product, i) => (
                   <ProductCard
                     key={product.id}
                     product={product}
@@ -145,6 +152,13 @@ export function ProductGridSection({
                   />
                 ))}
               </div>
+              {nodes.length > 4 && (
+                <button className="sv-expand" type="button" aria-expanded={expanded}
+                  onClick={() => setExpanded(!expanded)}>
+                  {expanded ? 'Show fewer' : 'Show more'} {title.toLowerCase()}
+                  <span aria-hidden="true">{expanded ? '−' : '+'}</span>
+                </button>
+              )}
             </section>
           );
         }}

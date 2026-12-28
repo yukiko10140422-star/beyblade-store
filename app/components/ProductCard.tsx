@@ -76,9 +76,9 @@ export function ProductCard({product, loading}: ProductCardProps) {
     <Link
       to={`/products/${product.handle}`}
       prefetch="intent"
-      className="group flex flex-col overflow-hidden rounded-[4px] border border-vault-700 bg-white hover:border-holo-500"
+      className="sv-item group flex flex-col overflow-hidden rounded-[4px] border border-vault-700 bg-white hover:border-holo-500"
     >
-      <div className="relative aspect-square border-b border-vault-700 bg-white">
+      <div className="sv-photo relative aspect-square border-b border-vault-700 bg-white">
         {product.featuredImage ? (
           <Image
             data={product.featuredImage}
@@ -95,7 +95,7 @@ export function ProductCard({product, loading}: ProductCardProps) {
         )}
         <PhotoLabels labels={soldOut ? ['Sold out', ...cardLabels(product)] : cardLabels(product)} />
       </div>
-      <div className="flex flex-col gap-1 px-2.5 pb-3 pt-2 md:px-3.5 md:pb-3.5 md:pt-3">
+      <div className="sv-info flex flex-col gap-1 px-2.5 pb-3 pt-2 md:px-3.5 md:pb-3.5 md:pt-3">
         {(model || series) && (
           <span className="text-xs text-chrome-400">
             {model && (
@@ -107,12 +107,12 @@ export function ProductCard({product, loading}: ProductCardProps) {
             {series}
           </span>
         )}
-        <span className="break-words text-[13px] font-semibold leading-snug text-chrome-200 md:text-sm">
+        <span className="sv-name break-words text-[13px] font-semibold leading-snug text-chrome-200 md:text-sm">
           {product.title}
         </span>
         {/* relative: the hidden "Was" (absolute) must stay inside rows that scroll sideways. */}
         {was ? (
-          <div className="relative mt-1.5 flex flex-wrap items-baseline gap-x-[7px] gap-y-0.5 text-sm font-bold text-chrome-200 md:text-base">
+          <div className="sv-price relative mt-1.5 flex flex-wrap items-baseline gap-x-[7px] gap-y-0.5 text-sm font-bold text-chrome-200 md:text-base">
             <Money as="span" data={product.priceRange.minVariantPrice} />
             <s className="text-[0.86em] font-normal text-chrome-600">
               <span className="sr-only">Was </span>
@@ -123,7 +123,7 @@ export function ProductCard({product, loading}: ProductCardProps) {
             </span>
           </div>
         ) : (
-          <span className="mt-1.5 text-sm font-bold text-chrome-200 md:text-base">
+          <span className="sv-price mt-1.5 text-sm font-bold text-chrome-200 md:text-base">
             {hasPriceRange(product.priceRange) && 'From '}
             <Money as="span" data={product.priceRange.minVariantPrice} />
           </span>
@@ -137,7 +137,7 @@ export function ProductCard({product, loading}: ProductCardProps) {
           </span>
         ) : (
           handling != null && (
-            <span className="text-xs text-holo-500">
+            <span className="sv-dispatch text-xs text-holo-500">
               {handlingLabel(handling)}
             </span>
           )
@@ -151,7 +151,7 @@ export function ProductCard({product, loading}: ProductCardProps) {
 function PhotoLabels({labels}: {labels: string[]}) {
   if (!labels.length) return null;
   return (
-    <span className="absolute left-1.5 top-1.5 flex flex-col items-start gap-1">
+    <span className="sv-labels absolute left-1.5 top-1.5 flex flex-col items-start gap-1">
       {labels.map((l) => (
         <span
           key={l}
