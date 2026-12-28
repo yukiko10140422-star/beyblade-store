@@ -209,3 +209,33 @@
   --cart-aside-summary-height: 250px;
   --header-height: 72px;
 }
+
+/* Product discovery — scoped to the Spin navigation and shelf controls. */
+.spin-drawer, .spin-browse {color:#172337;font-size:14px;font-weight:600}
+.spin-drawer {display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px}
+.spin-drawer section {width:100%;border-top:1px solid #dedbd2;padding:10px 0 4px}
+.spin-drawer h3 {margin:0 0 5px;color:#725511;font-size:12px;text-transform:uppercase;letter-spacing:.09em}
+.spin-drawer section div {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.spin-drawer a,.spin-browse a,.spin-browse summary {display:flex;align-items:center;min-height:44px;line-height:1.25}
+.spin-drawer section a {border-radius:6px;background:#f2f0eb;padding:6px 9px;font-size:13px}
+.spin-browse {align-items:center;gap:18px;white-space:nowrap}
+.spin-browse details {position:relative}
+.spin-browse summary {cursor:pointer;list-style:none;gap:7px}
+.spin-browse summary::-webkit-details-marker {display:none}
+.spin-browse summary:after {content:'';width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
+.spin-browse details[open] summary:after {transform:translateY(2px) rotate(225deg)}
+.spin-browse details div {position:absolute;top:100%;left:-14px;min-width:212px;background:white;padding:6px;border:1px solid #dedbd2;border-radius:8px;box-shadow:0 12px 20px #12213814}
+.spin-browse details a {padding:0 12px;border-radius:5px}
+.spin-browse details a:hover,.spin-browse details a:focus-visible {background:#f3f0e9}
+.spin-pills {display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.spin-pills a {display:flex;align-items:center;min-height:40px;padding:5px 12px;border:1px solid #cdc8bf;border-radius:20px;font-size:13px;font-weight:600;color:#273448;background:white}
+.spin-pills a:hover {border-color:#182332}
+.spin-pills a[aria-current],.spin-drawer section a[aria-current],.spin-browse a[aria-current] {background:#192434;color:white}
+.spin-browse>a[aria-current] {background:transparent;color:#775c19;text-decoration:underline}
+.spin-tools input {accent-color:#182332;width:17px;height:17px}
+@media(max-width:639px) {
+ .spin-tools > div[role=group] {order:3;width:100%}
+ .spin-tools #collection-sort {max-width:132px;padding-left:7px;padding-right:4px;font-size:16px}
+ .spin-tools label[for=collection-sort] {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .spin-pills a {font-size:12px;padding-inline:9px;min-height:40px}
+}

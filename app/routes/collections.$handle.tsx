@@ -1,3 +1,4 @@
+import {shelfGroups} from '~/lib/shelf-groups';
 import {dropPageParam} from '~/lib/drop-page-param';
 import {Link, useRouteLoaderData} from 'react-router';
 import {type ShelfCounts, visibleShelves} from '~/lib/shelf-counts';
@@ -229,10 +230,12 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
   const types = shelfTypes(all.map((p) => p.beybladeType?.value));
   const asked = readType(typeParam);
   const typeFilter = asked && types.includes(asked) ? asked : null;
-  const list = typeFilter
+  const byType = typeFilter
     ? all.filter((p) => readType(p.beybladeType?.value) === typeFilter)
     : all;
 
+  const stockOnly = url.searchParams.get('stock') === '1';
+  const list = stockOnly ? byType.filter((p) => p.availableForSale) : byType;
   const page = pageOf(list, paginationVariables);
   // A cursor past the end (e.g. ?cursor=o999) is a soft 404 for Google
   // (2026-12-02 audit): answer 404 like Card's ?page= does.
@@ -259,6 +262,8 @@ async function loadCriticalData({context, params, request}: Route.LoaderArgs) {
     emptyShelf: ownTotal === 0,
     types,
     activeType: typeFilter,
+    stockOnly,
+    resultCount: list.length,
   };
 }
 
@@ -310,9 +315,11 @@ function pageOf(
 }
 
 export default function Collection() {
-  const {collection, types, activeType} = useLoaderData<typeof loader>();
+  const {collection, types, activeType, stockOnly, resultCount} = useLoaderData<typeof loader>();
   const shelfInfo = SHELVES.find((sh) => sh.handle === collection.handle);
-  const root = useRouteLoaderData<{partsReady?: boolean}>('root');
+  const root = useRouteLoaderData<{shelfCounts?: ShelfCounts | null; partsReady?: boolean}>('root');
+  const groups = shelfGroups(visibleShelves(root?.shelfCounts));
+  const siblings = groups.find((g) => g.items.some((s) => s.handle === collection.handle))?.items;
   const showBuilder =
     root?.partsReady === true && BUILDER_SHELVES.includes(collection.handle);
 
@@ -327,28 +334,19 @@ export default function Collection() {
         <h1 className="m-0 text-[22px] font-bold text-chrome-200 md:text-[28px]">
           {collection.title}
         </h1>
-        {(collection.description || shelfInfo?.description) && (
-          <p className="mb-0 mt-2 max-w-2xl text-sm">
-            {collection.description || shelfInfo?.description}
-          </p>
+        {siblings && siblings.length > 1 && (
+          <nav aria-label="Related categories" className="spin-pills">
+            {siblings.map(({handle, name}) => (
+              <Link key={handle} aria-current={handle === collection.handle ? 'page' : undefined} to={'/collections/' + handle}>
+                {name}
+              </Link>
+            ))}
+          </nav>
         )}
-        {guidesForShelf(collection.handle).map((g) => (
-          <GuideLinkLine
-            key={g.handle}
-            guide={g}
-            from="guide_from_shelf"
-            className="mt-2"
-          />
-        ))}
       </div>
-
-      {showBuilder && <PartsBuilderPromo variant="strip" showcase={[]} />}
-
-      {/* Filter + Sort Bar */}
-      <FilterBar types={types} activeType={activeType} />
-
+      <FilterBar types={types} activeType={activeType} stockOnly={stockOnly} count={resultCount} />
       {collection.products.nodes.length === 0 && (
-        <EmptyShelf current={collection.handle} filtered={activeType !== null} />
+        <EmptyShelf current={collection.handle} filtered={stockOnly || activeType !== null} />
       )}
 
       {/* Product Grid */}
@@ -365,6 +363,15 @@ export default function Collection() {
         )}
       </PaginatedResourceSection>
 
+      <div className="mt-6">
+        {showBuilder && <PartsBuilderPromo variant="strip" showcase={[]} />}
+        {(collection.description || shelfInfo?.description) && (
+          <p className="max-w-2xl text-sm">{collection.description || shelfInfo?.description}</p>
+        )}
+        {guidesForShelf(collection.handle).map((g) => (
+          <GuideLinkLine key={g.handle} guide={g} from="guide_from_shelf" className="mt-2" />
+        ))}
+      </div>
       <Analytics.CollectionView
         data={{
           collection: {
@@ -389,13 +396,13 @@ function EmptyShelf({current, filtered}: {current: string; filtered: boolean}) {
     <div className="rounded-[4px] border border-vault-700 bg-white px-5 py-8 text-center">
       <p className="m-0 text-base font-semibold text-chrome-200">
         {filtered
-          ? 'Nothing of this type on this shelf right now.'
+          ? 'No products match these filters.'
           : 'Nothing on this shelf right now.'}
       </p>
       <p className="mb-4 mt-1 text-sm text-chrome-400">
         {filtered ? (
           <Link to={`/collections/${current}`} className="text-holo-500 hover:underline">
-            Show all types
+            Clear filters
           </Link>
         ) : (
           'New items are added often. Try another shelf:'
@@ -421,7 +428,11 @@ function EmptyShelf({current, filtered}: {current: string; filtered: boolean}) {
 function FilterBar({
   types,
   activeType,
+  stockOnly,
+  count,
 }: {
+  stockOnly: boolean;
+  count: number;
   types: ShelfType[];
   activeType: ShelfType | null;
 }) {
@@ -442,7 +453,12 @@ function FilterBar({
   }
 
   return (
-    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8 pb-6 border-b border-vault-700">
+    <div className="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-vault-700 spin-tools">
+      <span className="text-sm font-semibold" role="status">{count} {count === 1 ? 'item' : 'items'}</span>
+      <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
+        <input type="checkbox" checked={stockOnly} onChange={(e) => setParam('stock', e.target.checked ? '1' : null)} />
+        In stock
+      </label>
       {/* Type Filter Chips (~/lib/type-filter) */}
       {types.length > 0 && (
         <div

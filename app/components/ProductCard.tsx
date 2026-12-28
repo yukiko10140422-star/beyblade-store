@@ -28,6 +28,7 @@ interface ProductCardProps {
       width?: number | null;
       height?: number | null;
     } | null;
+    availableForSale?: boolean;
     tags?: string[] | null;
     modelNumber?: MetaValue;
     series?: MetaValue;
@@ -65,7 +66,9 @@ export function ProductCard({product, loading}: ProductCardProps) {
   const root = useRouteLoaderData<{japanToday?: string}>('root');
   const isPreOrder = product.tags?.some((t) => t.toLowerCase() === 'pre-order');
   const model = product.modelNumber?.value?.trim();
-  const series = product.series?.value?.trim();
+  const line = product.series?.value?.trim();
+  const series = line && model?.split('-')[0] !== line && line !== model ? line : null;
+  const soldOut = product.availableForSale === false;
   const handling = parseHandlingDays(product.handlingDays?.value);
   const was = wasPrice(product);
 
@@ -90,7 +93,7 @@ export function ProductCard({product, loading}: ProductCardProps) {
             No photo yet
           </div>
         )}
-        <PhotoLabels labels={cardLabels(product)} />
+        <PhotoLabels labels={soldOut ? ['Sold out', ...cardLabels(product)] : cardLabels(product)} />
       </div>
       <div className="flex flex-col gap-1 px-2.5 pb-3 pt-2 md:px-3.5 md:pb-3.5 md:pt-3">
         {(model || series) && (
@@ -104,7 +107,7 @@ export function ProductCard({product, loading}: ProductCardProps) {
             {series}
           </span>
         )}
-        <span className="line-clamp-2 text-[12.5px] font-semibold leading-snug text-chrome-200 md:text-sm">
+        <span className="break-words text-[13px] font-semibold leading-snug text-chrome-200 md:text-sm">
           {product.title}
         </span>
         {/* relative: the hidden "Was" (absolute) must stay inside rows that scroll sideways. */}
@@ -125,7 +128,7 @@ export function ProductCard({product, loading}: ProductCardProps) {
             <Money as="span" data={product.priceRange.minVariantPrice} />
           </span>
         )}
-        {isPreOrder ? (
+        {soldOut ? null : isPreOrder ? (
           <span className="text-xs text-chrome-400">
             {preOrderCardLine(
               product.expectedShipDate?.value,

@@ -104,7 +104,7 @@ export function CampaignHome({
             <div className="xm-code">
               <b>{CAMPAIGN.code}</b>
               <strong>
-                Extra 5% off 3 limited <span className="xm-nw">pre-orders</span>
+                Extra 5% off 3 selected <span className="xm-nw">releases</span>
               </strong>
               <p>
                 Meteor Dragoon Orange, Cyclops Eye Green and Bahamut Blitz
@@ -120,7 +120,7 @@ export function CampaignHome({
                 to={CODE_URL}
                 prefetch="intent"
               >
-                See the 3 pre-orders
+                See the 3 eligible items
               </Link>
             </div>
           </div>

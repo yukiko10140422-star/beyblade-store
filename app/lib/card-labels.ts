@@ -11,6 +11,10 @@ export function cardLabels(p: {
   return [
     tags.includes('pre-order') ? 'Pre-order' : null,
     tags.includes('random-assortment') ? 'Random' : null,
+    /\bblade only\b/i.test(p.title) ? 'Blade only' : null,
+    /\bchoose (?:one|your) bey/i.test(p.title) ? 'Choose one' : null,
+    /\bstadium only\b/i.test(p.title) ? 'Stadium only' : null,
+    /\bused\b/i.test(p.title) ? 'Used' : null,
     /\bno[ -]box\b/i.test(p.title) ? 'No Box' : null,
   ].filter((x) => x !== null);
 }

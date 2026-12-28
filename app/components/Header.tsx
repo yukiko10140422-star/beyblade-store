@@ -1,4 +1,4 @@
-import {Suspense} from 'react';
+import {Suspense, useEffect, useRef} from 'react';
 import {
   Await,
   Form,
@@ -17,9 +17,9 @@ import {useAside} from '~/components/Aside';
 import {AnnouncementBar} from '~/components/AnnouncementBar';
 import {SALE_URL, useCampaignActive} from '~/components/Campaign';
 import {MenuIcon, SearchIcon, UserIcon, CartIcon} from '~/components/icons';
-import clsx from 'clsx';
 import {Wordmark} from '~/components/Wordmark';
-import {PARTS_BUILDER, type Shelf} from '~/lib/site';
+import {PARTS_BUILDER} from '~/lib/site';
+import {shelfGroups} from '~/lib/shelf-groups';
 import {type ShelfCounts, visibleShelves} from '~/lib/shelf-counts';
 
 interface HeaderProps {
@@ -91,10 +91,7 @@ function DesktopSearch() {
 }
 
 export function HeaderMenu({
-  menu,
-  primaryDomainUrl,
   viewport,
-  publicStoreDomain,
 }: {
   menu: HeaderProps['header']['menu'];
   primaryDomainUrl: HeaderProps['header']['shop']['primaryDomain']['url'];
@@ -108,86 +105,81 @@ export function HeaderMenu({
     | {shelfCounts?: ShelfCounts | null; partsReady?: boolean}
     | undefined;
   const onSale = useCampaignActive();
-  const navMenu = shelfMenu(
-    visibleShelves(root?.shelfCounts),
-    root?.partsReady === true,
-  );
-
+  const groups = shelfGroups(visibleShelves(root?.shelfCounts));
+  const nav = useRef<HTMLElement>(null);
+  const dismiss = () => {
+    nav.current?.querySelectorAll('details[open]').forEach((el) => el.removeAttribute('open'));
+  };
+  useEffect(() => {
+    const outside = (e: Event) => {
+      if (e.target instanceof Node && !nav.current?.contains(e.target)) dismiss();
+    };
+    const escape = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      const summary = nav.current?.querySelector<HTMLElement>('details[open] summary');
+      if (summary) {
+        summary.focus();
+        dismiss();
+      }
+    };
+    document.addEventListener('keydown', escape);
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('focusin', outside);
+    return () => {
+      document.removeEventListener('keydown', escape);
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('focusin', outside);
+    };
+  }, []);
+  const leave = () => {
+    dismiss();
+    if (isMobile) close();
+  };
   return (
     <nav
+      ref={nav}
       aria-label="Categories"
-      className={clsx(
-        // 12px gaps: the row (with "Sale") just fits the 1200px column
-        isMobile
-          ? 'flex flex-col py-2'
-          : 'hidden items-center gap-3 min-[1720px]:gap-5 xl:flex',
-      )}
+      className={isMobile ? 'spin-drawer' : 'hidden xl:flex spin-browse'}
     >
-      {isMobile && (
-        <NavLink
-          end
-          onClick={close}
-          prefetch="intent"
-          to="/"
-          className="border-b border-vault-700 px-4 py-3 text-[15px] font-medium text-chrome-200"
-        >
-          Home
+      {isMobile && <NavLink onClick={leave} to="/">Home</NavLink>}
+      {onSale && <NavLink onClick={leave} className="text-danger-500" to={SALE_URL}>Sale</NavLink>}
+      {root?.partsReady && (
+        <NavLink onClick={leave} className="spin-builder" to={PARTS_BUILDER.path}>
+          {PARTS_BUILDER.navTitle}
         </NavLink>
       )}
-      {/* First while the sale runs; gone by itself when it ends. */}
-      {onSale && (
-        <NavLink
-          onClick={close}
-          prefetch="intent"
-          to={SALE_URL}
-          className={
-            isMobile
-              ? 'border-b border-vault-700 px-4 py-3 text-[15px] font-semibold text-danger-500'
-              : 'whitespace-nowrap text-sm font-semibold text-danger-500 hover:underline'
-          }
-        >
-          Sale
-        </NavLink>
-      )}
-      {navMenu.items.map((item) => {
-        if (!item.url) return null;
-        const url =
-          item.url.includes('myshopify.com') ||
-          item.url.includes('myshopify.dev') ||
-          item.url.includes(publicStoreDomain) ||
-          item.url.includes(primaryDomainUrl)
-            ? new URL(item.url).pathname
-            : item.url;
-        return (
+      {groups.map(({label, items}) => {
+        const links = items.map(({handle, name}) => (
           <NavLink
-            end
-            key={item.id}
-            onClick={close}
+            key={handle}
+            to={'/collections/' + handle}
             prefetch="intent"
-            to={url}
-            className={({isActive}) =>
-              clsx(
-                isMobile
-                  ? 'border-b border-vault-700 px-4 py-3 text-[15px] font-medium'
-                  : 'whitespace-nowrap text-sm font-medium hover:text-holo-500',
-                isActive ? 'text-holo-500' : 'text-chrome-200',
-              )
-            }
+            onClick={leave}
+            end
           >
-            {localizeMenuTitle(item.title)}
+            {name}
           </NavLink>
+        ));
+        return isMobile ? (
+          <section key={label}>
+            <h3>{label}</h3>
+            <div>{links}</div>
+          </section>
+        ) : (
+          <details key={label} name="spin-category" onToggle={(e) => {
+            if (e.currentTarget.open) {
+              const current = e.currentTarget;
+              nav.current?.querySelectorAll('details[open]').forEach((el) => {
+                if (el !== current) el.removeAttribute('open');
+              });
+            }
+          }}>
+            <summary>{label}</summary>
+            <div>{links}</div>
+          </details>
         );
       })}
-      {isMobile && (
-        <NavLink
-          onClick={close}
-          prefetch="intent"
-          to="/account"
-          className="px-4 py-3 text-[15px] font-medium text-chrome-200"
-        >
-          Account
-        </NavLink>
-      )}
+      {isMobile && <NavLink onClick={leave} to="/account">Account</NavLink>}
     </nav>
   );
 }
@@ -309,34 +301,3 @@ const MENU_TITLE_MAP: Record<string, string> = {
 export function localizeMenuTitle(title: string): string {
   return MENU_TITLE_MAP[title] || title;
 }
-
-/**
- * Shelf navigation from ~/lib/site. The Shopify `main-menu` is not used:
- * it links to old pages whose text no longer matches the facts.
- */
-function shelfMenu(shelves: readonly Shelf[], partsReady = false) {
-  const shelfItems = shelves.filter((s) => s.nav).map((s) => ({
-    id: `nav-${s.handle}`,
-    resourceId: null,
-    tags: [],
-    title: s.short,
-    type: 'HTTP',
-    url: `/collections/${s.handle}`,
-    items: [],
-  }));
-  // Parts builder (owner 2026-12-09: the store's feature), first in the menu.
-  const builder = {
-    id: 'nav-build-your-beyblade',
-    resourceId: null,
-    tags: [],
-    title: PARTS_BUILDER.navTitle,
-    type: 'HTTP',
-    url: PARTS_BUILDER.path,
-    items: [],
-  };
-  return {
-    id: 'gid://shopify/Menu/fallback',
-    items: partsReady ? [builder, ...shelfItems] : shelfItems,
-  };
-}
-
