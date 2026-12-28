@@ -44,7 +44,7 @@ export default function SingaporeGuide() {
     let dispose: (() => void) | undefined;
     const panel = el.querySelector('.studio');
     if (panel) {
-      const src = '/sg-guides/dist/studio.js';
+      const src = '/sg-guides/dist/studio-v2.js';
       import(/* @vite-ignore */ src).then(({setup}) => {
         if (!stopped) dispose = setup(panel);
       }).catch(() => {
