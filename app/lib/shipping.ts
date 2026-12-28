@@ -683,7 +683,7 @@ export const EXPRESS_FREE_SCOPE =
   'Japan Post EMS only; priority handling and DHL are not included';
 
 /** For a buyer whose country qualifies (product page, banner, cart). */
-export const EXPRESS_UPGRADE_LINE = `Free EMS upgrade with ${EXPRESS_UPGRADE.minItems}+ items and US${EXPRESS_UPGRADE.subtotalThreshold}+ after discounts. Choose free standard shipping (Airpacket) at checkout. We upgrade eligible orders at dispatch. No need to pay for Express.`;
+export const EXPRESS_UPGRADE_LINE = `Free EMS upgrade with ${EXPRESS_UPGRADE.minItems}+ items and US$${EXPRESS_UPGRADE.subtotalThreshold}+ after discounts. Choose free standard shipping (Airpacket) at checkout. We upgrade eligible orders at dispatch. No need to pay for Express.`;
 
 /** For pages that don't know the country (FAQ, Shipping): names the countries. */
 export const EXPRESS_UPGRADE_LINE_ALL = `${EXPRESS_UPGRADE_LINE} Available to ${EXPRESS_FREE_WHERE} only. We count units in one order. A boxed set counts as one item. Shipping, taxes and duties do not count. Paid shipping, express-only products, priority handling and DHL are excluded. Normal processing times apply.`;
