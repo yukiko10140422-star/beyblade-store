@@ -223,7 +223,7 @@
 .spin-drawer .spin-builder .spin-art {width:36px}
 .spin-drawer section a,.spin-browse details a {gap:6px;border-radius:9px;border:1px solid #e4e4e1;background:linear-gradient(115deg,#f3f5f8,#fff 70%);padding:3px 6px 3px 1px;min-height:54px;font-size:13px}
 .spin-drawer section a:last-child:nth-child(odd),.spin-browse details a:last-child:nth-child(odd) {grid-column:1/-1}
-.spin-art {display:block;flex:none;width:46px;aspect-ratio:1;background:url('/images/spin-categories-1229.webp') no-repeat;background-size:400% 400%;filter:drop-shadow(0 3px 2px #142c4926)}
+.spin-art {display:block;flex:none;width:46px;aspect-ratio:1;background:url('/images/spin-collection-models-v2.webp') no-repeat;background-size:400% 400%;border-radius:21%}
 .spin-art[data-art="beyblade-x"] {background-position:0 0}
 .spin-art[data-art="single-beys"] {background-position:33.333% 0}
 .spin-art[data-art="starters"] {background-position:66.667% 0}
