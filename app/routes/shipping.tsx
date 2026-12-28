@@ -35,7 +35,7 @@ export const meta: Route.MetaFunction = () => [
   {
     name: 'description',
     content:
-      'Orders ship from Japan with tracking, by Japan Post International Airpacket or EMS (DHL Express to a few countries). Who pays import duties and taxes, by country.',
+      'Orders ship from Japan with tracking, by Japan Post International Airpacket or EMS or DHL Express for eligible orders. Who pays import duties and taxes, by country.',
   },
 ];
 
@@ -52,7 +52,7 @@ export default function Shipping() {
   return (
     <InfoPage
       title="Shipping, Duties & Taxes"
-      intro="Orders ship from Kanagawa, Japan, with tracking, by Japan Post, or by DHL Express where Japan Post EMS does not reach."
+      intro="We ship from Kanagawa, Japan, with tracking. Enter your address at checkout to see available services and prices."
     >
       <section>
         <h2>United States</h2>
@@ -69,7 +69,7 @@ export default function Shipping() {
             ],
             [
               'Express',
-              `${SHIPPING_METHODS.ems.label}; ${DHL_EXPRESS_LABEL} to the few countries Japan Post EMS does not serve (listed below).`,
+              `${SHIPPING_METHODS.ems.label}. For eligible orders, ${DHL_EXPRESS_LABEL} is priced separately at checkout. The free EMS upgrade does not cover DHL.`,
             ],
             ['Cost', PRICE_AT_CHECKOUT],
             ['Where we ship', WHERE_WE_SHIP_LINE],

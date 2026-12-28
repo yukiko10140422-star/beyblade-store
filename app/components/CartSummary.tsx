@@ -144,6 +144,10 @@ export function CartSummary({cart, layout}: CartSummaryProps) {
             <span suppressHydrationWarning>{value}</span>
           </Fact>
         ))}
+        {service.quantity > 0 && !service.dhlOnly && !service.heavy && !service.restricted &&
+          ['US','CA','AU','NZ','HK','KR','SG','TW','CH','TH','SM'].includes(buyerCountry ?? '') && (
+          <Fact label="DHL Express">If available, priced separately at checkout</Fact>
+        )}
       </div>
       <Fact label="Duties">
         {/* US: by the cart after discounts (US_DUTY_LIMIT_USD). */}

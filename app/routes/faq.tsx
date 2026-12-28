@@ -25,7 +25,7 @@ const TEXT_ITEMS: ReadonlyArray<readonly [string, string]> = [
   ...US_FAQ_ITEMS,
   [
     'Where do orders ship from?',
-    `From Kanagawa, Japan, with tracking: ${SHIPPING_METHODS.epacket.label} (standard; over 2 kg by EMS) or ${SHIPPING_METHODS.ems.label} (express). Where EMS does not reach, Express goes by ${DHL_EXPRESS_LABEL}.`,
+    `From Kanagawa, Japan, with tracking: ${SHIPPING_METHODS.epacket.label} (standard; over 2 kg by EMS) or ${SHIPPING_METHODS.ems.label} (express). For eligible orders, checkout also offers ${DHL_EXPRESS_LABEL} at a separate price.`,
   ],
   ['Which countries do you ship to?', WHERE_WE_SHIP_LINE],
   ['Will I pay duties or import taxes on delivery?', DUTIES_SUMMARY],
@@ -39,7 +39,7 @@ const TEXT_ITEMS: ReadonlyArray<readonly [string, string]> = [
   ],
   [
     'How much is Express?',
-    `Express is ${SHIPPING_METHODS.ems.label} (${DHL_EXPRESS_LABEL} to the few countries EMS does not serve), ${expressFromText(EXPRESS_OPTIONS[0])}. Express + priority handling costs US$${EXPRESS_OPTIONS[1].extraUsd} more and ships within ${EXPRESS_OPTIONS[1].handling} business days. ${UK_EXPRESS_LINE} ${PRICE_AT_CHECKOUT} ${EXPRESS_UPGRADE_LINE_ALL}`,
+    `${SHIPPING_METHODS.ems.label}: ${expressFromText(EXPRESS_OPTIONS[0])}. DHL rates depend on the order and destination. The free EMS upgrade does not cover DHL. Express + priority handling costs US$${EXPRESS_OPTIONS[1].extraUsd} more and ships within ${EXPRESS_OPTIONS[1].handling} business days. ${UK_EXPRESS_LINE} ${PRICE_AT_CHECKOUT} ${EXPRESS_UPGRADE_LINE_ALL}`,
   ],
   ['Can I return an item?', RETURNS.summary],
   [
