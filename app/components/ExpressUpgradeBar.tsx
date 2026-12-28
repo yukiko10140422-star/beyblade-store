@@ -7,7 +7,7 @@ import {
 
 interface ExpressUpgradeBarProps {
   subtotal: number;
-  currencyCode: string | undefined;
+  currencyCode: string | null | undefined;
   quantity: number;
   expressOnly?: boolean;
 }
