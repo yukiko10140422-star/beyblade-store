@@ -22,7 +22,12 @@ export default async function handleRequest(
     },
     // Google Tag Manager (components/GoogleTagManager.tsx) and the Google
     // Analytics endpoints it sends to; without these the CSP blocked GTM.
-    scriptSrc: ["'self'", 'https://cdn.shopify.com', 'https://www.googletagmanager.com', 'https://connect.facebook.net'],
+    scriptSrc: [
+      "'self'",
+      'https://cdn.shopify.com',
+      'https://www.googletagmanager.com',
+      'https://connect.facebook.net',
+    ],
     connectSrc: [
       "'self'",
       'https://cdn.shopify.com',
@@ -34,12 +39,24 @@ export default async function handleRequest(
       'https://connect.facebook.net',
       'https://www.facebook.com',
     ],
+    // 2026-12-28: fbevents sends events whose URL/params are long (product pages,
+    // utm/fbclid) as a form POST into a hidden iframe on www.facebook.com/tr/.
+    // frame-src falls back to default-src, which blocked that frame, so no
+    // ViewContent/AddToCart (and PageView on those pages) ever reached Meta.
+    // The fallback's own sources are repeated here so nothing else changes.
+    frameSrc: [
+      "'self'",
+      'https://cdn.shopify.com',
+      'https://shopify.com',
+      'https://www.facebook.com',
+    ],
     styleSrc: ["'self'", 'https://fonts.googleapis.com'],
     fontSrc: ["'self'", 'https://fonts.gstatic.com'],
     imgSrc: [
       "'self'",
       'https://cdn.shopify.com',
-      'https://i.ebayimg.com', 'https://flagcdn.com',
+      'https://i.ebayimg.com',
+      'https://flagcdn.com',
       'https://www.googletagmanager.com',
       'https://www.google-analytics.com',
       'https://www.facebook.com',
