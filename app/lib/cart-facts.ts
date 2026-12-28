@@ -1,11 +1,9 @@
 import {arrivalAround} from './japan-business-days';
 import {
-  EXPRESS_UPGRADE,
   type MoneyLike,
   RETURNS,
   SHIP_TO_COUNTRIES,
   destinationName,
-  expressUpgradeFor,
   freeStandardTo,
   transitDays,
 } from './shipping';
@@ -45,24 +43,10 @@ export function cartShipping(
   country: string | null | undefined,
   lines: readonly CartFactLine[],
   expressFromUsd: number | null,
-  /** What the free Express discount looks at (same as ExpressUpgradeBar). */
-  subtotal?: MoneyLike | null,
+  _subtotal?: MoneyLike | null,
 ): {label: string; value: string} {
   const cc = (country ?? '').toUpperCase();
   if (expressOnlyCart(cc, lines)) {
-    // One item without a standard option takes it from the whole cart, and the
-    // free Express discount covers it (carts read 2026-12-26: 3DS x2, x3, x5
-    // and 3DS + controller → EMS US$0 after the discount; one 3DS → US$25).
-    if (
-      expressUpgradeFor(cc) &&
-      subtotal?.currencyCode === EXPRESS_UPGRADE.currency &&
-      Number(subtotal.amount) >= EXPRESS_UPGRADE.subtotalThreshold
-    ) {
-      return {
-        label: `Shipping to ${shortName(cc)}`,
-        value: 'Free Express (Japan Post EMS)',
-      };
-    }
     return {
       label: `Shipping to ${shortName(cc)}`,
       value:

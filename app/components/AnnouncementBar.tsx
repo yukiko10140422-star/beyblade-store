@@ -31,7 +31,7 @@ export function AnnouncementBar() {
       {EXPRESS_PROMO_LIVE && expressUpgradeFor(root?.buyerCountry) && (
         <span className="hidden lg:inline">
           {' '}
-          · Free Express (Japan Post EMS) on US${subtotalThreshold}+
+          · Free EMS upgrade: {EXPRESS_UPGRADE.minItems}+ items and US${subtotalThreshold}+ with free standard shipping
         </span>
       )}
     </>

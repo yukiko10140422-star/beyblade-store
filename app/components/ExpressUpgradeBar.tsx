@@ -1,7 +1,6 @@
 import {useRouteLoaderData} from 'react-router';
 import {
   EXPRESS_PROMO_LIVE,
-  EXPRESS_FREE_SCOPE,
   EXPRESS_UPGRADE,
   expressUpgradeFor,
 } from '~/lib/shipping';
@@ -10,62 +9,35 @@ interface ExpressUpgradeBarProps {
   subtotal: number;
   currencyCode: string | undefined;
   quantity: number;
+  expressOnly?: boolean;
 }
 
-/**
- * Cart nudge for the free Express discount. Rendered only when
- * EXPRESS_PROMO_LIVE and the buyer's known country is one of the discount's
- * destinations (EXPRESS_FREE_COUNTRIES, 2026-12-09) — unknown or other
- * countries see nothing. The threshold is an order subtotal in USD (owner
- * 2026-12-09: US$150+, no item-count path); a cart in another currency sees
- * the rule without a progress bar (no conversion is guessed).
- */
 export function ExpressUpgradeBar({
   subtotal,
   currencyCode,
   quantity,
+  expressOnly = false,
 }: ExpressUpgradeBarProps) {
   const root = useRouteLoaderData<{buyerCountry?: string | null}>('root');
-  if (!EXPRESS_PROMO_LIVE || !expressUpgradeFor(root?.buyerCountry)) {
-    return null;
-  }
-  const {subtotalThreshold} = EXPRESS_UPGRADE;
-  const isUsd = currencyCode === EXPRESS_UPGRADE.currency;
-  if (!isUsd || quantity < 1) {
-    return (
-      <div className="border-t border-vault-700 px-1 py-4">
-        <p className="mb-0 text-center text-[13px] text-chrome-300">
-          {`Free Express shipping on orders of US$${subtotalThreshold}+ (${EXPRESS_FREE_SCOPE}).`}
-        </p>
-      </div>
-    );
-  }
-  const amountLeft = subtotalThreshold - subtotal;
-  const qualified = amountLeft <= 0;
-  const progress = Math.min((subtotal / subtotalThreshold) * 100, 100);
+  const country = root?.buyerCountry;
+  if (!EXPRESS_PROMO_LIVE || !expressUpgradeFor(country) || quantity < 1 ||
+      (expressOnly && country === 'US')) return null;
+  const {subtotalThreshold, minItems, currency} = EXPRESS_UPGRADE;
+  const inUsd = currencyCode === currency && Number.isFinite(subtotal);
+  const left = Math.max(0, minItems - quantity);
+  const cents = inUsd ? Math.max(0, subtotalThreshold * 100 - Math.round(subtotal * 100)) : 0;
+  const needs = [
+    left > 0 ? left + (left === 1 ? ' more item' : ' more items') : '',
+    cents > 0 ? 'US$' + (cents / 100).toFixed(2) + ' more' : '',
+  ].filter(Boolean);
+  const message = needs.length > 0
+    ? 'Add ' + needs.join(' and ') + '.'
+    : inUsd ? 'Your cart meets both thresholds.' : 'We check the USD equivalent after discounts.';
 
   return (
-    <div className="border-t border-vault-700 px-1 py-4" aria-live="polite">
-      <p className="mb-2 text-center text-[13px] text-chrome-300">
-        {qualified
-          ? 'Your order qualifies for free Express shipping (Japan Post EMS). It is applied at checkout.'
-          : `Add US$${amountLeft.toFixed(2)} more for free Express shipping (${EXPRESS_FREE_SCOPE}).`}
-      </p>
-      {!qualified && (
-        <div
-          className="h-1.5 w-full overflow-hidden rounded-full bg-vault-700"
-          role="progressbar"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={Math.round(progress)}
-          aria-label="Progress to free Express upgrade"
-        >
-          <div
-            className="h-full rounded-full bg-holo-500"
-            style={{width: `${progress}%`}}
-          />
-        </div>
-      )}
+    <div className="border-t border-vault-700 px-1 py-4 text-center text-[13px] text-chrome-300" aria-live="polite">
+      <strong>Free EMS upgrade · {minItems}+ items and US${subtotalThreshold}+</strong>
+      <p className="mt-1 mb-0">{message} Choose free standard shipping. We upgrade eligible orders at dispatch based on the final discounted subtotal.{country === 'LI' ? ' Up to 1 kg.' : ''}</p>
     </div>
   );
 }

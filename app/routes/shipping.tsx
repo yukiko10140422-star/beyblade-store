@@ -114,7 +114,7 @@ export default function Shipping() {
           )}
         />
         {EXPRESS_PROMO_LIVE && (
-          <p className="mt-3">{EXPRESS_UPGRADE_LINE_ALL} Applied at checkout.</p>
+          <p className="mt-3">{EXPRESS_UPGRADE_LINE_ALL}</p>
         )}
       </section>
 

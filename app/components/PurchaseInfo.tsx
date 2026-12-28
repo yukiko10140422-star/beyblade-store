@@ -190,7 +190,7 @@ export function DeliveryBox({
           <li className="text-chrome-400">
             Exact price at checkout (depends on destination and parcel weight).
           </li>
-          <ExpressUpgradeNote />
+          {s && <ExpressUpgradeNote />}
         </ul>
       )}
       <DutiesRow price={price} />
@@ -354,8 +354,7 @@ function DutiesRow({price}: {price?: MoneyLike | null}) {
 }
 
 /**
- * Free Express upgrade — only for a known country where the automatic
- * discounts apply (EXPRESS_FREE_COUNTRIES, 2026-12-09).
+ * EMS upgrade after checkout for eligible standard shipments.
  */
 function ExpressUpgradeNote() {
   const root = useRouteLoaderData<{buyerCountry?: string | null}>('root');

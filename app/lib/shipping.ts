@@ -29,13 +29,7 @@
  *   - Duties: superseded 2026-12-08 — see DUTIES below (included for the
  *     US only).
  *   - Priority-handling orders ship within 5 business days.
- *   - Free Express upgrade: US$150+ (automatic discounts; owner 2026-12-09
- *     changed "3 or more items" to US$150+ because three low-priced items
- *     could ship by EMS at a loss; the US$300+ discount stays and is covered).
- *     First set ACTIVE in Admin 2026-11-17. The discount only applies to a shipping
- *     rate of US$55 or less; it does not take US$55 off a dearer rate.
- *     Since 2026-12-09 (owner, loss-proof shipping, ops journal #2521) it
- *     applies only to EXPRESS_FREE_COUNTRIES (the discounts' destinations).
+ *   - EMS is upgraded after payment on eligible free standard orders of 3+ items and US$150+ after discounts.
  *
  * Checkout facts re-read 2026-12-09 after the loss-proof change (Admin
  * read-back: nexsus data/shopify/loss-proof-apply-20261209/
@@ -653,24 +647,14 @@ export function optionHandlingDays(
   return itemDays == null ? o.handling : Math.min(itemDays, o.handling);
 }
 
-/** Free Express upgrade discount (store-wide, kept by the owner). */
+/** Fulfilment upgrade. Keep in sync with the Nexsus Vault worker. */
 export const EXPRESS_PROMO_LIVE = true;
 export const EXPRESS_UPGRADE = {
-  /** Order subtotal in USD (owner 2026-12-09: was US$300+ or 3+ items). */
   subtotalThreshold: 150,
-  /**
-   * 2026-12-23 (owner): the discounts free Japan Post EMS only. Their caps
-   * are the EMS rate of each region (US $35, AU/NZ/CH $27, HK/KR/SG/TW $18,
-   * LI $36 = up to 1 kg), so Express + priority handling and DHL are paid.
-   */
+  minItems: 3,
   currency: 'USD',
 } as const;
 
-/**
- * Destinations of the two Free Express upgrade discounts (Admin read-back
- * 2026-12-09: destinationSelection = these countries, rest of world no).
- * Anywhere else the upgrade is not offered — the site must not promise it.
- */
 export const EXPRESS_FREE_COUNTRIES: ReadonlySet<string> = new Set([
   'US',
   'AU',
@@ -700,10 +684,10 @@ export const EXPRESS_FREE_SCOPE =
   'Japan Post EMS only; priority handling and DHL are not included';
 
 /** For a buyer whose country qualifies (product page, banner, cart). */
-export const EXPRESS_UPGRADE_LINE = `Free Express shipping on orders of US$${EXPRESS_UPGRADE.subtotalThreshold}+ (${EXPRESS_FREE_SCOPE}).`;
+export const EXPRESS_UPGRADE_LINE = `Free EMS upgrade with ${EXPRESS_UPGRADE.minItems}+ items and US${EXPRESS_UPGRADE.subtotalThreshold}+ after discounts. Choose free standard shipping at checkout. We upgrade eligible orders when we ship.`;
 
 /** For pages that don't know the country (FAQ, Shipping): names the countries. */
-export const EXPRESS_UPGRADE_LINE_ALL = `Free Express shipping on orders of US$${EXPRESS_UPGRADE.subtotalThreshold}+ (${EXPRESS_FREE_SCOPE}), for orders to ${EXPRESS_FREE_WHERE} only (Liechtenstein: parcels up to 1 kg).`;
+export const EXPRESS_UPGRADE_LINE_ALL = `${EXPRESS_UPGRADE_LINE} Available to ${EXPRESS_FREE_WHERE} only (Liechtenstein up to 1 kg). We count units in one order. A boxed set counts as one item. Shipping, taxes and duties do not count. Paid shipping, express-only products, priority handling and DHL are excluded. Normal processing times apply.`;
 
 /**
  * The Shopify policies (/policies/*) are store-wide. The shared wording for
