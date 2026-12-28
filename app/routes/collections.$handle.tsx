@@ -132,8 +132,8 @@ const SHOW_TYPE_FILTER = false;
 
 const SORT_OPTIONS = [
   {label: 'Featured', key: 'COLLECTION_DEFAULT', reverse: false},
-  {label: 'Price: Low → High', key: 'PRICE', reverse: false},
-  {label: 'Price: High → Low', key: 'PRICE', reverse: true},
+  {label: 'Lowest price', key: 'PRICE', reverse: false},
+  {label: 'Highest price', key: 'PRICE', reverse: true},
   {label: 'Newest', key: 'CREATED', reverse: true},
   {label: 'Best Selling', key: 'BEST_SELLING', reverse: false},
   {label: 'A → Z', key: 'TITLE', reverse: false},
